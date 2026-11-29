@@ -15,7 +15,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Open and save files: **More -> Open file...** (Ctrl/Cmd+O) loads a `.md`, `.markdown` or `.txt` file into the editor, and **Save as .md** (Ctrl/Cmd+S) downloads the editor text, named after the opened file or the first heading. Works in both editors and on phones.
 - Rich-text editor: edit or remove an existing link. A bar with the address, Edit and Remove appears when the caret is in a link, and the link button now edits the link under the caret.
 
-## [.0.0]
+## Initial Version Forked
 
 ### Added
 
