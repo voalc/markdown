@@ -21,7 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Typing an entity-like word such as `&constructor;` or `&toString;` crashed the parser, because entity names were looked up in a plain object that inherits those properties.
 
-## [.0.0]
+## Initial Version Forked
 
 ### Added
 
