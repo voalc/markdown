@@ -35,6 +35,11 @@ Children are stored in `c`. Inline nodes live in `c` of paragraphs, headings and
 | `auto`    | `kind` (`url`, `r`, `u`), `url` or `name`, `slash` | `https://...`, `r/name`, `u/name` |
 | `html`    | `tag`, `close`, `raw`                   | Other raw HTML tags (kept only by GFM/CommonMark) |
 
+HTML entities (`&hearts;`, `&#x20;`) and emoji shortcodes (`:heart:`) are decoded by the parser into
+plain `text` nodes holding the real character, so no compiler needs a special case and every output
+(GFM, Reddit, CommonMark, plain text, HTML) gets the same character. Entities live in
+`utils/entities.js`, shortcodes in `utils/emoji.js`.
+
 Seeing is easier than reading: open the app and choose **Output -> AST**.
 
 ## Adding a node type

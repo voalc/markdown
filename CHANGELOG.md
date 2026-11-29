@@ -12,7 +12,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Emoji shortcodes: `:heart:`, `:tada:`, `:+1:` and about 350 other names used by GitHub and Slack become the real emoji in every output (GFM, Reddit, CommonMark, plain text, rich text). Unknown names, code and escaped text such as `\:heart:` are left alone. Add more in `src/js/utils/emoji.js`.
+- Many more HTML entities work in tests and Node as well as in the browser (arrows, math symbols, Greek letters, fractions, quotes and more), so output no longer depends on the environment.
+- Open and save files: **More -> Open file...** (Ctrl/Cmd+O) loads a `.md`, `.markdown` or `.txt` file into the editor, and **Save as .md** (Ctrl/Cmd+S) downloads the editor text, named after the opened file or the first heading. Works in both editors and on phones.
 - Rich-text editor: edit or remove an existing link. A bar with the address, Edit and Remove appears when the caret is in a link, and the link button now edits the link under the caret.
+
+### Fixed
+
+- Typing an entity-like word such as `&constructor;` or `&toString;` crashed the parser, because entity names were looked up in a plain object that inherits those properties.
 
 ## [.0.0]
 

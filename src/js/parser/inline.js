@@ -14,6 +14,7 @@
  */
 
 import { decodeEntity } from '../utils/entities.js';
+import { EMOJI } from '../utils/emoji.js';
 
 const ASCII_PUNCTUATION = /[!-\/:-@\[-`{-~]/;
 const LINK_DESTINATION = /^\(\s*(<[^>]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"([^"]*)")?\s*\)/;
@@ -134,6 +135,18 @@ function tryEntity(text, i) {
   return { node: { t: 'text', v: value, esc: needsEscape }, next: i + match[0].length };
 }
 
+/**
+ * Emoji shortcode such as `:heart:` becomes the emoji itself. Plain Unicode works in every
+ * output (GitHub, Reddit, CommonMark, plain text), unlike the shortcode, which only some sites
+ * understand. A name we do not know stays as the text it was typed as.
+ */
+function tryEmojiShortcode(text, i) {
+  if (text[i] !== ':') return null;
+  const match = /^:([a-z0-9_+-]+):/.exec(text.slice(i));
+  if (!match || !EMOJI.has(match[1])) return null;
+  return { node: { t: 'text', v: EMOJI.get(match[1]) }, next: i + match[0].length };
+}
+
 /** Reddit spoiler: >!hidden!< */
 function trySpoiler(text, i, context) {
   if (!(text[i] === '>' && text[i + 1] === '!')) return null;
@@ -250,6 +263,7 @@ const CONSTRUCTS = [
   tryCodeSpan,
   tryLinkOrImage,
   tryEntity,
+  tryEmojiShortcode,
   trySpoiler,
   trySuperscript,
   tryAngleBracket,

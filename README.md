@@ -20,6 +20,8 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Live preview with GitHub-style alerts, tables, task lists, `<details>` and Mermaid diagrams
 - Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
   **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option) or **CommonMark**
+- Emoji shortcodes (`:heart:`) and HTML entities (`&hearts;`, `&alpha;`) become real characters in
+  every output, so the result works on GitHub, Reddit and anywhere else
 - Two editors on the same text: a Markdown editor and a rich-text (WYSIWYG) editor
 - Paste from a web page, Google Docs or Word and get clean Markdown back
 - Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)

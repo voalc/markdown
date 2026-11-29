@@ -11,6 +11,8 @@ export const SAMPLE = [
   '',
   'Entities: A&#x20;B &amp; &lt;tag&gt; &copy; 2026 &hearts; &#8364;5 &nbsp;end',
   '',
+  'Emoji shortcodes: :heart: :tada: :+1: :rocket: (an unknown :nope: stays as typed)',
+  '',
   'Code stays literal: `&amp;` and `>!no spoiler!< ^no **bold** r/nolink`',
   '',
   '```js',
