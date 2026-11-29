@@ -21,6 +21,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
   **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option) or **CommonMark**
 - Two editors on the same text: a Markdown editor and a rich-text (WYSIWYG) editor
+- Open `.md` / `.txt` files from your device and save your text back as a `.md` file
 - Paste from a web page, Google Docs or Word and get clean Markdown back
 - Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)
 - Light and dark themes, no tracking, nothing you type leaves your browser
@@ -57,7 +58,7 @@ src/
     parser/             block.js, inline.js     Markdown text  -> AST
     compilers/          html, markdown, plain   AST            -> output text
     importers/          html-to-md.js           pasted HTML    -> Markdown
-    utils/entities.js   &amp; / &#x20; decoding
+    utils/              entities.js (&amp; / &#x20; decoding), file-names.js (open / save helpers)
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
 scripts/                build.mjs (bundler), dev.mjs (dev server)

@@ -11,6 +11,7 @@ import { toPlain } from '../compilers/plain.js';
 import { setText, setMode } from './rich-editor.js';
 import { openMenu, closeMenu } from './menus.js';
 import { formatSelection, FL } from './toolbar.js';
+import { openFile, saveFile, forgetOpenedFile } from './files.js';
 import { SAMPLE } from '../sample.js';
 
 /** Phones show one pane at a time; this is the width up to which that layout applies (see responsive.css). */
@@ -29,11 +30,15 @@ const ACTIONS = {
     const { ast, options } = buildAst();
     copyText(generateOutput(state.ofmt, ast, options), FL[state.ofmt]);
   },
+  'open-file': openFile,
+  'save-file': saveFile,
   sample: () => {
+    forgetOpenedFile();
     setText(SAMPLE);
     if (state.pane !== 'edit' && innerWidth <= PHONE_MAX_WIDTH) setPane('edit');
   },
   clear: () => {
+    forgetOpenedFile();
     setText('');
     toast('Editor cleared');
   },
