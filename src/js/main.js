@@ -11,6 +11,7 @@ import { initPreview, syncView } from './ui/preview.js';
 import { initMarkdownEditor } from './ui/markdown-editor.js';
 import { initRichEditor } from './ui/rich-editor.js';
 import { initActions } from './ui/actions.js';
+import { initFiles } from './ui/files.js';
 
 initToolbar();
 initMenus();
@@ -19,6 +20,7 @@ initPreview();
 initMarkdownEditor();
 initRichEditor();
 initActions();
+initFiles();
 
 ed.value = SAMPLE;
 syncView();
