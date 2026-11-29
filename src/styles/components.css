@@ -340,3 +340,36 @@ a.mi {
   font: inherit;
   margin-top: 8px;
 }
+
+/* Link bar that appears under a link in the rich-text editor (edit / remove). */
+.lkpop {
+  position: fixed;
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: min(380px, calc(100vw - 16px));
+  padding: 4px 4px 4px 12px;
+  background: var(--pn);
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  box-shadow: var(--sh);
+}
+.lkpop a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--ac);
+}
+.lkpop .btn {
+  min-width: 36px;
+  height: 36px;
+}
+.dlg .btn.dng {
+  width: 100%;
+  margin-top: 6px;
+  color: #cf222e;
+}

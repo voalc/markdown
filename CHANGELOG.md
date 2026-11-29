@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Rich-text editor: edit or remove an existing link. A bar with the address, Edit and Remove appears when the caret is in a link, and the link button now edits the link under the caret.
+
 ## [.0.0]
 
 ### Added

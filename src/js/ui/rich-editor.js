@@ -18,6 +18,7 @@ import { openMenu, closeMenu } from './menus.js';
 import { ex } from './markdown-editor.js';
 
 let lkRange = null; // selection saved while the link dialog is open
+let lkTarget = null; // existing <a> being edited (null when inserting a new link)
 const RP = '<p><br></p>';
 function renderRich(md) {
   rt.innerHTML = rbH(parse(md), { nomm: 1 }) || RP;
@@ -56,6 +57,7 @@ export function setMode(m) {
     .querySelectorAll('#modeSeg [data-m]')
     .forEach((b) => b.classList.toggle('on', b.dataset.m === state.emode));
   ed.placeholder = state.emode === 'md' ? 'Type or paste Markdown or rich text here…' : '';
+  hideLinkPopover();
   update();
 }
 /**
@@ -75,12 +77,79 @@ export function setText(v) {
   ed.scrollTop = 0;
 }
 const selText = () => String(getSelection());
-function richLink() {
+/** The <a href> the caret is inside, or null. */
+function linkAtCaret() {
+  const s = getSelection();
+  if (!s.rangeCount || !rt.contains(s.anchorNode)) return null;
+  const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement;
+  const a = el && el.closest('a[href]');
+  return a && rt.contains(a) ? a : null;
+}
+
+const hideLinkPopover = () => {
+  $('lkPop').hidden = true;
+};
+
+/**
+ * Small bar under a link showing its address with Edit / Remove buttons.
+ * Appears whenever the caret is inside a link (tap, click or arrow keys).
+ */
+function showLinkPopover() {
+  const a = state.emode === 'rich' && getSelection().isCollapsed ? linkAtCaret() : null;
+  if (!a) return hideLinkPopover();
+  const href = a.getAttribute('href');
+  const pop = $('lkPop');
+  const url = $('lkPopUrl');
+  url.href = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href;
+  url.textContent = href;
+  pop.hidden = false;
+  const r = a.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
+  pop.style.top = Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8) + 'px';
+}
+
+/** Select a node (or just its contents) so execCommand acts on it and Undo keeps working. */
+function selectNode(node, whole) {
+  const r = document.createRange();
+  if (whole) r.selectNode(node);
+  else r.selectNodeContents(node);
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+}
+
+/** Change the address of an existing link (and its text, when the text was the address). */
+function editLink(a, u) {
+  if (a.textContent.trim() === a.getAttribute('href')) {
+    selectNode(a, true);
+    document.execCommand('insertHTML', false, `<a href="${E(u)}">${E(u)}</a>`);
+  } else {
+    selectNode(a, false);
+    document.execCommand('createLink', false, u);
+  }
+}
+
+/** Remove the link but keep its text. */
+function removeLink(a) {
+  selectNode(a, false);
+  document.execCommand('unlink');
+}
+
+/** Open the link dialog: inserts a new link, or edits the one under the caret. */
+export function richLink() {
   const s = getSelection();
   lkRange = s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
-  $('lkUrl').value = '';
+  lkTarget = linkAtCaret();
+  $('lkTitle').textContent = lkTarget ? 'Edit link' : 'Insert link';
+  $('lkOk').textContent = lkTarget ? 'Save link' : 'Add link';
+  $('lkRm').hidden = !lkTarget;
+  $('lkUrl').value = lkTarget ? lkTarget.getAttribute('href') : '';
+  hideLinkPopover();
   openMenu('mLink');
-  setTimeout(() => $('lkUrl').focus(), 50);
+  setTimeout(() => {
+    $('lkUrl').focus();
+    $('lkUrl').select();
+  }, 50);
 }
 function richLinkOk() {
   let u = $('lkUrl').value.trim();
@@ -88,6 +157,12 @@ function richLinkOk() {
   if (!u || /^\s*(javascript|vbscript|data):/i.test(u)) return;
   if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
   rt.focus();
+  if (lkTarget && rt.contains(lkTarget)) {
+    editLink(lkTarget, u);
+    lkTarget = null;
+    sched();
+    return;
+  }
   const s = getSelection();
   if (lkRange) {
     s.removeAllRanges();
@@ -221,6 +296,32 @@ export function initRichEditor() {
     }
   });
   $('lkOk').onclick = richLinkOk;
+  $('lkRm').onclick = () => {
+    closeMenu();
+    const a = lkTarget;
+    lkTarget = null;
+    if (a && rt.contains(a)) {
+      rt.focus();
+      removeLink(a);
+      sched();
+    }
+  };
+  $('lkPopEdit').onclick = richLink;
+  $('lkPopRm').onclick = () => {
+    const a = linkAtCaret();
+    if (a) {
+      removeLink(a);
+      sched();
+    }
+    hideLinkPopover();
+  };
+  // Keep the editor selection while a popover button is pressed.
+  $('lkPop').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) e.preventDefault();
+  });
+  document.addEventListener('selectionchange', showLinkPopover);
+  rt.addEventListener('scroll', hideLinkPopover);
+  addEventListener('resize', hideLinkPopover);
   $('lkUrl').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
