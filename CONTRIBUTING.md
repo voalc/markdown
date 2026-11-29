@@ -55,6 +55,10 @@ The goal is that a newcomer can understand a file in one sitting. In practice:
   rule) is worth more than a comment about *what* the next line does.
 - **No runtime dependencies.** The app must stay one self-contained file. Build and test tools go
   in `devDependencies` only. The single exception is Mermaid, loaded lazily from a CDN.
+  
+  Dev tools must also support every Node version in the CI matrix (currently 20 and 22), so check a
+  package's `engines` before adding or upgrading it (`jsdom` is pinned to 26.x for this reason).
+  
 - **Vanilla JavaScript.** No framework. Plain ES modules, JSDoc comments on public functions.
 - **Parser first.** Behaviour belongs in the AST pipeline (parse once, compile many). Avoid
   regex-replacing raw text; it breaks on code blocks.
