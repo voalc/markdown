@@ -6,7 +6,7 @@ each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown or str
 [![CI](https://github.com/voalc/markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/voalc/markdown/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Live app:** [https://amalbenny.github.io/markdown-converter/](https://amalbenny.github.io/markdown-converter/)
+**Live app:** [https://markdown.voalc.com/](https://markdown.voalc.com/)
 <!--- Update to new link after uploading v2.0 --->
 
 ## Why does this exist?
