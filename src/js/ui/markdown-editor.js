@@ -5,162 +5,205 @@
  */
 
 import { $, ed } from './dom.js';
-import { update, sched } from './preview.js';
+import { update, scheduleUpdate } from './preview.js';
 import { htmlToMd } from '../importers/html-to-md.js';
 import { toast } from './clipboard.js';
+import { MERMAID_TEMPLATE } from '../sample.js';
 
 /**
  * Insert text at the caret / over the selection (keeps native Undo).
  */
-export function ex(t) {
+export function insertText(text) {
   ed.focus();
-  if (!document.execCommand('insertText', false, t))
-    ed.setRangeText(t, ed.selectionStart, ed.selectionEnd, 'end');
+  if (!document.execCommand('insertText', false, text)) {
+    ed.setRangeText(text, ed.selectionStart, ed.selectionEnd, 'end');
+  }
   update();
 }
-function wrap(a, b, ph) {
-  const v = ed.value,
-    s = ed.selectionStart,
-    e = ed.selectionEnd,
-    sel = v.slice(s, e);
-  if (sel && v.slice(s - a.length, s) === a && v.slice(e, e + b.length) === b) {
-    ed.setSelectionRange(s - a.length, e + b.length);
-    ex(sel);
-    ed.setSelectionRange(s - a.length, s - a.length + sel.length);
+
+/**
+ * Wrap the selection in `before`/`after` (e.g. ** and **), or remove that wrapper if the selection
+ * already has it. With no selection, inserts `placeholder` and selects it.
+ */
+function wrapSelection(before, after, placeholder) {
+  const text = ed.value;
+  const start = ed.selectionStart;
+  const end = ed.selectionEnd;
+  const selected = text.slice(start, end);
+  const alreadyWrapped =
+    selected &&
+    text.slice(start - before.length, start) === before &&
+    text.slice(end, end + after.length) === after;
+  if (alreadyWrapped) {
+    ed.setSelectionRange(start - before.length, end + after.length);
+    insertText(selected);
+    ed.setSelectionRange(start - before.length, start - before.length + selected.length);
     return;
   }
-  const t = sel || ph;
-  ed.setSelectionRange(s, e);
-  ex(a + t + b);
-  ed.setSelectionRange(s + a.length, s + a.length + t.length);
+  const inner = selected || placeholder;
+  ed.setSelectionRange(start, end);
+  insertText(before + inner + after);
+  ed.setSelectionRange(start + before.length, start + before.length + inner.length);
 }
-function lines(fn) {
-  const v = ed.value,
-    s = ed.selectionStart,
-    e = ed.selectionEnd,
-    ls = v.lastIndexOf('\n', s - 1) + 1;
-  let le = v.indexOf('\n', e);
-  if (le < 0) le = v.length;
-  const out = fn(v.slice(ls, le).split('\n')).join('\n');
-  ed.setSelectionRange(ls, le);
-  ex(out);
-  ed.setSelectionRange(ls, ls + out.length);
+
+/**
+ * Replace the whole lines touched by the selection with `transform(lines)`, then select the result.
+ * @param {(lines: string[]) => string[]} transform
+ */
+function transformSelectedLines(transform) {
+  const text = ed.value;
+  const lineStart = text.lastIndexOf('\n', ed.selectionStart - 1) + 1;
+  let lineEnd = text.indexOf('\n', ed.selectionEnd);
+  if (lineEnd < 0) lineEnd = text.length;
+  const result = transform(text.slice(lineStart, lineEnd).split('\n')).join('\n');
+  ed.setSelectionRange(lineStart, lineEnd);
+  insertText(result);
+  ed.setSelectionRange(lineStart, lineStart + result.length);
 }
-const STRIP = /^(- \[[ xX]\] |[-*+] |\d+\. |> )/;
-const pre = (re, mk) => (L) => {
-  const all = L.every((l) => !l.trim() || re.test(l));
-  return L.map((l, i) => (all ? l.replace(re, '') : l.trim() ? mk(i) + l.replace(STRIP, '') : l));
+
+/** Any list or quote prefix, removed before a different prefix is added. */
+const ANY_LINE_PREFIX = /^(- \[[ xX]\] |[-*+] |\d+\. |> )/;
+
+/**
+ * Build a line transform that toggles a prefix: if every non-blank line already has it, remove it;
+ * otherwise give each non-blank line the prefix (replacing any other list/quote prefix).
+ * @param {RegExp} prefixPattern matches the prefix this button adds
+ * @param {(lineIndex: number) => string} makePrefix
+ */
+const toggleLinePrefix = (prefixPattern, makePrefix) => (lines) => {
+  const allPrefixed = lines.every((line) => !line.trim() || prefixPattern.test(line));
+  return lines.map((line, index) => {
+    if (allPrefixed) return line.replace(prefixPattern, '');
+    return line.trim() ? makePrefix(index) + line.replace(ANY_LINE_PREFIX, '') : line;
+  });
 };
-async function pasteRich() {
+
+/** Heading button: each press goes # -> ## -> ### -> no heading. */
+function cycleHeadingLevel(lines) {
+  return lines.map((line) => {
+    const match = /^(#{1,6}) /.exec(line);
+    const level = match ? match[1].length : 0;
+    const withoutHashes = line.replace(/^#{1,6} /, '');
+    return level >= 3 ? withoutHashes : '#'.repeat(level + 1) + ' ' + withoutHashes;
+  });
+}
+
+async function pasteRichText() {
   try {
-    for (const it of await navigator.clipboard.read()) {
-      if (it.types.includes('text/html')) {
-        const md = htmlToMd(await (await it.getType('text/html')).text());
-        if (md && md.trim()) {
-          ex(md);
+    for (const item of await navigator.clipboard.read()) {
+      if (item.types.includes('text/html')) {
+        const markdown = htmlToMd(await (await item.getType('text/html')).text());
+        if (markdown && markdown.trim()) {
+          insertText(markdown);
           toast('Rich text converted to Markdown');
           return;
         }
       }
-      if (it.types.includes('text/plain')) {
-        ex(await (await it.getType('text/plain')).text());
+      if (item.types.includes('text/plain')) {
+        insertText(await (await item.getType('text/plain')).text());
         toast('Pasted text');
         return;
       }
     }
     toast('Clipboard is empty');
-  } catch (x) {
+  } catch {
     toast('Clipboard blocked here - use Ctrl+V in the editor');
   }
 }
+
+/** Insert `[text](https://)` and select the placeholder address so it can be typed over. */
+function insertLink() {
+  const start = ed.selectionStart;
+  const end = ed.selectionEnd;
+  const text = ed.value.slice(start, end) || 'text';
+  insertText(`[${text}](https://)`);
+  const addressStart = start + text.length + 3;
+  ed.setSelectionRange(addressStart, addressStart + 'https://'.length);
+}
+
 /**
  * Toolbar action for the Markdown textarea.
- * @param {string} k action key (b, i, h, link, ...)
+ * @param {string} action action key (b, i, h, link, ...)
  */
-export function markdownFormat(k) {
-  switch (k) {
+export function markdownFormat(action) {
+  switch (action) {
     case 'paste':
-      return pasteRich();
+      return pasteRichText();
     case 'h':
-      return lines((L) =>
-        L.map((l) => {
-          const m = /^(#{1,6}) /.exec(l),
-            n = m ? m[1].length : 0,
-            base = l.replace(/^#{1,6} /, '');
-          return n >= 3 ? base : '#'.repeat(n + 1) + ' ' + base;
-        })
-      );
+      return transformSelectedLines(cycleHeadingLevel);
     case 'b':
-      return wrap('**', '**', 'bold');
+      return wrapSelection('**', '**', 'bold');
     case 'i':
-      return wrap('*', '*', 'italic');
+      return wrapSelection('*', '*', 'italic');
     case 's':
-      return wrap('~~', '~~', 'strike');
+      return wrapSelection('~~', '~~', 'strike');
     case 'code':
-      return wrap('`', '`', 'code');
+      return wrapSelection('`', '`', 'code');
     case 'block':
-      return wrap('```\n', '\n```', 'code');
+      return wrapSelection('```\n', '\n```', 'code');
     case 'spoiler':
-      return wrap('>!', '!<', 'spoiler');
+      return wrapSelection('>!', '!<', 'spoiler');
     case 'sup':
-      return wrap('^(', ')', 'text');
+      return wrapSelection('^(', ')', 'text');
     case 'quote':
-      return lines(pre(/^> /, () => '> '));
+      return transformSelectedLines(toggleLinePrefix(/^> /, () => '> '));
     case 'ul':
-      return lines(pre(/^- (?!\[[ xX]\] )/, () => '- '));
+      return transformSelectedLines(toggleLinePrefix(/^- (?!\[[ xX]\] )/, () => '- '));
     case 'task':
-      return lines(pre(/^- \[[ xX]\] /, () => '- [ ] '));
+      return transformSelectedLines(toggleLinePrefix(/^- \[[ xX]\] /, () => '- [ ] '));
     case 'ol':
-      return lines(pre(/^\d+\. /, (i) => i + 1 + '. '));
+      return transformSelectedLines(toggleLinePrefix(/^\d+\. /, (index) => index + 1 + '. '));
     case 'mermaid':
-      return ex(
-        '\n```mermaid\ngraph TD\n  A[Start] --> B{Choice}\n  B -->|Yes| C[Done]\n  B -->|No| D[Retry]\n```\n'
-      );
+      return insertText('\n```mermaid\n' + MERMAID_TEMPLATE + '\n```\n');
     case 'hr':
-      return ex('\n\n---\n\n');
+      return insertText('\n\n---\n\n');
     case 'table':
-      return ex('\n| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n');
-    case 'link': {
-      const s = ed.selectionStart,
-        e = ed.selectionEnd,
-        t = ed.value.slice(s, e) || 'text';
-      ex(`[${t}](https://)`);
-      const p = s + t.length + 3;
-      ed.setSelectionRange(p, p + 8);
-      return;
-    }
+      return insertText('\n| Column 1 | Column 2 |\n| --- | --- |\n| Cell | Cell |\n');
+    case 'link':
+      return insertLink();
   }
 }
 
+/** Ctrl/Cmd + key shortcuts -> toolbar action keys. */
+const SHORTCUTS = { b: 'b', i: 'i', k: 'link' };
+
 /** Wire textarea events: typing, rich paste, shortcuts, Tab. */
 export function initMarkdownEditor() {
-  ed.addEventListener('input', sched);
-  ed.addEventListener('paste', (e) => {
-    if (!$('rp').checked || !e.clipboardData) return;
-    const h = e.clipboardData.getData('text/html');
-    if (!h || !h.trim()) return;
-    let md = null;
+  ed.addEventListener('input', scheduleUpdate);
+  ed.addEventListener('paste', (event) => {
+    if (!$('rp').checked || !event.clipboardData) return;
+    const html = event.clipboardData.getData('text/html');
+    if (!html || !html.trim()) return;
+    let markdown = null;
     try {
-      md = htmlToMd(h);
-    } catch (x) {}
-    if (md === null || !md.trim()) return;
-    e.preventDefault();
-    ex(md);
+      markdown = htmlToMd(html);
+    } catch {
+      // Unconvertible HTML: fall back to the browser's normal paste.
+    }
+    if (markdown === null || !markdown.trim()) return;
+    event.preventDefault();
+    insertText(markdown);
     toast('Rich text converted to Markdown');
   });
-  ed.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
-      const m = { b: 'b', i: 'i', k: 'link' }[e.key.toLowerCase()];
-      if (m) {
-        e.preventDefault();
-        markdownFormat(m);
+  ed.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+      const action = SHORTCUTS[event.key.toLowerCase()];
+      if (action) {
+        event.preventDefault();
+        markdownFormat(action);
         return;
       }
     }
-    if (e.key !== 'Tab') return;
-    e.preventDefault();
-    const sel = ed.selectionStart !== ed.selectionEnd;
-    if (!sel && !e.shiftKey) ex('    ');
-    else lines((L) => L.map((l) => (e.shiftKey ? l.replace(/^( {1,4}|\t)/, '') : '    ' + l)));
+    if (event.key !== 'Tab') return;
+    event.preventDefault();
+    const hasSelection = ed.selectionStart !== ed.selectionEnd;
+    if (!hasSelection && !event.shiftKey) {
+      insertText('    ');
+    } else {
+      // Tab indents the selected lines by 4 spaces; Shift+Tab removes up to 4.
+      transformSelectedLines((lines) =>
+        lines.map((line) => (event.shiftKey ? line.replace(/^( {1,4}|\t)/, '') : '    ' + line))
+      );
+    }
   });
 }

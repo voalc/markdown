@@ -64,3 +64,7 @@ export const SAMPLE = [
   'Final line with a hard break  ',
   'and a second line.',
 ].join('\n');
+
+/** Starter diagram inserted by the toolbar's Mermaid button (both editors use it). */
+export const MERMAID_TEMPLATE =
+  'graph TD\n  A[Start] --> B{Choice}\n  B -->|Yes| C[Done]\n  B -->|No| D[Retry]';

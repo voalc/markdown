@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/js/parser/block.js';
-import { rbH } from '../src/js/compilers/html.js';
+import { blocksToHtml } from '../src/js/compilers/html.js';
 import { toPlain } from '../src/js/compilers/plain.js';
 import { md } from './helpers.js';
 
@@ -73,14 +73,14 @@ test('plain text: no formatting, links keep their URL, tables become tabs', () =
 });
 
 test('HTML: escapes text, blocks javascript: URLs and script tags', () => {
-  assert.equal(rbH(parse('# Hi'), {}), '<h1>Hi</h1>');
-  assert.match(rbH(parse('[x](javascript:alert(1))'), {}), /href="#"/);
-  assert.ok(!rbH(parse('<script>alert(1)</script>'), {}).includes('<script'));
+  assert.equal(blocksToHtml(parse('# Hi'), {}), '<h1>Hi</h1>');
+  assert.match(blocksToHtml(parse('[x](javascript:alert(1))'), {}), /href="#"/);
+  assert.ok(!blocksToHtml(parse('<script>alert(1)</script>'), {}).includes('<script'));
 });
 
 test('HTML: mermaid fences get a placeholder only when asked', () => {
   const ast = parse('```mermaid\ngraph TD\n```');
-  assert.match(rbH(ast, {}), /class="mmd"/);
-  assert.ok(!rbH(ast, { nomm: 1 }).includes('class="mmd"'));
-  assert.ok(!rbH(ast, { inline: true }).includes('class="mmd"'));
+  assert.match(blocksToHtml(ast, {}), /class="mmd"/);
+  assert.ok(!blocksToHtml(ast, { nomm: 1 }).includes('class="mmd"'));
+  assert.ok(!blocksToHtml(ast, { inline: true }).includes('class="mmd"'));
 });

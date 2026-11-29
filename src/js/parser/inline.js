@@ -6,261 +6,305 @@
  * autolink, newline) and fall back to plain text. Code spans are tried first and
  * consumed whole, so their contents can never be re-interpreted as spoilers,
  * superscripts or bold - this is the core guarantee of the parser.
+ *
+ * Every tryXxx helper below takes the text and the current index and returns either
+ *   null                       this construct does not start here
+ *   { node, next }             an inline node, and the index where scanning continues
+ *   { literal, next }          plain text to append (e.g. a lone backtick run), same `next`
  */
 
 import { decodeEntity } from '../utils/entities.js';
 
-const PUN = /[!-\/:-@\[-`{-~]/;
-function findRun(s, from, len) {
-  const re = /`+/g;
-  re.lastIndex = from;
-  let m;
-  while ((m = re.exec(s))) if (m[0].length === len) return m.index;
+const ASCII_PUNCTUATION = /[!-\/:-@\[-`{-~]/;
+const LINK_DESTINATION = /^\(\s*(<[^>]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"([^"]*)")?\s*\)/;
+const ENTITY = /^&(#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]{1,31});/;
+
+/** Index of the next run of exactly `length` backticks at or after `from`, or -1. */
+function findBacktickRun(text, from, length) {
+  const backticks = /`+/g;
+  backticks.lastIndex = from;
+  let match;
+  while ((match = backticks.exec(text))) if (match[0].length === length) return match.index;
   return -1;
 }
-function skipCode(s, i) {
-  const r = /^`+/.exec(s.slice(i))[0],
-    e = findRun(s, i + r.length, r.length);
-  return e >= 0 ? e + r.length - 1 : i + r.length - 1;
+
+/** Given a backtick at `i`, return the index of the last character of that code span. */
+function skipCodeSpan(text, i) {
+  const run = /^`+/.exec(text.slice(i))[0];
+  const close = findBacktickRun(text, i + run.length, run.length);
+  return close >= 0 ? close + run.length - 1 : i + run.length - 1;
 }
-function mb(s, st) {
-  let d = 0;
-  for (let i = st; i < s.length; i++) {
-    const c = s[i];
-    if (c === '\\') {
+
+/** Index of the `]` that closes the `[` at `start` (brackets nest; code spans and escapes are skipped), or -1. */
+function findClosingBracket(text, start) {
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    const char = text[i];
+    if (char === '\\') {
       i++;
-      continue;
-    }
-    if (c === '`') {
-      i = skipCode(s, i);
-      continue;
-    }
-    if (c === '[') d++;
-    else if (c === ']' && --d === 0) return i;
-  }
-  return -1;
-}
-function findClose(s, from, mk, wb) {
-  for (let i = from; i < s.length; i++) {
-    const c = s[i];
-    if (c === '\\') {
-      i++;
-      continue;
-    }
-    if (c === '`') {
-      i = skipCode(s, i);
-      continue;
-    }
-    if (s.startsWith(mk, i) && i > from && !/\s/.test(s[i - 1])) {
-      const nx = s[i + mk.length];
-      if (mk.length === 1 && nx === mk[0]) {
-        i++;
-        continue;
-      }
-      if (mk.length === 2 && nx === mk[0]) {
-        continue;
-      }
-      if (wb && nx && /\w/.test(nx)) continue;
+    } else if (char === '`') {
+      i = skipCodeSpan(text, i);
+    } else if (char === '[') {
+      depth++;
+    } else if (char === ']' && --depth === 0) {
       return i;
     }
   }
   return -1;
 }
+
 /**
- * Parse inline Markdown into inline nodes.
- * @param {string} s
- * @param {{link?: boolean}} [ctx] link=true while inside link text (no nested links/autolinks)
+ * Index of the closing emphasis marker ("**", "_", "~~"...) after `from`, or -1.
+ * The marker must not follow whitespace, and a longer run of the same character is not a match.
+ * @param {boolean} [wordBoundary] for "_": the marker must not be followed by a word character
  */
-export function parseInline(s, ctx) {
-  ctx = ctx || {};
-  const out = [];
-  let buf = '';
-  const n = s.length;
-  let i = 0;
-  const flush = () => {
-    if (buf) {
-      out.push({ t: 'text', v: buf });
-      buf = '';
-    }
-  };
-  const push = (x) => {
-    flush();
-    out.push(x);
-  };
-  while (i < n) {
-    const c = s[i],
-      rest = s.slice(i);
-    let m;
-    if (c === '\\') {
-      if (s[i + 1] === '\n') {
-        push({ t: 'br' });
-        i += 2;
-        continue;
-      }
-      if (i + 1 < n && PUN.test(s[i + 1])) {
-        push({ t: 'text', v: s[i + 1], esc: true });
-        i += 2;
-        continue;
-      }
-    }
-    if (c === '`') {
-      const run = /^`+/.exec(rest)[0],
-        e = findRun(s, i + run.length, run.length);
-      if (e >= 0) {
-        let code = s.slice(i + run.length, e).replace(/\n/g, ' ');
-        if (/^ .* $/.test(code) && code.trim()) code = code.slice(1, -1);
-        push({ t: 'code', v: code });
-        i = e + run.length;
-        continue;
-      }
-      buf += run;
-      i += run.length;
-      continue;
-    }
-    if ((c === '[' && !ctx.link) || (c === '!' && s[i + 1] === '[')) {
-      const img = c === '!',
-        st = i + (img ? 1 : 0),
-        e = mb(s, st);
-      if (e > 0 && s[e + 1] === '(') {
-        const d = /^\(\s*(<[^>]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"([^"]*)")?\s*\)/.exec(
-          s.slice(e + 1)
-        );
-        if (d) {
-          const url = d[1].replace(/^<|>$/g, ''),
-            label = s.slice(st + 1, e);
-          push(
-            img
-              ? { t: 'img', alt: label, url, title: d[2] }
-              : { t: 'link', url, title: d[2], c: parseInline(label, { link: 1 }) }
-          );
-          i = e + 1 + d[0].length;
-          continue;
-        }
-      }
-    }
-    if (c === '&' && (m = /^&(#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]{1,31});/.exec(rest))) {
-      let ch = decodeEntity(m[0]);
-      if (ch !== m[0]) {
-        ch = ch.replace(/\u00a0/g, ' ');
-        push({ t: 'text', v: ch, esc: ch.length === 1 && /[\\`*_\[\]<>~^|]/.test(ch) });
-        i += m[0].length;
-        continue;
-      }
-    }
-    if (c === '>' && s[i + 1] === '!') {
-      const e = s.indexOf('!<', i + 2);
-      if (e > i + 2) {
-        push({ t: 'spoiler', c: parseInline(s.slice(i + 2, e), ctx) });
-        i = e + 2;
-        continue;
-      }
-    }
-    if (c === '^') {
-      if (s[i + 1] === '(') {
-        let d = 0,
-          j = i + 1;
-        for (; j < n; j++) {
-          if (s[j] === '(') d++;
-          else if (s[j] === ')' && --d === 0) break;
-        }
-        if (j < n) {
-          push({ t: 'sup', c: parseInline(s.slice(i + 2, j), ctx) });
-          i = j + 1;
-          continue;
-        }
-      } else if ((m = /^\^([^\s^]+)/.exec(rest))) {
-        push({ t: 'sup', c: parseInline(m[1], ctx) });
-        i += m[0].length;
-        continue;
-      }
-    }
-    if (c === '<') {
-      if ((m = /^<(https?:\/\/[^\s<>]+)>/.exec(rest))) {
-        push({ t: 'auto', kind: 'url', url: m[1] });
-        i += m[0].length;
-        continue;
-      }
-      if ((m = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/.exec(rest))) {
-        const tg = m[2].toLowerCase();
-        if (!m[1] && (tg === 'sup' || tg === 'sub')) {
-          const e = s.toLowerCase().indexOf('</' + tg + '>', i + m[0].length);
-          if (e > 0) {
-            push({ t: tg, c: parseInline(s.slice(i + m[0].length, e), ctx) });
-            i = e + tg.length + 3;
-            continue;
-          }
-        }
-        push({ t: 'html', tag: tg, close: !!m[1], raw: m[0] });
-        i += m[0].length;
-        continue;
-      }
-    }
-    if (c === '~' && s[i + 1] === '~' && !/\s/.test(s[i + 2] || ' ')) {
-      const e = findClose(s, i + 2, '~~');
-      if (e > 0) {
-        push({ t: 'del', c: parseInline(s.slice(i + 2, e), ctx) });
-        i = e + 2;
-        continue;
-      }
-    }
-    if (c === '*' || c === '_') {
-      const r = new RegExp('^\\' + c + '+').exec(rest)[0],
-        k = Math.min(r.length, 3),
-        prev = s[i - 1];
-      if (!/\s/.test(s[i + k] || ' ') && !(c === '_' && prev && /\w/.test(prev))) {
-        const mk = c.repeat(k),
-          e = findClose(s, i + k, mk, c === '_');
-        if (e > 0) {
-          const inner = parseInline(s.slice(i + k, e), ctx);
-          push(
-            k === 3
-              ? { t: 'em', c: [{ t: 'strong', c: inner }] }
-              : { t: k === 2 ? 'strong' : 'em', c: inner }
-          );
-          i = e + k;
-          continue;
-        }
-      }
-      buf += r;
-      i += r.length;
-      continue;
-    }
-    if (
-      c === 'h' &&
-      !ctx.link &&
-      (i === 0 || !/\w/.test(s[i - 1])) &&
-      (m = /^https?:\/\/[^\s<>\[\]]+/.exec(rest))
-    ) {
-      let u = m[0].replace(/[.,;:!?'"*_~]+$/, '');
-      while (u.endsWith(')') && (u.match(/\(/g) || []).length < (u.match(/\)/g) || []).length)
-        u = u.slice(0, -1);
-      push({ t: 'auto', kind: 'url', url: u });
-      i += u.length;
-      continue;
-    }
-    if (
-      (c === 'r' || c === 'u' || c === '/') &&
-      !ctx.link &&
-      (i === 0 || !/[\w\/.:]/.test(s[i - 1])) &&
-      (m = /^\/?(r|u)\/([A-Za-z0-9_-]{2,21})(?!\w)/.exec(rest))
-    ) {
-      push({ t: 'auto', kind: m[1], name: m[2], slash: rest[0] === '/' });
-      i += m[0].length;
-      continue;
-    }
-    if (c === '\n') {
-      if (/ {2,}$/.test(buf)) {
-        buf = buf.replace(/ +$/, '');
-        push({ t: 'br' });
-      } else {
-        buf = buf.replace(/ +$/, '') + '\n';
-      }
+function findClosingMarker(text, from, marker, wordBoundary) {
+  for (let i = from; i < text.length; i++) {
+    const char = text[i];
+    if (char === '\\') {
       i++;
       continue;
     }
-    buf += c;
-    i++;
+    if (char === '`') {
+      i = skipCodeSpan(text, i);
+      continue;
+    }
+    if (text.startsWith(marker, i) && i > from && !/\s/.test(text[i - 1])) {
+      const after = text[i + marker.length];
+      if (marker.length === 1 && after === marker[0]) {
+        i++; // part of a longer run such as "**": skip both characters
+        continue;
+      }
+      if (marker.length === 2 && after === marker[0]) continue;
+      if (wordBoundary && after && /\w/.test(after)) continue;
+      return i;
+    }
   }
-  flush();
-  return out;
+  return -1;
+}
+
+/** Backslash escapes: `\*` is a literal *, and a backslash at the end of a line is a hard break. */
+function tryEscape(text, i) {
+  if (text[i] !== '\\') return null;
+  if (text[i + 1] === '\n') return { node: { t: 'br' }, next: i + 2 };
+  if (i + 1 < text.length && ASCII_PUNCTUATION.test(text[i + 1])) {
+    return { node: { t: 'text', v: text[i + 1], esc: true }, next: i + 2 };
+  }
+  return null;
+}
+
+function tryCodeSpan(text, i) {
+  if (text[i] !== '`') return null;
+  const run = /^`+/.exec(text.slice(i))[0];
+  const close = findBacktickRun(text, i + run.length, run.length);
+  if (close < 0) return { literal: run, next: i + run.length }; // no closing run: plain backticks
+  let code = text.slice(i + run.length, close).replace(/\n/g, ' ');
+  // One space of padding on both sides is not part of the code.
+  if (/^ .* $/.test(code) && code.trim()) code = code.slice(1, -1);
+  return { node: { t: 'code', v: code }, next: close + run.length };
+}
+
+function tryLinkOrImage(text, i, context) {
+  const isImage = text[i] === '!' && text[i + 1] === '[';
+  const isLink = text[i] === '[' && !context.link;
+  if (!isImage && !isLink) return null;
+  const bracketStart = i + (isImage ? 1 : 0);
+  const bracketEnd = findClosingBracket(text, bracketStart);
+  if (!(bracketEnd > 0 && text[bracketEnd + 1] === '(')) return null;
+  const destination = LINK_DESTINATION.exec(text.slice(bracketEnd + 1));
+  if (!destination) return null;
+  const url = destination[1].replace(/^<|>$/g, '');
+  const title = destination[2];
+  const label = text.slice(bracketStart + 1, bracketEnd);
+  const node = isImage
+    ? { t: 'img', alt: label, url, title }
+    : { t: 'link', url, title, c: parseInline(label, { link: 1 }) }; // no links inside links
+  return { node, next: bracketEnd + 1 + destination[0].length };
+}
+
+/** `&amp;`, `&#x20;`... Special characters stay flagged `esc` so they are re-escaped on output. */
+function tryEntity(text, i) {
+  if (text[i] !== '&') return null;
+  const match = ENTITY.exec(text.slice(i));
+  if (!match) return null;
+  const decoded = decodeEntity(match[0]);
+  if (decoded === match[0]) return null; // unknown entity: leave it as text
+  const value = decoded.replace(/\u00a0/g, ' ');
+  const needsEscape = value.length === 1 && /[\\`*_\[\]<>~^|]/.test(value);
+  return { node: { t: 'text', v: value, esc: needsEscape }, next: i + match[0].length };
+}
+
+/** Reddit spoiler: >!hidden!< */
+function trySpoiler(text, i, context) {
+  if (!(text[i] === '>' && text[i + 1] === '!')) return null;
+  const close = text.indexOf('!<', i + 2);
+  if (close <= i + 2) return null;
+  return {
+    node: { t: 'spoiler', c: parseInline(text.slice(i + 2, close), context) },
+    next: close + 2,
+  };
+}
+
+/** Superscript: ^word or ^(several words). */
+function trySuperscript(text, i, context) {
+  if (text[i] !== '^') return null;
+  if (text[i + 1] === '(') {
+    let depth = 0;
+    let close = i + 1;
+    for (; close < text.length; close++) {
+      if (text[close] === '(') depth++;
+      else if (text[close] === ')' && --depth === 0) break;
+    }
+    if (close >= text.length) return null;
+    return {
+      node: { t: 'sup', c: parseInline(text.slice(i + 2, close), context) },
+      next: close + 1,
+    };
+  }
+  const word = /^\^([^\s^]+)/.exec(text.slice(i));
+  if (!word) return null;
+  return { node: { t: 'sup', c: parseInline(word[1], context) }, next: i + word[0].length };
+}
+
+/** `<https://url>` autolinks, <sup>/<sub> tags, and any other raw HTML tag. */
+function tryAngleBracket(text, i, context) {
+  if (text[i] !== '<') return null;
+  const rest = text.slice(i);
+  const autolink = /^<(https?:\/\/[^\s<>]+)>/.exec(rest);
+  if (autolink)
+    return { node: { t: 'auto', kind: 'url', url: autolink[1] }, next: i + autolink[0].length };
+
+  const tagMatch = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/.exec(rest);
+  if (!tagMatch) return null;
+  const isClosing = !!tagMatch[1];
+  const tag = tagMatch[2].toLowerCase();
+  const afterOpenTag = i + tagMatch[0].length;
+  if (!isClosing && (tag === 'sup' || tag === 'sub')) {
+    const close = text.toLowerCase().indexOf('</' + tag + '>', afterOpenTag);
+    if (close > 0) {
+      const inner = parseInline(text.slice(afterOpenTag, close), context);
+      return { node: { t: tag, c: inner }, next: close + tag.length + 3 };
+    }
+  }
+  return { node: { t: 'html', tag, close: isClosing, raw: tagMatch[0] }, next: afterOpenTag };
+}
+
+function tryStrikethrough(text, i, context) {
+  if (!(text[i] === '~' && text[i + 1] === '~' && !/\s/.test(text[i + 2] || ' '))) return null;
+  const close = findClosingMarker(text, i + 2, '~~');
+  if (close <= 0) return null;
+  return { node: { t: 'del', c: parseInline(text.slice(i + 2, close), context) }, next: close + 2 };
+}
+
+/** *em*, **strong**, ***both*** and the underscore versions. An unmatched run stays literal text. */
+function tryEmphasis(text, i, context) {
+  const char = text[i];
+  if (char !== '*' && char !== '_') return null;
+  const run = new RegExp('^\\' + char + '+').exec(text.slice(i))[0];
+  const count = Math.min(run.length, 3);
+  const before = text[i - 1];
+  const opensEmphasis =
+    !/\s/.test(text[i + count] || ' ') && !(char === '_' && before && /\w/.test(before));
+  if (opensEmphasis) {
+    const marker = char.repeat(count);
+    const close = findClosingMarker(text, i + count, marker, char === '_');
+    if (close > 0) {
+      const inner = parseInline(text.slice(i + count, close), context);
+      let node;
+      if (count === 3) node = { t: 'em', c: [{ t: 'strong', c: inner }] };
+      else node = { t: count === 2 ? 'strong' : 'em', c: inner };
+      return { node, next: close + count };
+    }
+  }
+  return { literal: run, next: i + run.length };
+}
+
+/** A bare https://... URL in running text (not inside link text, not glued to a word). */
+function tryBareUrl(text, i, context) {
+  if (text[i] !== 'h' || context.link) return null;
+  if (i > 0 && /\w/.test(text[i - 1])) return null;
+  const match = /^https?:\/\/[^\s<>\[\]]+/.exec(text.slice(i));
+  if (!match) return null;
+  let url = match[0].replace(/[.,;:!?'"*_~]+$/, ''); // sentence punctuation is not part of the URL
+  while (url.endsWith(')') && (url.match(/\(/g) || []).length < (url.match(/\)/g) || []).length) {
+    url = url.slice(0, -1); // drop ")" that closes a "(" outside the URL
+  }
+  return { node: { t: 'auto', kind: 'url', url }, next: i + url.length };
+}
+
+/** Reddit shorthand: r/subreddit, u/user, /r/subreddit. */
+function tryRedditLink(text, i, context) {
+  const char = text[i];
+  if ((char !== 'r' && char !== 'u' && char !== '/') || context.link) return null;
+  if (i > 0 && /[\w\/.:]/.test(text[i - 1])) return null;
+  const rest = text.slice(i);
+  const match = /^\/?(r|u)\/([A-Za-z0-9_-]{2,21})(?!\w)/.exec(rest);
+  if (!match) return null;
+  const node = { t: 'auto', kind: match[1], name: match[2], slash: rest[0] === '/' };
+  return { node, next: i + match[0].length };
+}
+
+/** Constructs in the order they are tried. Code spans come first so their contents stay untouched. */
+const CONSTRUCTS = [
+  tryEscape,
+  tryCodeSpan,
+  tryLinkOrImage,
+  tryEntity,
+  trySpoiler,
+  trySuperscript,
+  tryAngleBracket,
+  tryStrikethrough,
+  tryEmphasis,
+  tryBareUrl,
+  tryRedditLink,
+];
+
+/**
+ * Parse inline Markdown into inline nodes.
+ * @param {string} text
+ * @param {{link?: boolean}} [context] link=true while inside link text (no nested links/autolinks)
+ */
+export function parseInline(text, context) {
+  context = context || {};
+  const nodes = [];
+  let pendingText = ''; // plain characters not yet turned into a text node
+  const flushText = () => {
+    if (pendingText) {
+      nodes.push({ t: 'text', v: pendingText });
+      pendingText = '';
+    }
+  };
+
+  let i = 0;
+  while (i < text.length) {
+    let result = null;
+    for (const tryConstruct of CONSTRUCTS) {
+      result = tryConstruct(text, i, context);
+      if (result) break;
+    }
+    if (result) {
+      if (result.literal !== undefined) {
+        pendingText += result.literal;
+      } else {
+        flushText();
+        nodes.push(result.node);
+      }
+      i = result.next;
+    } else if (text[i] === '\n') {
+      // Two trailing spaces before a newline make a hard break; otherwise trailing spaces are dropped.
+      if (/ {2,}$/.test(pendingText)) {
+        pendingText = pendingText.replace(/ +$/, '');
+        flushText();
+        nodes.push({ t: 'br' });
+      } else {
+        pendingText = pendingText.replace(/ +$/, '') + '\n';
+      }
+      i++;
+    } else {
+      pendingText += text[i];
+      i++;
+    }
+  }
+  flushText();
+  return nodes;
 }

@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Readability pass over the whole code base: descriptive names instead of abbreviations (for example `blocksToHtml`, `inlineToMd`, `dialect`, `options`), the block and inline parsers and the HTML importer split into small single-purpose functions, and the repeated Mermaid starter text shared. No behaviour changes.
+- Repository links, clone instructions and the package name now point to `voalc/markdown` (previously `amalbenny/markdown-converter`).
+
 ### Added
 
 - Rich-text editor: edit or remove an existing link. A bar with the address, Edit and Remove appears when the caret is in a link, and the link button now edits the link under the caret.

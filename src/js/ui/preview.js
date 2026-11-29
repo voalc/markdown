@@ -1,92 +1,102 @@
 /**
- * Rendering loop. Every edit goes: text -> build() (parse) -> update() (draw the
- * active view). `sched` debounces keystrokes; `view` syncs buttons with state.
+ * Rendering loop. Every edit goes: text -> buildAst() (parse) -> update() (draw the
+ * active view). `scheduleUpdate` debounces keystrokes; `syncView` syncs buttons with state.
  */
 
 import { $, ed, pv, raw, main, outPane } from './dom.js';
 import { state } from './state.js';
 import { parse } from '../parser/block.js';
-import { rbH } from '../compilers/html.js';
+import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 import { toPlain } from '../compilers/plain.js';
 import { mermaidPass } from './mermaid.js';
 import { richToMd } from './rich-editor.js';
 
-let timer;
+const UPDATE_DELAY_MS = 80;
+let updateTimer;
+
 /**
  * Parse the current text. In rich mode, first syncs the textarea from the editor.
- * @returns {{ast: object[], O: {strict: boolean}}}
+ * @returns {{ast: object[], options: {strict: boolean}}}
  */
-export function build() {
+export function buildAst() {
   if (state.emode === 'rich') ed.value = richToMd();
-  return { ast: parse(ed.value), O: { strict: $('strict').checked } };
+  return { ast: parse(ed.value), options: { strict: $('strict').checked } };
 }
+
+/** One function per output format key (the chips in the Output tab). */
+const OUTPUT_FORMATS = {
+  txt: (ast) => toPlain(ast),
+  gfm: (ast, options) => toMd(ast, 'gfm', options),
+  reddit: (ast, options) => toMd(ast, 'reddit', options),
+  cm: (ast, options) => toMd(ast, 'cm', options),
+  html: (ast) => blocksToHtml(ast, { nomm: 1 }),
+  ast: (ast) => JSON.stringify(ast, null, 2),
+};
+
 /**
  * Produce the text shown in the Output tab for one format key (gfm, reddit, cm, txt, html, ast).
  */
-export function gen(k, ast, O) {
-  return k === 'txt'
-    ? toPlain(ast)
-    : k === 'gfm'
-      ? toMd(ast, 'gfm', O)
-      : k === 'reddit'
-        ? toMd(ast, 'reddit', O)
-        : k === 'cm'
-          ? toMd(ast, 'cm', O)
-          : k === 'html'
-            ? rbH(ast, { nomm: 1 })
-            : JSON.stringify(ast, null, 2);
+export function generateOutput(formatKey, ast, options) {
+  const format = OUTPUT_FORMATS[formatKey] || OUTPUT_FORMATS.ast;
+  return format(ast, options);
 }
+
 /**
  * Redraw counts and the active view (preview or output).
  */
 export function update() {
-  const { ast, O } = build();
-  const v = ed.value,
-    w = v.trim() ? v.trim().split(/\s+/).length : 0;
-  $('cnt').textContent = v.length + ' chars · ' + w + ' words';
+  const { ast, options } = buildAst();
+  const text = ed.value;
+  const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
+  $('cnt').textContent = text.length + ' chars · ' + wordCount + ' words';
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
-    pv.innerHTML = rbH(ast, {});
+    pv.innerHTML = blocksToHtml(ast, {});
     mermaidPass();
-  } else raw.textContent = gen(state.ofmt, ast, O);
+  } else {
+    raw.textContent = generateOutput(state.ofmt, ast, options);
+  }
 }
+
 /**
  * Debounced update(): call on every keystroke.
  */
-export const sched = () => {
-  clearTimeout(timer);
-  timer = setTimeout(update, 80);
+export const scheduleUpdate = () => {
+  clearTimeout(updateTimer);
+  updateTimer = setTimeout(update, UPDATE_DELAY_MS);
 };
+
 /**
  * Sync button highlights / visible pane with state, then update().
  */
-export function view() {
+export function syncView() {
   main.dataset.pane = state.pane;
   outPane.dataset.rv = state.rv;
   document
     .querySelectorAll('.nav [data-p]')
-    .forEach((b) => b.classList.toggle('on', b.dataset.p === state.pane));
+    .forEach((button) => button.classList.toggle('on', button.dataset.p === state.pane));
   document
     .querySelectorAll('.seg [data-p]')
-    .forEach((b) => b.classList.toggle('on', b.dataset.p === state.rv));
+    .forEach((button) => button.classList.toggle('on', button.dataset.p === state.rv));
   document
     .querySelectorAll('.chip')
-    .forEach((b) => b.classList.toggle('on', b.dataset.fmt === state.ofmt));
+    .forEach((chip) => chip.classList.toggle('on', chip.dataset.fmt === state.ofmt));
   update();
 }
-export function setPane(p) {
-  state.pane = p;
-  if (p !== 'edit') state.rv = p;
-  view();
+
+export function setPane(pane) {
+  state.pane = pane;
+  if (pane !== 'edit') state.rv = pane;
+  syncView();
 }
 
 /** Wire preview-related events. */
 export function initPreview() {
   $('strict').onchange = update;
-  pv.addEventListener('click', (e) => {
-    const s = e.target.closest('.spoiler');
-    if (s) s.classList.toggle('on');
+  pv.addEventListener('click', (event) => {
+    const spoiler = event.target.closest('.spoiler');
+    if (spoiler) spoiler.classList.toggle('on');
   });
 }

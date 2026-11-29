@@ -1,5 +1,5 @@
 {
-  "name": "markdown-converter",
+  "name": "markdown-studio",
   "version": "2.0.0",
   "description": "Markdown Studio: one editor to preview Markdown and export it as rich text, plain text, GitHub, Reddit or CommonMark Markdown.",
   "private": true,

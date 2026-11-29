@@ -50,8 +50,8 @@ sequenceDiagram
   participant E as Editor (textarea or WYSIWYG)
   participant P as preview.js
   U->>E: type
-  E->>P: sched() (debounced)
-  P->>P: build() = parse(text)
+  E->>P: scheduleUpdate() (debounced)
+  P->>P: buildAst() = parse(text)
   P->>P: update() draws preview or output
 ```
 
@@ -69,7 +69,7 @@ sequenceDiagram
 | ----------------------------------------- | ------------------------------------------------------------------------ |
 | AST instead of regex replacement          | Code blocks and escapes stay intact; one parser feeds every output       |
 | Text nodes carry an `esc` flag            | `\*` must survive conversion between dialects                            |
-| Compilers differ by small `M ===` branches | A new node type is handled in one place, not three                      |
+| Compilers differ by small `dialect ===` branches | A new node type is handled in one place, not three               |
 | Rich text copy writes HTML **and** text   | Docs/Notion/Slack take HTML; plain editors take Markdown                 |
 | Mermaid loaded from a CDN on demand       | Keeps the single file small; the app works offline until a diagram is used |
 | execCommand for editing                   | Keeps native undo/redo; still the most reliable option for contenteditable |

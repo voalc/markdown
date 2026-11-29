@@ -7,7 +7,7 @@ import { SAMPLE } from './sample.js';
 import { initToolbar } from './ui/toolbar.js';
 import { initMenus } from './ui/menus.js';
 import { initTheme } from './ui/theme.js';
-import { initPreview, view } from './ui/preview.js';
+import { initPreview, syncView } from './ui/preview.js';
 import { initMarkdownEditor } from './ui/markdown-editor.js';
 import { initRichEditor } from './ui/rich-editor.js';
 import { initActions } from './ui/actions.js';
@@ -21,4 +21,4 @@ initRichEditor();
 initActions();
 
 ed.value = SAMPLE;
-view();
+syncView();

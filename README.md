@@ -32,7 +32,7 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 
 ```bash
 git clone https://github.com/voalc/markdown.git
-cd markdown-converter
+cd markdown
 npm install
 npm run dev      # http://localhost:5173 - edit a file, refresh the browser
 ```

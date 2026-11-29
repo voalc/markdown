@@ -19,17 +19,17 @@ Example: a new inline syntax `==highlight==`.
 
 1. In `parser/inline.js`, add a branch in `parseInline` (look at the `~~` strikethrough branch) that
    returns `{ t: 'mark', c: [...] }`.
-2. Handle `mark` in `compilers/html.js` (`riH`), `compilers/markdown.js` (`mdI`, one case per
-   dialect) and `compilers/plain.js` (`piP`).
+2. Handle `mark` in `compilers/html.js` (`inlineToHtml`), `compilers/markdown.js` (`inlineToMd`, one case
+   per dialect) and `compilers/plain.js` (`inlineToPlain`).
 3. Add one test per dialect in `test/compilers.test.js`.
 
 ## Add an output format (for example "Slack mrkdwn")
 
 1. Write `compilers/slack.js` exporting `toSlack(ast)`; copy `plain.js` as a starting point.
-2. In `ui/preview.js`, add a branch to `gen()`.
+2. In `ui/preview.js`, add an entry to `OUTPUT_FORMATS` (used by `generateOutput()`).
 3. In `ui/toolbar.js`, add `['slack', 'Slack']` to `FM` (this creates the output chip).
 4. Add a menu item with `data-act="copy-slack"` in `src/index.html` (Copy menu) and the matching
-   entry in `ACT` in `ui/actions.js`.
+   entry in `ACTIONS` in `ui/actions.js`.
 5. Add tests.
 
 ## Change colours or spacing
@@ -40,7 +40,7 @@ changing a variable to adding a new colour.
 ## Fix a Reddit / GitHub rendering difference
 
 1. Reproduce it with the smallest input and add it as a failing test.
-2. Find the branch for that dialect in `compilers/markdown.js` (`M === 'reddit'`, ...).
+2. Find the branch for that dialect in `compilers/markdown.js` (`dialect === 'reddit'`, ...).
 3. Fix, run `npm test`, and mention the platform behaviour in a comment (links to docs help).
 
 ## Cut a release (maintainers)

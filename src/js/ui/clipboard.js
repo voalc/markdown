@@ -6,46 +6,51 @@
  */
 
 import { $, ICON } from './dom.js';
-import { build } from './preview.js';
-import { rbH } from '../compilers/html.js';
+import { buildAst } from './preview.js';
+import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 
-let tt;
+const TOAST_DURATION_MS = 1900;
+let toastTimer;
+
 /**
  * Show a short confirmation message.
  */
-export function toast(m) {
-  const t = $('toast');
-  t.innerHTML = ICON('check') + '<span></span>';
-  t.lastChild.textContent = m;
-  t.classList.add('show');
-  clearTimeout(tt);
-  tt = setTimeout(() => t.classList.remove('show'), 1900);
+export function toast(message) {
+  const toastElement = $('toast');
+  toastElement.innerHTML = ICON('check') + '<span></span>';
+  toastElement.lastChild.textContent = message; // textContent: the message is never parsed as HTML
+  toastElement.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastElement.classList.remove('show'), TOAST_DURATION_MS);
 }
+
 /**
  * Copy a plain string and show a toast.
  */
-export async function copyText(t, label) {
+export async function copyText(text, label) {
   try {
-    await navigator.clipboard.writeText(t);
-  } catch (e) {
-    const a = document.createElement('textarea');
-    a.value = t;
-    a.style.cssText = 'position:fixed;left:-9999px';
-    document.body.appendChild(a);
-    a.select();
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // Clipboard API blocked (e.g. insecure context): select a hidden textarea and copy that.
+    const field = document.createElement('textarea');
+    field.value = text;
+    field.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(field);
+    field.select();
     document.execCommand('copy');
-    a.remove();
+    field.remove();
   }
   toast('Copied ' + label);
 }
+
 /**
  * Copy rich text: text/html with inline styles + text/plain (GFM).
  */
 export async function copyRich() {
-  const { ast, O } = build(),
-    html = '<div>' + rbH(ast, { inline: true }) + '</div>',
-    plain = toMd(ast, 'gfm', O);
+  const { ast, options } = buildAst();
+  const html = '<div>' + blocksToHtml(ast, { inline: true }) + '</div>';
+  const plain = toMd(ast, 'gfm', options);
   try {
     await navigator.clipboard.write([
       new ClipboardItem({
@@ -53,24 +58,31 @@ export async function copyRich() {
         'text/plain': new Blob([plain], { type: 'text/plain' }),
       }),
     ]);
-  } catch (e) {
-    const d = document.createElement('div');
-    d.contentEditable = 'true';
-    d.style.cssText = 'position:fixed;left:-9999px';
-    d.innerHTML = html;
-    document.body.appendChild(d);
-    const r = document.createRange();
-    r.selectNodeContents(d);
-    const s = getSelection();
-    s.removeAllRanges();
-    s.addRange(r);
+  } catch {
+    // Fallback: put the HTML in a hidden editable div, select it, and copy the selection.
+    const container = document.createElement('div');
+    container.contentEditable = 'true';
+    container.style.cssText = 'position:fixed;left:-9999px';
+    container.innerHTML = html;
+    document.body.appendChild(container);
+    const range = document.createRange();
+    range.selectNodeContents(container);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
     document.execCommand('copy');
-    s.removeAllRanges();
-    d.remove();
+    selection.removeAllRanges();
+    container.remove();
   }
   toast('Copied rich text');
 }
-export const cp = (k, l) => () => {
-  const { ast, O } = build();
-  copyText(toMd(ast, k, O), l);
+
+/**
+ * Make a click handler that copies the document as Markdown in one dialect.
+ * @param {"gfm"|"reddit"|"cm"} dialect
+ * @param {string} label shown in the toast ("Copied <label>")
+ */
+export const copyAs = (dialect, label) => () => {
+  const { ast, options } = buildAst();
+  copyText(toMd(ast, dialect, options), label);
 };

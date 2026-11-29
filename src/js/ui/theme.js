@@ -4,9 +4,10 @@ import { $, ICON } from './dom.js';
 import { update } from './preview.js';
 
 export const isDark = () => {
-  const r = document.documentElement;
-  return r.dataset.theme
-    ? r.dataset.theme === 'dark'
+  const root = document.documentElement;
+  // An explicit choice (the toggle button) wins; otherwise follow the OS setting.
+  return root.dataset.theme
+    ? root.dataset.theme === 'dark'
     : matchMedia('(prefers-color-scheme:dark)').matches;
 };
 const themeIcon = () => {

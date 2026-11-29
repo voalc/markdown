@@ -9,38 +9,54 @@
 
 import { $, ed, rt } from './dom.js';
 import { state } from './state.js';
-import { update, sched } from './preview.js';
-import { rbH, E } from '../compilers/html.js';
+import { update, scheduleUpdate } from './preview.js';
+import { blocksToHtml, escapeHtml } from '../compilers/html.js';
 import { parse } from '../parser/block.js';
 import { htmlToMd } from '../importers/html-to-md.js';
 import { toast } from './clipboard.js';
 import { openMenu, closeMenu } from './menus.js';
-import { ex } from './markdown-editor.js';
+import { insertText } from './markdown-editor.js';
+import { MERMAID_TEMPLATE } from '../sample.js';
 
-let lkRange = null; // selection saved while the link dialog is open
-let lkTarget = null; // existing <a> being edited (null when inserting a new link)
-const RP = '<p><br></p>';
-function renderRich(md) {
-  rt.innerHTML = rbH(parse(md), { nomm: 1 }) || RP;
-  rt.querySelectorAll('input[type=checkbox]').forEach((c) => (c.disabled = false));
+// While the link dialog is open the editor loses focus, so we remember what to act on.
+let savedSelection = null; // selection range to restore (for inserting a new link)
+let linkBeingEdited = null; // existing <a> being edited (null when inserting a new link)
+
+/** What an empty editable div needs to stay editable on every browser. */
+const EMPTY_EDITOR_HTML = '<p><br></p>';
+
+/** Links with these schemes could run script, so they are never created or followed. */
+const UNSAFE_URL_SCHEME = /^\s*(javascript|vbscript|data):/i;
+
+/** Run a browser editing command on the current selection. */
+const exec = (command, value) => document.execCommand(command, false, value);
+
+/** Markdown -> editor HTML (mermaid blocks stay plain code, and checkboxes become clickable). */
+const markdownToEditorHtml = (markdown) => blocksToHtml(parse(markdown), { nomm: 1 });
+
+function renderRich(markdown) {
+  rt.innerHTML = markdownToEditorHtml(markdown) || EMPTY_EDITOR_HTML;
+  rt.querySelectorAll('input[type=checkbox]').forEach((checkbox) => (checkbox.disabled = false));
 }
+
 /**
  * Current WYSIWYG content as Markdown.
  */
 export const richToMd = () => {
   try {
     return htmlToMd(rt.innerHTML, true) || '';
-  } catch (e) {
+  } catch {
     return rt.innerText;
   }
 };
+
 /**
  * Switch editor mode.
- * @param {"md"|"rich"} m
+ * @param {"md"|"rich"} mode
  */
-export function setMode(m) {
-  if (m === state.emode) return;
-  if (m === 'rich') {
+export function setMode(mode) {
+  if (mode === state.emode) return;
+  if (mode === 'rich') {
     renderRich(ed.value);
     ed.hidden = true;
     rt.hidden = false;
@@ -55,35 +71,39 @@ export function setMode(m) {
   }
   document
     .querySelectorAll('#modeSeg [data-m]')
-    .forEach((b) => b.classList.toggle('on', b.dataset.m === state.emode));
+    .forEach((button) => button.classList.toggle('on', button.dataset.m === state.emode));
   ed.placeholder = state.emode === 'md' ? 'Type or paste Markdown or rich text here…' : '';
   hideLinkPopover();
   update();
 }
+
 /**
  * Replace the whole document, keeping Undo in the textarea.
  */
-export function setText(v) {
+export function setText(text) {
   if (state.emode === 'rich') {
-    ed.value = v;
-    renderRich(v);
+    ed.value = text;
+    renderRich(text);
     update();
     return;
   }
   ed.focus();
   ed.select();
-  ex(v);
+  insertText(text);
   ed.setSelectionRange(0, 0);
   ed.scrollTop = 0;
 }
-const selText = () => String(getSelection());
+
+const selectedText = () => String(getSelection());
+
 /** The <a href> the caret is inside, or null. */
 function linkAtCaret() {
-  const s = getSelection();
-  if (!s.rangeCount || !rt.contains(s.anchorNode)) return null;
-  const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement;
-  const a = el && el.closest('a[href]');
-  return a && rt.contains(a) ? a : null;
+  const selection = getSelection();
+  if (!selection.rangeCount || !rt.contains(selection.anchorNode)) return null;
+  const anchor = selection.anchorNode;
+  const element = anchor.nodeType === 1 ? anchor : anchor.parentElement;
+  const link = element && element.closest('a[href]');
+  return link && rt.contains(link) ? link : null;
 }
 
 const hideLinkPopover = () => {
@@ -95,237 +115,261 @@ const hideLinkPopover = () => {
  * Appears whenever the caret is inside a link (tap, click or arrow keys).
  */
 function showLinkPopover() {
-  const a = state.emode === 'rich' && getSelection().isCollapsed ? linkAtCaret() : null;
-  if (!a) return hideLinkPopover();
-  const href = a.getAttribute('href');
-  const pop = $('lkPop');
-  const url = $('lkPopUrl');
-  url.href = /^\s*(javascript|vbscript|data):/i.test(href) ? '#' : href;
-  url.textContent = href;
-  pop.hidden = false;
-  const r = a.getBoundingClientRect();
-  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
-  pop.style.top = Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8) + 'px';
+  const link = state.emode === 'rich' && getSelection().isCollapsed ? linkAtCaret() : null;
+  if (!link) return hideLinkPopover();
+  const href = link.getAttribute('href');
+  const popover = $('lkPop');
+  const addressLink = $('lkPopUrl');
+  addressLink.href = UNSAFE_URL_SCHEME.test(href) ? '#' : href;
+  addressLink.textContent = href;
+  popover.hidden = false;
+  // Place it just under the link, kept inside the window.
+  const linkBox = link.getBoundingClientRect();
+  popover.style.left =
+    Math.max(8, Math.min(linkBox.left, innerWidth - popover.offsetWidth - 8)) + 'px';
+  popover.style.top = Math.min(linkBox.bottom + 6, innerHeight - popover.offsetHeight - 8) + 'px';
 }
 
 /** Select a node (or just its contents) so execCommand acts on it and Undo keeps working. */
-function selectNode(node, whole) {
-  const r = document.createRange();
-  if (whole) r.selectNode(node);
-  else r.selectNodeContents(node);
-  const s = getSelection();
-  s.removeAllRanges();
-  s.addRange(r);
+function selectNode(node, wholeNode) {
+  const range = document.createRange();
+  if (wholeNode) range.selectNode(node);
+  else range.selectNodeContents(node);
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
 }
 
+const linkHtml = (url) => `<a href="${escapeHtml(url)}">${escapeHtml(url)}</a>`;
+
 /** Change the address of an existing link (and its text, when the text was the address). */
-function editLink(a, u) {
-  if (a.textContent.trim() === a.getAttribute('href')) {
-    selectNode(a, true);
-    document.execCommand('insertHTML', false, `<a href="${E(u)}">${E(u)}</a>`);
+function editLink(link, url) {
+  if (link.textContent.trim() === link.getAttribute('href')) {
+    selectNode(link, true);
+    exec('insertHTML', linkHtml(url));
   } else {
-    selectNode(a, false);
-    document.execCommand('createLink', false, u);
+    selectNode(link, false);
+    exec('createLink', url);
   }
 }
 
 /** Remove the link but keep its text. */
-function removeLink(a) {
-  selectNode(a, false);
+function removeLink(link) {
+  selectNode(link, false);
   document.execCommand('unlink');
 }
 
 /** Open the link dialog: inserts a new link, or edits the one under the caret. */
 export function richLink() {
-  const s = getSelection();
-  lkRange = s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
-  lkTarget = linkAtCaret();
-  $('lkTitle').textContent = lkTarget ? 'Edit link' : 'Insert link';
-  $('lkOk').textContent = lkTarget ? 'Save link' : 'Add link';
-  $('lkRm').hidden = !lkTarget;
-  $('lkUrl').value = lkTarget ? lkTarget.getAttribute('href') : '';
+  const selection = getSelection();
+  savedSelection = selection.rangeCount ? selection.getRangeAt(0).cloneRange() : null;
+  linkBeingEdited = linkAtCaret();
+  $('lkTitle').textContent = linkBeingEdited ? 'Edit link' : 'Insert link';
+  $('lkOk').textContent = linkBeingEdited ? 'Save link' : 'Add link';
+  $('lkRm').hidden = !linkBeingEdited;
+  $('lkUrl').value = linkBeingEdited ? linkBeingEdited.getAttribute('href') : '';
   hideLinkPopover();
   openMenu('mLink');
+  // Wait for the dialog to appear before focusing its field.
   setTimeout(() => {
     $('lkUrl').focus();
     $('lkUrl').select();
   }, 50);
 }
-function richLinkOk() {
-  let u = $('lkUrl').value.trim();
+
+/** "Add link" / "Save link" button in the dialog. */
+function confirmLinkDialog() {
+  let url = $('lkUrl').value.trim();
   closeMenu();
-  if (!u || /^\s*(javascript|vbscript|data):/i.test(u)) return;
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+  if (!url || UNSAFE_URL_SCHEME.test(url)) return;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url; // "example.com" -> https://example.com
   rt.focus();
-  if (lkTarget && rt.contains(lkTarget)) {
-    editLink(lkTarget, u);
-    lkTarget = null;
-    sched();
+  if (linkBeingEdited && rt.contains(linkBeingEdited)) {
+    editLink(linkBeingEdited, url);
+    linkBeingEdited = null;
+    scheduleUpdate();
     return;
   }
-  const s = getSelection();
-  if (lkRange) {
-    s.removeAllRanges();
-    s.addRange(lkRange);
+  const selection = getSelection();
+  if (savedSelection) {
+    selection.removeAllRanges();
+    selection.addRange(savedSelection);
   }
-  if (s.isCollapsed) document.execCommand('insertHTML', false, `<a href="${E(u)}">${E(u)}</a>`);
-  else document.execCommand('createLink', false, u);
-  sched();
+  // Nothing selected: insert the address as the link text. Otherwise link the selected text.
+  if (selection.isCollapsed) exec('insertHTML', linkHtml(url));
+  else exec('createLink', url);
+  scheduleUpdate();
 }
-async function pasteRichRt() {
+
+async function pasteRichText() {
   try {
-    for (const it of await navigator.clipboard.read()) {
-      let md = null;
-      if (it.types.includes('text/html'))
-        md = htmlToMd(await (await it.getType('text/html')).text());
+    for (const item of await navigator.clipboard.read()) {
+      let markdown = null;
+      if (item.types.includes('text/html')) {
+        markdown = htmlToMd(await (await item.getType('text/html')).text());
+      }
       rt.focus();
-      if (md && md.trim()) {
-        document.execCommand('insertHTML', false, rbH(parse(md), { nomm: 1 }));
-        sched();
+      if (markdown && markdown.trim()) {
+        exec('insertHTML', markdownToEditorHtml(markdown));
+        scheduleUpdate();
         toast('Rich text pasted');
         return;
       }
-      if (it.types.includes('text/plain')) {
-        document.execCommand('insertText', false, await (await it.getType('text/plain')).text());
-        sched();
+      if (item.types.includes('text/plain')) {
+        exec('insertText', await (await item.getType('text/plain')).text());
+        scheduleUpdate();
         return;
       }
     }
     toast('Clipboard is empty');
-  } catch (x) {
+  } catch {
     toast('Clipboard blocked here - use Ctrl+V in the editor');
   }
 }
+
+const TABLE_TEMPLATE_HTML =
+  '<table><thead><tr><th>Column 1</th><th>Column 2</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td></tr></tbody></table><p><br></p>';
+
+/** Pressing the heading button repeatedly cycles h1 -> h2 -> h3 -> paragraph. */
+const NEXT_HEADING = { h1: 'h2', h2: 'h3', h3: 'p' };
+
 /**
  * Toolbar action for the WYSIWYG editor.
- * @param {string} k action key (b, i, h, link, ...)
+ * @param {string} action action key (b, i, h, link, ...)
  */
-export function richFormat(k) {
-  if (k === 'paste') return pasteRichRt();
-  if (k === 'link') return richLink();
+export function richFormat(action) {
+  if (action === 'paste') return pasteRichText();
+  if (action === 'link') return richLink();
   rt.focus();
-  const c = (a, v) => document.execCommand(a, false, v),
-    blk = String(document.queryCommandValue('formatBlock')).toLowerCase().replace(/[<>]/g, ''),
-    t = selText();
-  switch (k) {
+  // The current block type ("h1", "blockquote", "pre"...) lets a button toggle itself off.
+  const currentBlock = String(document.queryCommandValue('formatBlock'))
+    .toLowerCase()
+    .replace(/[<>]/g, '');
+  const selected = selectedText();
+  switch (action) {
     case 'h':
-      c('formatBlock', '<' + ({ h1: 'h2', h2: 'h3', h3: 'p' }[blk] || 'h1') + '>');
+      exec('formatBlock', '<' + (NEXT_HEADING[currentBlock] || 'h1') + '>');
       break;
     case 'b':
-      c('bold');
+      exec('bold');
       break;
     case 'i':
-      c('italic');
+      exec('italic');
       break;
     case 's':
-      c('strikeThrough');
+      exec('strikeThrough');
       break;
     case 'sup':
-      c('superscript');
+      exec('superscript');
       break;
     case 'code':
-      c('insertHTML', `<code>${E(t || 'code')}</code>`);
+      exec('insertHTML', `<code>${escapeHtml(selected || 'code')}</code>`);
       break;
     case 'quote':
-      c('formatBlock', blk === 'blockquote' ? '<p>' : '<blockquote>');
+      exec('formatBlock', currentBlock === 'blockquote' ? '<p>' : '<blockquote>');
       break;
     case 'ul':
-      c('insertUnorderedList');
+      exec('insertUnorderedList');
       break;
     case 'ol':
-      c('insertOrderedList');
+      exec('insertOrderedList');
       break;
     case 'task':
-      c('insertHTML', '<ul><li style="list-style:none"><input type="checkbox"> </li></ul>');
+      exec('insertHTML', '<ul><li style="list-style:none"><input type="checkbox"> </li></ul>');
       break;
     case 'block':
-      c('formatBlock', blk === 'pre' ? '<p>' : '<pre>');
+      exec('formatBlock', currentBlock === 'pre' ? '<p>' : '<pre>');
       break;
     case 'spoiler':
-      c('insertHTML', `<span class="spoiler">${E(t || 'spoiler')}</span>&nbsp;`);
+      exec('insertHTML', `<span class="spoiler">${escapeHtml(selected || 'spoiler')}</span>&nbsp;`);
       break;
     case 'table':
-      c(
-        'insertHTML',
-        '<table><thead><tr><th>Column 1</th><th>Column 2</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td></tr></tbody></table><p><br></p>'
-      );
+      exec('insertHTML', TABLE_TEMPLATE_HTML);
       break;
     case 'mermaid':
-      c(
+      exec(
         'insertHTML',
         '<pre><code class="language-mermaid">' +
-          E('graph TD\n  A[Start] --> B{Choice}\n  B -->|Yes| C[Done]\n  B -->|No| D[Retry]') +
+          escapeHtml(MERMAID_TEMPLATE) +
           '</code></pre><p><br></p>'
       );
       break;
     case 'hr':
-      c('insertHorizontalRule');
+      exec('insertHorizontalRule');
       break;
   }
-  sched();
+  scheduleUpdate();
 }
 
 /** Wire rich-editor events. */
 export function initRichEditor() {
-  rt.addEventListener('input', sched);
-  rt.addEventListener('paste', (e) => {
-    e.preventDefault();
-    const cd = e.clipboardData;
-    if (!cd) return;
-    const h = cd.getData('text/html');
-    let md = null;
-    if (h && h.trim() && $('rp').checked) {
+  rt.addEventListener('input', scheduleUpdate);
+  rt.addEventListener('paste', (event) => {
+    event.preventDefault();
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+    const html = clipboard.getData('text/html');
+    let markdown = null;
+    if (html && html.trim() && $('rp').checked) {
       try {
-        md = htmlToMd(h);
-      } catch (x) {}
+        markdown = htmlToMd(html);
+      } catch {
+        // Unconvertible HTML: paste the plain text instead.
+      }
     }
-    if (md && md.trim()) document.execCommand('insertHTML', false, rbH(parse(md), { nomm: 1 }));
-    else document.execCommand('insertText', false, cd.getData('text/plain'));
-    sched();
+    if (markdown && markdown.trim()) exec('insertHTML', markdownToEditorHtml(markdown));
+    else exec('insertText', clipboard.getData('text/plain'));
+    scheduleUpdate();
   });
-  rt.addEventListener('change', (e) => {
-    if (e.target.type === 'checkbox') {
-      e.target.toggleAttribute('checked', e.target.checked);
-      sched();
+  rt.addEventListener('change', (event) => {
+    if (event.target.type === 'checkbox') {
+      // Keep the checked state in the markup so it survives the HTML -> Markdown conversion.
+      event.target.toggleAttribute('checked', event.target.checked);
+      scheduleUpdate();
     }
   });
-  rt.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
+  rt.addEventListener('keydown', (event) => {
+    const isLinkShortcut =
+      (event.ctrlKey || event.metaKey) &&
+      !event.shiftKey &&
+      !event.altKey &&
+      event.key.toLowerCase() === 'k';
+    if (isLinkShortcut) {
+      event.preventDefault();
       richLink();
     }
   });
-  $('lkOk').onclick = richLinkOk;
+  $('lkOk').onclick = confirmLinkDialog;
   $('lkRm').onclick = () => {
     closeMenu();
-    const a = lkTarget;
-    lkTarget = null;
-    if (a && rt.contains(a)) {
+    const link = linkBeingEdited;
+    linkBeingEdited = null;
+    if (link && rt.contains(link)) {
       rt.focus();
-      removeLink(a);
-      sched();
+      removeLink(link);
+      scheduleUpdate();
     }
   };
   $('lkPopEdit').onclick = richLink;
   $('lkPopRm').onclick = () => {
-    const a = linkAtCaret();
-    if (a) {
-      removeLink(a);
-      sched();
+    const link = linkAtCaret();
+    if (link) {
+      removeLink(link);
+      scheduleUpdate();
     }
     hideLinkPopover();
   };
   // Keep the editor selection while a popover button is pressed.
-  $('lkPop').addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) e.preventDefault();
+  $('lkPop').addEventListener('pointerdown', (event) => {
+    if (event.target.closest('button')) event.preventDefault();
   });
   document.addEventListener('selectionchange', showLinkPopover);
   rt.addEventListener('scroll', hideLinkPopover);
   addEventListener('resize', hideLinkPopover);
-  $('lkUrl').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      richLinkOk();
+  $('lkUrl').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      confirmLinkDialog();
     }
   });
 }

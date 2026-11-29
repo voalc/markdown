@@ -5,28 +5,33 @@
  */
 
 import { state } from './state.js';
-import { build, gen, view, setPane } from './preview.js';
-import { toast, copyText, copyRich, cp } from './clipboard.js';
+import { buildAst, generateOutput, syncView, setPane } from './preview.js';
+import { toast, copyText, copyRich, copyAs } from './clipboard.js';
 import { toPlain } from '../compilers/plain.js';
 import { setText, setMode } from './rich-editor.js';
 import { openMenu, closeMenu } from './menus.js';
 import { formatSelection, FL } from './toolbar.js';
 import { SAMPLE } from '../sample.js';
 
-const ACT = {
+/** Phones show one pane at a time; this is the width up to which that layout applies (see responsive.css). */
+const PHONE_MAX_WIDTH = 760;
+
+/** Menu actions, looked up by the `data-act` attribute of the clicked element. */
+const ACTIONS = {
   'copy-rich': copyRich,
-  'copy-txt': () => copyText(toPlain(build().ast), 'plain text'),
-  'copy-gfm': cp('gfm', 'GitHub Markdown'),
-  'copy-reddit': cp('reddit', 'Reddit Markdown'),
-  'copy-cm': cp('cm', 'CommonMark'),
+  'copy-txt': () => copyText(toPlain(buildAst().ast), 'plain text'),
+  'copy-gfm': copyAs('gfm', 'GitHub Markdown'),
+  'copy-reddit': copyAs('reddit', 'Reddit Markdown'),
+  'copy-cm': copyAs('cm', 'CommonMark'),
+  // The main Copy button copies whatever the right pane is currently showing.
   'copy-cur': () => {
     if (state.rv === 'preview') return copyRich();
-    const { ast, O } = build();
-    copyText(gen(state.ofmt, ast, O), FL[state.ofmt]);
+    const { ast, options } = buildAst();
+    copyText(generateOutput(state.ofmt, ast, options), FL[state.ofmt]);
   },
   sample: () => {
     setText(SAMPLE);
-    if (state.pane !== 'edit' && innerWidth <= 760) setPane('edit');
+    if (state.pane !== 'edit' && innerWidth <= PHONE_MAX_WIDTH) setPane('edit');
   },
   clear: () => {
     setText('');
@@ -36,20 +41,20 @@ const ACT = {
 };
 
 export function initActions() {
-  document.addEventListener('click', (e) => {
-    let t;
-    if ((t = e.target.closest('[data-f]'))) return formatSelection(t.dataset.f);
-    if ((t = e.target.closest('[data-act]'))) {
+  document.addEventListener('click', (event) => {
+    let target;
+    if ((target = event.target.closest('[data-f]'))) return formatSelection(target.dataset.f);
+    if ((target = event.target.closest('[data-act]'))) {
       closeMenu();
-      const f = ACT[t.dataset.act];
-      if (f) f();
+      const action = ACTIONS[target.dataset.act];
+      if (action) action();
       return;
     }
-    if ((t = e.target.closest('[data-m]'))) return setMode(t.dataset.m);
-    if ((t = e.target.closest('[data-p]'))) return setPane(t.dataset.p);
-    if ((t = e.target.closest('[data-fmt]'))) {
-      state.ofmt = t.dataset.fmt;
-      view();
+    if ((target = event.target.closest('[data-m]'))) return setMode(target.dataset.m);
+    if ((target = event.target.closest('[data-p]'))) return setPane(target.dataset.p);
+    if ((target = event.target.closest('[data-fmt]'))) {
+      state.ofmt = target.dataset.fmt;
+      syncView();
     }
   });
 }

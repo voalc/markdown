@@ -24,8 +24,8 @@ means it is free again.
 
 ```bash
 # 1. Fork the repo on GitHub, then:
-git clone https://github.com/<your-username>/markdown-converter.git
-cd markdown-converter
+git clone https://github.com/<your-username>/markdown.git
+cd markdown
 npm install
 
 # 2. Create a branch with a short descriptive name

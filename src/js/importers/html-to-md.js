@@ -6,11 +6,18 @@
  * Browsers describe bold with styles as often as with <b>, so we look at both tags
  * and inline styles. Adjacent elements that touch without whitespace get a space
  * (Chrome pastes table-like layouts that way). Needs a DOM: DOMParser.
+ *
+ * Two walkers share the work: blocksToMd() groups a parent's children into blocks, and
+ * inlineNodesToMd() turns inline content (text, <b>, <a>, ...) into Markdown text.
  */
 
-import { codeMd, urlMd } from '../compilers/markdown.js';
+import { codeMd, urlMd, longestBacktickRun, blockquote } from '../compilers/markdown.js';
 
-const BLK = new Set([
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+
+/** Tags that always start a new block. */
+const BLOCK_TAGS = new Set([
   'p',
   'div',
   'h1',
@@ -39,52 +46,71 @@ const BLK = new Set([
   'dd',
   'center',
 ]);
-const BLKSEL = 'p,div,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,table,hr,section,article,details';
-const escH = (t) => t.replace(/([\\`*_\[\]<>~|^])/g, '\\$1');
-const wrapM = (m, s) => {
-  if (!s.trim()) return s;
-  const l = /^\s*/.exec(s)[0],
-    r = /\s*$/.exec(s)[0];
-  return l + m + s.trim() + m + r;
-};
-function jn(nodes, f) {
-  const a = [...nodes],
-    skip = /^(br|sup|sub|code|kbd|samp)$/;
-  let out = '';
-  for (let k = 0; k < a.length; k++) {
-    const n = a[k],
-      s = inl(n, f);
-    if (!s) continue;
-    if (
-      k &&
-      out &&
-      n.nodeType === 1 &&
-      a[k - 1].nodeType === 1 &&
-      !skip.test(n.tagName.toLowerCase()) &&
-      !skip.test(a[k - 1].tagName.toLowerCase())
-    ) {
-      const p = a[k - 1].textContent || '',
-        q = n.textContent || '';
-      if (
-        /[^\s(\[{"'\/-]$/.test(p) &&
-        /^[^\s)\]}.,;:!?"'%]/.test(q) &&
-        !/\s$/.test(out) &&
-        !/^\s/.test(s)
-      )
-        out += ' ';
-    }
-    out += s;
-  }
-  return out.replace(/([^\s*`])\*\*\*\*([^\s*`])/g, '$1$2');
+/** An element containing any of these is treated as a block, even if its own tag (e.g. <span>) is inline. */
+const NESTED_BLOCK_SELECTOR =
+  'p,div,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,table,hr,section,article,details';
+/** Tags next to which we never insert a separating space. */
+const NO_SPACE_TAGS = /^(br|sup|sub|code|kbd|samp)$/;
+
+const tagOf = (element) => element.tagName.toLowerCase();
+const styleOf = (element) => (element.getAttribute('style') || '').toLowerCase();
+
+/** Backslash-escape characters that Markdown would otherwise treat as syntax. */
+const escapeMarkdown = (text) => text.replace(/([\\`*_\[\]<>~|^])/g, '\\$1');
+
+/** Wrap text in a marker (** or * or ~~) but keep leading/trailing spaces outside it. */
+function wrapWithMarker(marker, text) {
+  if (!text.trim()) return text;
+  const leading = /^\s*/.exec(text)[0];
+  const trailing = /\s*$/.exec(text)[0];
+  return leading + marker + text.trim() + marker + trailing;
 }
-function inl(n, f) {
-  f = f || {};
-  if (n.nodeType === 3) return escH(n.nodeValue.replace(/[\s\u00a0]+/g, ' '));
-  if (n.nodeType !== 1) return '';
-  const tg = n.tagName.toLowerCase(),
-    sty = (n.getAttribute('style') || '').toLowerCase();
-  if (/display:\s*none/.test(sty)) return '';
-  switch (tg) {
+
+/**
+ * Chrome pastes touching elements like <b>a</b><b>b</b>; add a space between them
+ * when the text on both sides is word-like.
+ */
+function needsSpaceBetween(previousNode, node, outputSoFar, nodeText) {
+  if (!outputSoFar) return false;
+  if (node.nodeType !== ELEMENT_NODE || previousNode.nodeType !== ELEMENT_NODE) return false;
+  if (NO_SPACE_TAGS.test(tagOf(node)) || NO_SPACE_TAGS.test(tagOf(previousNode))) return false;
+  const previousText = previousNode.textContent || '';
+  const nextText = node.textContent || '';
+  return (
+    /[^\s(\[{"'\/-]$/.test(previousText) &&
+    /^[^\s)\]}.,;:!?"'%]/.test(nextText) &&
+    !/\s$/.test(outputSoFar) &&
+    !/^\s/.test(nodeText)
+  );
+}
+
+/**
+ * Convert a list of inline DOM nodes to Markdown text.
+ * @param {Iterable<Node>} nodes
+ * @param {{bold?: boolean, italic?: boolean, strike?: boolean}} active styles already applied by an ancestor
+ */
+function inlineNodesToMd(nodes, active) {
+  const list = [...nodes];
+  let output = '';
+  for (let k = 0; k < list.length; k++) {
+    const text = inlineNodeToMd(list[k], active);
+    if (!text) continue;
+    if (k && needsSpaceBetween(list[k - 1], list[k], output, text)) output += ' ';
+    output += text;
+  }
+  // "**a****b**" (two adjacent bold runs) collapses to "**ab**".
+  return output.replace(/([^\s*`])\*\*\*\*([^\s*`])/g, '$1$2');
+}
+
+function inlineNodeToMd(node, active) {
+  active = active || {};
+  if (node.nodeType === TEXT_NODE)
+    return escapeMarkdown(node.nodeValue.replace(/[\s\u00a0]+/g, ' '));
+  if (node.nodeType !== ELEMENT_NODE) return '';
+  const tag = tagOf(node);
+  const style = styleOf(node);
+  if (/display:\s*none/.test(style)) return '';
+  switch (tag) {
     case 'br':
       return '  \n';
     case 'script':
@@ -96,164 +122,188 @@ function inl(n, f) {
     case 'code':
     case 'kbd':
     case 'samp':
-      return codeMd(n.textContent);
+      return codeMd(node.textContent);
     case 'img': {
-      const src = n.getAttribute('src') || '';
-      return src && !/^data:/i.test(src)
-        ? `![${(n.getAttribute('alt') || '').replace(/[\[\]]/g, '')}](${urlMd(src)})`
-        : '';
+      const src = node.getAttribute('src') || '';
+      if (!src || /^data:/i.test(src)) return '';
+      const alt = (node.getAttribute('alt') || '').replace(/[\[\]]/g, '');
+      return `![${alt}](${urlMd(src)})`;
     }
     case 'a': {
-      const s = jn(n.childNodes, f),
-        h = n.getAttribute('href') || '';
-      if (!h || /^\s*javascript:/i.test(h) || !s.trim()) return s;
-      return `[${s.trim()}](${urlMd(h)})`;
+      const text = inlineNodesToMd(node.childNodes, active);
+      const href = node.getAttribute('href') || '';
+      if (!href || /^\s*javascript:/i.test(href) || !text.trim()) return text;
+      return `[${text.trim()}](${urlMd(href)})`;
     }
     case 'sup':
-      return `<sup>${jn(n.childNodes, f)}</sup>`;
+      return `<sup>${inlineNodesToMd(node.childNodes, active)}</sup>`;
     case 'sub':
-      return `<sub>${jn(n.childNodes, f)}</sub>`;
+      return `<sub>${inlineNodesToMd(node.childNodes, active)}</sub>`;
   }
-  if (tg === 'span' && n.classList.contains('spoiler')) return '>!' + jn(n.childNodes, f) + '!<';
-  const b =
-    tg === 'strong' || tg === 'b'
-      ? !/font-weight:\s*(normal|400)/.test(sty)
-      : /font-weight:\s*(bold|[6-9]00)/.test(sty);
-  const i = tg === 'em' || tg === 'i' || /font-style:\s*italic/.test(sty);
-  const d = tg === 's' || tg === 'del' || tg === 'strike' || /line-through/.test(sty);
-  let s = jn(n.childNodes, { b: f.b || b, i: f.i || i, d: f.d || d });
-  if (d && !f.d) s = wrapM('~~', s);
-  if (i && !f.i) s = wrapM('*', s);
-  if (b && !f.b) s = wrapM('**', s);
-  return s;
+  if (tag === 'span' && node.classList.contains('spoiler')) {
+    return '>!' + inlineNodesToMd(node.childNodes, active) + '!<';
+  }
+
+  // Formatting wrappers (<b>, <em>, <s> or a styled <span>): wrap the children's text.
+  const isBold =
+    tag === 'strong' || tag === 'b'
+      ? !/font-weight:\s*(normal|400)/.test(style)
+      : /font-weight:\s*(bold|[6-9]00)/.test(style);
+  const isItalic = tag === 'em' || tag === 'i' || /font-style:\s*italic/.test(style);
+  const isStrike = tag === 's' || tag === 'del' || tag === 'strike' || /line-through/.test(style);
+  let text = inlineNodesToMd(node.childNodes, {
+    bold: active.bold || isBold,
+    italic: active.italic || isItalic,
+    strike: active.strike || isStrike,
+  });
+  // Skip a style an ancestor already applied, so nested <b><b>x</b></b> is not double-wrapped.
+  if (isStrike && !active.strike) text = wrapWithMarker('~~', text);
+  if (isItalic && !active.italic) text = wrapWithMarker('*', text);
+  if (isBold && !active.bold) text = wrapWithMarker('**', text);
+  return text;
 }
-const isBlk = (n) => {
-  const t = n.tagName.toLowerCase();
-  return (
-    BLK.has(t) ||
-    (t === 'span' &&
-      /display:\s*(block|flex|grid|table|list-item)/.test(
-        (n.getAttribute('style') || '').toLowerCase()
-      )) ||
-    !!n.querySelector(BLKSEL)
-  );
-};
-const ia = (n) => jn(n.childNodes, {});
-const lead = (s) =>
-  s
+
+function isBlockElement(element) {
+  const tag = tagOf(element);
+  const isBlockStyledSpan =
+    tag === 'span' && /display:\s*(block|flex|grid|table|list-item)/.test(styleOf(element));
+  return BLOCK_TAGS.has(tag) || isBlockStyledSpan || !!element.querySelector(NESTED_BLOCK_SELECTOR);
+}
+
+/** Inline content of an element as Markdown. */
+const inlineContentOf = (element) => inlineNodesToMd(element.childNodes, {});
+
+/** Escape text that would otherwise turn into a heading, list or quote when it starts a line. */
+const escapeLineStarts = (text) =>
+  text
     .split('\n')
-    .map((l) => l.replace(/^(\s*)(#{1,6}\s|[-+]\s|\d+[.)]\s|>)/, '$1\\$2'))
+    .map((line) => line.replace(/^(\s*)(#{1,6}\s|[-+]\s|\d+[.)]\s|>)/, '$1\\$2'))
     .join('\n');
-function blocks(par, sep) {
-  const out = [];
-  let run = [];
-  const flush = () => {
-    const t = jn(run, {}).trim();
-    if (t) out.push(lead(t));
-    run = [];
+
+/**
+ * Convert the children of `parent` to Markdown blocks: runs of inline nodes become paragraphs,
+ * block elements are converted by blockToMd().
+ * @param {string} [separator] what goes between blocks (default: a blank line)
+ */
+function blocksToMd(parent, separator) {
+  const blocks = [];
+  let inlineRun = [];
+  const flushInlineRun = () => {
+    const text = inlineNodesToMd(inlineRun, {}).trim();
+    if (text) blocks.push(escapeLineStarts(text));
+    inlineRun = [];
   };
-  for (const n of par.childNodes) {
-    if (n.nodeType === 1 && isBlk(n)) {
-      flush();
-      const b = block(n);
-      if (b) out.push(b);
-    } else run.push(n);
+  for (const child of parent.childNodes) {
+    if (child.nodeType === ELEMENT_NODE && isBlockElement(child)) {
+      flushInlineRun();
+      const block = blockToMd(child);
+      if (block) blocks.push(block);
+    } else {
+      inlineRun.push(child);
+    }
   }
-  flush();
-  return out.join(sep || '\n\n');
+  flushInlineRun();
+  return blocks.join(separator || '\n\n');
 }
-function block(n) {
-  const tg = n.tagName.toLowerCase();
-  if (/^h[1-6]$/.test(tg)) {
-    const t = ia(n)
-      .replace(/\s*\n\s*/g, ' ')
-      .trim();
-    return t ? '#'.repeat(+tg[1]) + ' ' + t : '';
-  }
-  if (tg === 'p') {
-    const t = ia(n).trim();
-    return t ? lead(t) : '';
-  }
-  if (tg === 'div' && n.classList.contains('alert')) {
-    const p = n.firstElementChild,
-      k = (p ? p.textContent : 'note').trim().toUpperCase() || 'NOTE';
-    if (p) p.remove();
-    const t = blocks(n);
-    return (
-      '> [!' +
-      k +
-      ']' +
-      (t
-        ? '\n' +
-          t
-            .split('\n')
-            .map((l) => (l ? '> ' + l : '>'))
-            .join('\n')
-        : '')
-    );
-  }
-  if (tg === 'hr') return '---';
-  if (tg === 'pre') {
-    const c = n.querySelector('code'),
-      m = /language-([\w+#-]+)/.exec((c && c.className) || n.className || ''),
-      v = n.textContent.replace(/\n$/, '');
-    const r = (v.match(/`+/g) || []).reduce((a, x) => Math.max(a, x.length), 0),
-      f = '`'.repeat(Math.max(3, r + 1));
-    return f + (m ? m[1] : '') + '\n' + v + '\n' + f;
-  }
-  if (tg === 'blockquote') {
-    const t = blocks(n);
-    return t
-      ? t
-          .split('\n')
-          .map((l) => (l ? '> ' + l : '>'))
-          .join('\n')
-      : '';
-  }
-  if (tg === 'ul' || tg === 'ol') return mdList(n);
-  if (tg === 'table') return mdTbl(n);
-  if (tg === 'details') {
-    const sm = n.querySelector(':scope > summary'),
-      sum = sm ? ia(sm).trim() : 'Details';
-    if (sm) sm.remove();
-    return `<details>\n<summary>${sum}</summary>\n\n${blocks(n)}\n\n</details>`;
-  }
-  return blocks(n);
+
+function headingToMd(element, tag) {
+  const text = inlineContentOf(element)
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
+  return text ? '#'.repeat(+tag[1]) + ' ' + text : '';
 }
-function mdList(n) {
-  const ord = n.tagName === 'OL';
-  let k = parseInt(n.getAttribute('start') || '1', 10);
-  return [...n.children]
-    .filter((c) => c.tagName === 'LI')
-    .map((li) => {
-      const mk = ord ? k++ + '.' : '-',
-        cb = li.querySelector('input[type=checkbox]');
-      const ls = (blocks(li, '\n') || '').split('\n');
+
+/** Our own alert markup: <div class="alert"><p>Note</p>...</div> -> "> [!NOTE]". */
+function alertToMd(element) {
+  const titleElement = element.firstElementChild;
+  const kind = (titleElement ? titleElement.textContent : 'note').trim().toUpperCase() || 'NOTE';
+  if (titleElement) titleElement.remove();
+  const body = blocksToMd(element);
+  return blockquote('[!' + kind + ']' + (body ? '\n' + body : ''));
+}
+
+function preToMd(element) {
+  const codeElement = element.querySelector('code');
+  const className = (codeElement && codeElement.className) || element.className || '';
+  const language = /language-([\w+#-]+)/.exec(className);
+  const code = element.textContent.replace(/\n$/, '');
+  const fence = '`'.repeat(Math.max(3, longestBacktickRun(code) + 1));
+  return fence + (language ? language[1] : '') + '\n' + code + '\n' + fence;
+}
+
+function detailsToMd(element) {
+  const summaryElement = element.querySelector(':scope > summary');
+  const summary = summaryElement ? inlineContentOf(summaryElement).trim() : 'Details';
+  if (summaryElement) summaryElement.remove();
+  return `<details>\n<summary>${summary}</summary>\n\n${blocksToMd(element)}\n\n</details>`;
+}
+
+function blockToMd(element) {
+  const tag = tagOf(element);
+  if (/^h[1-6]$/.test(tag)) return headingToMd(element, tag);
+  if (tag === 'p') {
+    const text = inlineContentOf(element).trim();
+    return text ? escapeLineStarts(text) : '';
+  }
+  if (tag === 'div' && element.classList.contains('alert')) return alertToMd(element);
+  if (tag === 'hr') return '---';
+  if (tag === 'pre') return preToMd(element);
+  if (tag === 'blockquote') {
+    const body = blocksToMd(element);
+    return body ? blockquote(body) : '';
+  }
+  if (tag === 'ul' || tag === 'ol') return listToMd(element);
+  if (tag === 'table') return tableToMd(element);
+  if (tag === 'details') return detailsToMd(element);
+  return blocksToMd(element);
+}
+
+function listToMd(list) {
+  const isOrdered = list.tagName === 'OL';
+  let number = parseInt(list.getAttribute('start') || '1', 10);
+  return [...list.children]
+    .filter((child) => child.tagName === 'LI')
+    .map((item) => {
+      const marker = isOrdered ? number++ + '.' : '-';
+      const checkbox = item.querySelector('input[type=checkbox]');
+      const taskBox = checkbox ? (checkbox.checked ? '[x] ' : '[ ] ') : '';
+      const lines = (blocksToMd(item, '\n') || '').split('\n');
+      const [first, ...rest] = lines;
       return [
-        mk + ' ' + (cb ? (cb.checked ? '[x] ' : '[ ] ') : '') + ls[0],
-        ...ls.slice(1).map((l) => (l ? ' '.repeat(mk.length + 1) + l : l)),
+        marker + ' ' + taskBox + first,
+        ...rest.map((line) => (line ? ' '.repeat(marker.length + 1) + line : line)),
       ].join('\n');
     })
     .join('\n');
 }
-function mdTbl(n) {
-  const rows = [...n.querySelectorAll('tr')]
-    .filter((r) => r.closest('table') === n)
-    .map((r) =>
-      [...r.children]
-        .filter((c) => /^t[dh]$/i.test(c.tagName))
-        .map((c) =>
-          ia(c)
+
+function tableToMd(table) {
+  const rows = [...table.querySelectorAll('tr')]
+    .filter((row) => row.closest('table') === table) // skip rows of nested tables
+    .map((row) =>
+      [...row.children]
+        .filter((cell) => /^t[dh]$/i.test(cell.tagName))
+        .map((cell) =>
+          inlineContentOf(cell)
             .replace(/\s*\n\s*/g, ' ')
             .trim()
         )
     )
-    .filter((r) => r.length);
+    .filter((cells) => cells.length);
   if (!rows.length) return '';
-  const w = Math.max(...rows.map((r) => r.length)),
-    f = (r) => '| ' + Array.from({ length: w }, (_, i) => r[i] || '').join(' | ') + ' |';
-  return [f(rows[0]), '|' + ' --- |'.repeat(w), ...rows.slice(1).map(f)].join('\n');
+  const columnCount = Math.max(...rows.map((cells) => cells.length));
+  const formatRow = (cells) =>
+    '| ' + Array.from({ length: columnCount }, (_, i) => cells[i] || '').join(' | ') + ' |';
+  const [headRow, ...bodyRows] = rows;
+  return [formatRow(headRow), '|' + ' --- |'.repeat(columnCount), ...bodyRows.map(formatRow)].join(
+    '\n'
+  );
 }
+
+/** If none of these appear, pasted HTML is just plain text in a wrapper and we leave it alone. */
+const FORMATTING_SELECTOR =
+  'b,strong,i,em,a,h1,h2,h3,h4,h5,h6,ul,ol,li,table,blockquote,pre,img,code,sup,sub,s,del,strike,hr,[style*=font-weight],[style*=font-style],[style*=line-through]';
+
 /**
  * Convert HTML (clipboard or editor content) to Markdown.
  * @param {string} html
@@ -261,15 +311,9 @@ function mdTbl(n) {
  * @returns {string|null} null when the HTML is effectively plain text
  */
 export function htmlToMd(html, force) {
-  const b = new DOMParser().parseFromString(html, 'text/html').body;
-  if (
-    !force &&
-    !b.querySelector(
-      'b,strong,i,em,a,h1,h2,h3,h4,h5,h6,ul,ol,li,table,blockquote,pre,img,code,sup,sub,s,del,strike,hr,[style*=font-weight],[style*=font-style],[style*=line-through]'
-    )
-  )
-    return null;
-  return blocks(b)
+  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  if (!force && !body.querySelector(FORMATTING_SELECTOR)) return null;
+  return blocksToMd(body)
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

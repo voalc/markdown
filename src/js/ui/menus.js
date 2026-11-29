@@ -2,24 +2,25 @@
 
 import { $ } from './dom.js';
 
-let openM = null;
+let openMenuElement = null;
+
 export function closeMenu() {
-  if (openM) openM.classList.remove('on');
-  openM = null;
+  if (openMenuElement) openMenuElement.classList.remove('on');
+  openMenuElement = null;
   $('scrim').classList.remove('on');
 }
 /**
  * Open a menu/dialog by element id (closes it if already open).
  */
 export function openMenu(id) {
-  const m = $(id);
-  if (openM === m) {
+  const menu = $(id);
+  if (openMenuElement === menu) {
     closeMenu();
     return;
   }
   closeMenu();
-  m.classList.add('on');
-  openM = m;
+  menu.classList.add('on');
+  openMenuElement = menu;
   $('scrim').classList.add('on');
 }
 
@@ -27,7 +28,7 @@ export function initMenus() {
   $('bCopy').onclick = () => openMenu('mCopy');
   $('bMore').onclick = () => openMenu('mMore');
   $('scrim').onclick = closeMenu;
-  addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeMenu();
+  addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMenu();
   });
 }

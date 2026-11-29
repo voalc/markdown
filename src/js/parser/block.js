@@ -7,226 +7,301 @@
  * item, <details>) strip their own prefix and call parseBlocks again - that is
  * what makes nesting work.
  *
+ * Every parseXxx helper below takes (lines, start) and returns [node, nextIndex]:
+ * the finished block and the index of the first line that was NOT consumed.
+ *
  * Inline syntax (bold, links, spoilers...) is NOT handled here; paragraph and
  * heading text is handed to parseInline.  Node shapes are documented in docs/ast.md.
  */
 
 import { parseInline } from './inline.js';
 
-const FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
-const LIST = /^( {0,3})([-*+]|\d{1,9}[.)])( +|$)/;
-const HR = /^ {0,3}([-*_])(?: *\1){2,} *$/;
-const HEAD = /^ {0,3}(#{1,6})(?:\s+(.*?))?(?:\s+#+)?\s*$/;
-const TDELIM = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
-const BQ = /^ {0,3}>(?!!)/;
-const indentOf = (l) => /^ */.exec(l)[0].length;
-function lstI(l) {
-  const m = LIST.exec(l);
-  return !!m && l.trim().length > m[2].length && (!/\d/.test(m[2][0]) || parseInt(m[2], 10) === 1);
+const CODE_FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
+const LIST_ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])( +|$)/;
+const HORIZONTAL_RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
+const HEADING = /^ {0,3}(#{1,6})(?:\s+(.*?))?(?:\s+#+)?\s*$/;
+const TABLE_DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+// ">!" starts a Reddit spoiler, not a quote.
+const QUOTE_LINE = /^ {0,3}>(?!!)/;
+const INDENTED_CODE_LINE = /^( {4}|\t)/;
+const DETAILS_START = /^\s*<details/i;
+
+const isBlank = (line) => !line.trim();
+const indentWidth = (line) => /^ */.exec(line)[0].length;
+
+/** True if `line` starts a list item. A numbered list may only interrupt a paragraph if it starts at 1. */
+function isListItemStart(line) {
+  const match = LIST_ITEM.exec(line);
+  if (!match) return false;
+  const marker = match[2];
+  const hasContent = line.trim().length > marker.length;
+  const isOrdered = /\d/.test(marker[0]);
+  return hasContent && (!isOrdered || parseInt(marker, 10) === 1);
 }
-const isS = (l) =>
-  FENCE.test(l) || HEAD.test(l) || HR.test(l) || BQ.test(l) || /^\s*<details/i.test(l) || lstI(l);
-function splitRow(r) {
-  r = r
+
+/** True if `line` begins some block other than a paragraph, so a running paragraph must stop. */
+const interruptsParagraph = (line) =>
+  CODE_FENCE.test(line) ||
+  HEADING.test(line) ||
+  HORIZONTAL_RULE.test(line) ||
+  QUOTE_LINE.test(line) ||
+  DETAILS_START.test(line) ||
+  isListItemStart(line);
+
+/** Split one table row into trimmed cell strings. `\|` is a literal pipe, not a column break. */
+function splitTableRow(row) {
+  const trimmed = row
     .trim()
     .replace(/^\|/, '')
     .replace(/([^\\])\|$/, '$1');
   const cells = [];
-  let b = '';
-  for (let i = 0; i < r.length; i++) {
-    const c = r[i];
-    if (c === '\\' && r[i + 1] === '|') {
-      b += '|';
+  let current = '';
+  for (let i = 0; i < trimmed.length; i++) {
+    const char = trimmed[i];
+    if (char === '\\' && trimmed[i + 1] === '|') {
+      current += '|';
       i++;
-    } else if (c === '|') {
-      cells.push(b.trim());
-      b = '';
-    } else b += c;
+    } else if (char === '|') {
+      cells.push(current.trim());
+      current = '';
+    } else {
+      current += char;
+    }
   }
-  cells.push(b.trim());
+  cells.push(current.trim());
   return cells;
+}
+
+function parseFencedCode(lines, start, fenceMatch) {
+  const fenceIndent = fenceMatch[1].length;
+  const fenceChar = fenceMatch[2][0];
+  const fenceLength = fenceMatch[2].length;
+  const closingFence = new RegExp('^ {0,3}' + fenceChar + '{' + fenceLength + ',}\\s*$');
+  const stripFenceIndent = new RegExp('^ {0,' + fenceIndent + '}');
+  const body = [];
+  let i = start + 1;
+  while (i < lines.length && !closingFence.test(lines[i])) {
+    body.push(lines[i].replace(stripFenceIndent, ''));
+    i++;
+  }
+  i++; // skip the closing fence (or run off the end if it is missing)
+  return [{ t: 'code', lang: fenceMatch[3], v: body.join('\n') }, i];
+}
+
+function parseDetails(lines, start) {
+  // Collect lines until the <details> that opened here is closed (they can nest).
+  let depth = 0;
+  const collected = [];
+  let i = start;
+  for (; i < lines.length; i++) {
+    const line = lines[i];
+    depth += (line.match(/<details/gi) || []).length - (line.match(/<\/details>/gi) || []).length;
+    collected.push(line);
+    if (depth <= 0) {
+      i++;
+      break;
+    }
+  }
+  const html = collected.join('\n');
+  const summaryMatch = /<summary[^>]*>([\s\S]*?)<\/summary>/i.exec(html);
+  const body = html
+    .replace(/^\s*<details[^>]*>/i, '')
+    .replace(/<summary[^>]*>[\s\S]*?<\/summary>/i, '')
+    .replace(/<\/details>\s*$/i, '');
+  const summary = summaryMatch ? summaryMatch[1] : 'Details';
+  return [{ t: 'details', sum: parseInline(summary.trim()), c: parseBlocks(body.split('\n')) }, i];
+}
+
+/** A quote, or a GitHub alert (`> [!NOTE]`) which is a quote whose first line names the kind. */
+function parseQuote(lines, start) {
+  const quoted = [];
+  let i = start;
+  while (i < lines.length && QUOTE_LINE.test(lines[i])) {
+    quoted.push(lines[i].replace(/^ {0,3}> ?/, ''));
+    i++;
+  }
+  const alertMatch = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i.exec(quoted[0]);
+  const node = alertMatch
+    ? { t: 'alert', k: alertMatch[1].toLowerCase(), c: parseBlocks(quoted.slice(1)) }
+    : { t: 'quote', c: parseBlocks(quoted) };
+  return [node, i];
+}
+
+/** A table is a header row followed by a delimiter row (`|---|---|`) with the same number of columns. */
+function startsTable(lines, i) {
+  return (
+    lines[i].includes('|') &&
+    i + 1 < lines.length &&
+    TABLE_DELIMITER_ROW.test(lines[i + 1]) &&
+    splitTableRow(lines[i]).length === splitTableRow(lines[i + 1]).length
+  );
+}
+
+function columnAlignment(delimiterCell) {
+  if (/^:-+:$/.test(delimiterCell)) return 'center';
+  if (/^:/.test(delimiterCell)) return 'left';
+  if (/:$/.test(delimiterCell)) return 'right';
+  return null;
+}
+
+function parseTable(lines, start) {
+  const headCells = splitTableRow(lines[start]);
+  const columnCount = headCells.length;
+  const al = splitTableRow(lines[start + 1]).map(columnAlignment);
+  const rows = [];
+  let i = start + 2;
+  while (i < lines.length && !isBlank(lines[i]) && !interruptsParagraph(lines[i])) {
+    const cells = splitTableRow(lines[i]);
+    while (cells.length < columnCount) cells.push(''); // short rows are padded...
+    rows.push(cells.slice(0, columnCount).map((cell) => parseInline(cell))); // ...long rows are cut
+    i++;
+  }
+  return [{ t: 'table', al, head: headCells.map((cell) => parseInline(cell)), rows }, i];
+}
+
+function parseIndentedCode(lines, start) {
+  const body = [];
+  let i = start;
+  while (i < lines.length && (isBlank(lines[i]) || INDENTED_CODE_LINE.test(lines[i]))) {
+    body.push(lines[i].replace(INDENTED_CODE_LINE, ''));
+    i++;
+  }
+  while (body.length && isBlank(body[body.length - 1])) body.pop(); // trailing blank lines
+  return [{ t: 'code', lang: '', v: body.join('\n') }, i];
+}
+
+/**
+ * Collect the lines that belong to one list item.
+ * @param {string} firstLine the item's text after its marker
+ * @param {number} contentIndent columns a continuation line must be indented to stay inside the item
+ * @returns {{body: string[], next: number, hasBlankLine: boolean}} hasBlankLine: the item contains blank-line-separated blocks (makes the list "loose")
+ */
+function collectItemBody(lines, start, contentIndent, firstLine) {
+  const body = [firstLine];
+  let hasBlankLine = false;
+  let i = start;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (isBlank(line)) {
+      let nextContent = i;
+      while (nextContent < lines.length && isBlank(lines[nextContent])) nextContent++;
+      const continues =
+        nextContent < lines.length && indentWidth(lines[nextContent]) >= contentIndent;
+      if (!continues) break;
+      for (; i < nextContent; i++) body.push('');
+      hasBlankLine = true;
+      continue;
+    }
+    if (indentWidth(line) >= contentIndent) {
+      body.push(line.slice(contentIndent));
+    } else if (LIST_ITEM.test(line) || interruptsParagraph(line)) {
+      break;
+    } else {
+      body.push(line.trim()); // lazy continuation of the item's paragraph
+    }
+    i++;
+  }
+  return { body, next: i, hasBlankLine };
+}
+
+function parseList(lines, start, firstMatch) {
+  const ordered = /\d/.test(firstMatch[2][0]);
+  const startNumber = ordered ? parseInt(firstMatch[2], 10) : 1;
+  const items = [];
+  let loose = false;
+  let i = start;
+  while (i < lines.length) {
+    if (items.length) {
+      // Blank lines between two items make the whole list loose.
+      let nextContent = i;
+      while (nextContent < lines.length && isBlank(lines[nextContent])) nextContent++;
+      const nextIsItem =
+        nextContent < lines.length &&
+        LIST_ITEM.test(lines[nextContent]) &&
+        !HORIZONTAL_RULE.test(lines[nextContent]);
+      if (nextContent > i && nextIsItem) {
+        loose = true;
+        i = nextContent;
+      }
+    }
+    const match = LIST_ITEM.exec(lines[i]);
+    const sameKind = match && /\d/.test(match[2][0]) === ordered;
+    if (!match || HORIZONTAL_RULE.test(lines[i]) || !sameKind) break;
+
+    const contentIndent = match[1].length + match[2].length + 1;
+    // Up to 3 extra spaces after the marker are padding; 4 or more means the text is indented code.
+    const textStart = match[0].length > contentIndent + 3 ? contentIndent : match[0].length;
+    const item = collectItemBody(lines, i + 1, contentIndent, lines[i].slice(textStart));
+    i = item.next;
+    if (item.hasBlankLine) loose = true;
+
+    // "[ ] todo" / "[x] done" at the start of an item makes it a task.
+    let task = null;
+    const taskMatch = /^\[( |x|X)\]\s+/.exec(item.body[0]);
+    if (taskMatch) {
+      task = taskMatch[1] !== ' ';
+      item.body[0] = item.body[0].slice(taskMatch[0].length);
+    }
+    items.push({ task, c: parseBlocks(item.body) });
+  }
+  return [{ t: 'list', ordered, start: startNumber, loose, items }, i];
+}
+
+function parseParagraph(lines, start) {
+  const paragraphLines = [lines[start]];
+  let i = start + 1;
+  while (i < lines.length && !isBlank(lines[i]) && !interruptsParagraph(lines[i])) {
+    paragraphLines.push(lines[i]);
+    i++;
+  }
+  const text = paragraphLines
+    .map((line) => line.replace(/^\s+/, ''))
+    .join('\n')
+    .trimEnd();
+  return [{ t: 'p', c: parseInline(text) }, i];
 }
 
 /**
  * Parse an array of lines into block nodes. Recursive: quotes, list items and <details> call it again.
- * @param {string[]} L
+ * @param {string[]} lines
  */
-export function parseBlocks(L) {
-  const out = [];
-  let i = 0,
-    m;
-  while (i < L.length) {
-    const l = L[i];
-    if (!l.trim()) {
+export function parseBlocks(lines) {
+  const blocks = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (isBlank(line)) {
       i++;
       continue;
     }
-    if ((m = FENCE.exec(l))) {
-      const ind = m[1].length,
-        ch = m[2][0],
-        len = m[2].length,
-        body = [];
+    let match;
+    let node;
+    if ((match = CODE_FENCE.exec(line))) {
+      [node, i] = parseFencedCode(lines, i, match);
+    } else if (DETAILS_START.test(line)) {
+      [node, i] = parseDetails(lines, i);
+    } else if (HORIZONTAL_RULE.test(line)) {
+      node = { t: 'hr' };
       i++;
-      const close = new RegExp('^ {0,3}' + ch + '{' + len + ',}\\s*$'),
-        strip = new RegExp('^ {0,' + ind + '}');
-      while (i < L.length && !close.test(L[i])) {
-        body.push(L[i].replace(strip, ''));
-        i++;
-      }
+    } else if ((match = HEADING.exec(line))) {
+      node = { t: 'h', n: match[1].length, c: parseInline((match[2] || '').trim()) };
       i++;
-      out.push({ t: 'code', lang: m[3], v: body.join('\n') });
-      continue;
+    } else if (QUOTE_LINE.test(line)) {
+      [node, i] = parseQuote(lines, i);
+    } else if (startsTable(lines, i)) {
+      [node, i] = parseTable(lines, i);
+    } else if (INDENTED_CODE_LINE.test(line)) {
+      [node, i] = parseIndentedCode(lines, i);
+    } else if ((match = LIST_ITEM.exec(line))) {
+      [node, i] = parseList(lines, i, match);
+    } else {
+      [node, i] = parseParagraph(lines, i);
     }
-    if (/^\s*<details/i.test(l)) {
-      let depth = 0;
-      const buf = [];
-      for (; i < L.length; i++) {
-        const x = L[i];
-        depth += (x.match(/<details/gi) || []).length - (x.match(/<\/details>/gi) || []).length;
-        buf.push(x);
-        if (depth <= 0) {
-          i++;
-          break;
-        }
-      }
-      let t = buf.join('\n');
-      const sm = /<summary[^>]*>([\s\S]*?)<\/summary>/i.exec(t);
-      t = t
-        .replace(/^\s*<details[^>]*>/i, '')
-        .replace(/<summary[^>]*>[\s\S]*?<\/summary>/i, '')
-        .replace(/<\/details>\s*$/i, '');
-      out.push({
-        t: 'details',
-        sum: parseInline((sm ? sm[1] : 'Details').trim()),
-        c: parseBlocks(t.split('\n')),
-      });
-      continue;
-    }
-    if (HR.test(l)) {
-      out.push({ t: 'hr' });
-      i++;
-      continue;
-    }
-    if ((m = HEAD.exec(l))) {
-      out.push({ t: 'h', n: m[1].length, c: parseInline((m[2] || '').trim()) });
-      i++;
-      continue;
-    }
-    if (BQ.test(l)) {
-      const q = [];
-      while (i < L.length && BQ.test(L[i])) {
-        q.push(L[i].replace(/^ {0,3}> ?/, ''));
-        i++;
-      }
-      const a = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i.exec(q[0]);
-      out.push(
-        a
-          ? { t: 'alert', k: a[1].toLowerCase(), c: parseBlocks(q.slice(1)) }
-          : { t: 'quote', c: parseBlocks(q) }
-      );
-      continue;
-    }
-    if (
-      l.includes('|') &&
-      i + 1 < L.length &&
-      TDELIM.test(L[i + 1]) &&
-      splitRow(l).length === splitRow(L[i + 1]).length
-    ) {
-      const head = splitRow(l),
-        n = head.length;
-      const al = splitRow(L[i + 1]).map((c) =>
-        /^:-+:$/.test(c) ? 'center' : /^:/.test(c) ? 'left' : /:$/.test(c) ? 'right' : null
-      );
-      i += 2;
-      const rows = [];
-      while (i < L.length && L[i].trim() && !isS(L[i])) {
-        const r = splitRow(L[i]);
-        while (r.length < n) r.push('');
-        rows.push(r.slice(0, n).map((c) => parseInline(c)));
-        i++;
-      }
-      out.push({ t: 'table', al, head: head.map((c) => parseInline(c)), rows });
-      continue;
-    }
-    if (/^( {4}|\t)/.test(l)) {
-      const b = [];
-      while (i < L.length && (!L[i].trim() || /^( {4}|\t)/.test(L[i]))) {
-        b.push(L[i].replace(/^( {4}|\t)/, ''));
-        i++;
-      }
-      while (b.length && !b[b.length - 1].trim()) b.pop();
-      out.push({ t: 'code', lang: '', v: b.join('\n') });
-      continue;
-    }
-    if ((m = LIST.exec(l))) {
-      const ordered = /\d/.test(m[2][0]),
-        items = [];
-      let loose = false;
-      const start = ordered ? parseInt(m[2], 10) : 1;
-      while (i < L.length) {
-        if (items.length) {
-          let j = i;
-          while (j < L.length && !L[j].trim()) j++;
-          if (j > i && j < L.length && LIST.test(L[j]) && !HR.test(L[j])) {
-            loose = true;
-            i = j;
-          }
-        }
-        const mm = LIST.exec(L[i]);
-        if (!mm || HR.test(L[i]) || /\d/.test(mm[2][0]) !== ordered) break;
-        const cw = mm[1].length + mm[2].length + 1;
-        const body = [L[i].slice(mm[0].length > cw + 3 ? cw : mm[0].length)];
-        i++;
-        while (i < L.length) {
-          const x = L[i];
-          if (!x.trim()) {
-            let j = i;
-            while (j < L.length && !L[j].trim()) j++;
-            if (j < L.length && indentOf(L[j]) >= cw) {
-              for (; i < j; i++) body.push('');
-              loose = true;
-              continue;
-            }
-            break;
-          }
-          if (indentOf(x) >= cw) {
-            body.push(x.slice(cw));
-            i++;
-            continue;
-          }
-          if (LIST.test(x) || isS(x)) break;
-          body.push(x.trim());
-          i++;
-        }
-        let task = null;
-        const tm = /^\[( |x|X)\]\s+/.exec(body[0]);
-        if (tm) {
-          task = tm[1] !== ' ';
-          body[0] = body[0].slice(tm[0].length);
-        }
-        items.push({ task, c: parseBlocks(body) });
-      }
-      out.push({ t: 'list', ordered, start, loose, items });
-      continue;
-    }
-    const p = [l];
-    i++;
-    while (i < L.length && L[i].trim() && !isS(L[i])) {
-      p.push(L[i]);
-      i++;
-    }
-    out.push({
-      t: 'p',
-      c: parseInline(
-        p
-          .map((x, k) => (k ? x.replace(/^\s+/, '') : x.replace(/^\s+/, '')))
-          .join('\n')
-          .trimEnd()
-      ),
-    });
+    blocks.push(node);
   }
-  return out;
+  return blocks;
 }
+
 /**
  * Parse Markdown into an AST (array of block nodes). Entry point of the pipeline; node shapes are in docs/ast.md.
  * @param {string} src
@@ -237,5 +312,5 @@ export const parse = (src) =>
     src
       .replace(/\r\n?/g, '\n')
       .split('\n')
-      .map((l) => l.replace(/^\t+/, (t) => '    '.repeat(t.length)))
+      .map((line) => line.replace(/^\t+/, (tabs) => '    '.repeat(tabs.length)))
   );

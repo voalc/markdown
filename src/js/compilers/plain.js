@@ -6,74 +6,89 @@
 
 import { ALERT } from './alerts.js';
 
-function piP(ns) {
-  return ns
-    .map((n) => {
-      const c = n.c ? piP(n.c) : '';
-      switch (n.t) {
+function inlineToPlain(nodes) {
+  return nodes
+    .map((node) => {
+      const children = node.c ? inlineToPlain(node.c) : '';
+      switch (node.t) {
         case 'text':
-          return n.v;
+          return node.v;
         case 'br':
           return '\n';
         case 'code':
-          return n.v;
+          return node.v;
         case 'link':
-          return n.url && c !== n.url ? `${c} (${n.url})` : c;
+          // Show the URL unless the link text already is the URL.
+          return node.url && children !== node.url ? `${children} (${node.url})` : children;
         case 'img':
-          return n.alt;
+          return node.alt;
         case 'html':
-          return n.tag === 'br' ? '\n' : '';
+          return node.tag === 'br' ? '\n' : '';
         case 'auto':
-          return n.kind === 'url' ? n.url : (n.slash ? '/' : '') + n.kind + '/' + n.name;
+          return node.kind === 'url'
+            ? node.url
+            : (node.slash ? '/' : '') + node.kind + '/' + node.name;
         default:
-          return c;
+          // strong, em, del, sup, sub, spoiler: keep the words, drop the markup.
+          return children;
       }
     })
     .join('');
 }
-function pbP(bs, tight) {
-  return bs
-    .map((n) => {
-      switch (n.t) {
+
+function listToPlain(node) {
+  const items = node.items.map((item, index) => {
+    const marker = node.ordered ? node.start + index + '.' : '•';
+    const checkbox = item.task === null ? '' : item.task ? '☑ ' : '☐ ';
+    const [first, ...rest] = blocksToPlain(item.c, !node.loose).split('\n');
+    return [
+      marker + ' ' + checkbox + first,
+      ...rest.map((line) => (line ? '  ' + line : line)),
+    ].join('\n');
+  });
+  return items.join(node.loose ? '\n\n' : '\n');
+}
+
+function tableToPlain(node) {
+  return [node.head, ...node.rows]
+    .map((row) => row.map((cell) => inlineToPlain(cell).replace(/\s+/g, ' ')).join('\t'))
+    .join('\n');
+}
+
+/** Compile a list of blocks. `tight` joins them with one newline instead of a blank line. */
+function blocksToPlain(blocks, tight) {
+  return blocks
+    .map((node) => {
+      switch (node.t) {
         case 'p':
         case 'h':
-          return piP(n.c);
+          return inlineToPlain(node.c);
         case 'hr':
           return '--------';
         case 'code':
-          return n.v;
+          return node.v;
         case 'quote':
-          return pbP(n.c);
+          return blocksToPlain(node.c);
         case 'alert':
-          return ALERT[n.k][0].toUpperCase() + ': ' + pbP(n.c);
+          return ALERT[node.k][0].toUpperCase() + ': ' + blocksToPlain(node.c);
         case 'details':
-          return piP(n.sum) + '\n' + pbP(n.c);
+          return inlineToPlain(node.sum) + '\n' + blocksToPlain(node.c);
         case 'table':
-          return [n.head, ...n.rows]
-            .map((r) => r.map((c) => piP(c).replace(/\s+/g, ' ')).join('\t'))
-            .join('\n');
+          return tableToPlain(node);
         case 'list':
-          return n.items
-            .map((it, k) => {
-              const mk = n.ordered ? n.start + k + '.' : '•',
-                box = it.task === null ? '' : it.task ? '☑ ' : '☐ ';
-              const ls = pbP(it.c, !n.loose).split('\n');
-              return [mk + ' ' + box + ls[0], ...ls.slice(1).map((l) => (l ? '  ' + l : l))].join(
-                '\n'
-              );
-            })
-            .join(n.loose ? '\n\n' : '\n');
+          return listToPlain(node);
       }
       return '';
     })
     .join(tight ? '\n' : '\n\n');
 }
+
 /**
  * Compile an AST to plain text (no formatting).
  * @param {object[]} ast
  * @returns {string}
  */
 export const toPlain = (ast) =>
-  pbP(ast, false)
+  blocksToPlain(ast, false)
     .replace(/\n{3,}/g, '\n\n')
     .trim() + '\n';

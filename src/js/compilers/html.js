@@ -9,14 +9,24 @@
 
 import { ALERT } from './alerts.js';
 
-export const E = (s) =>
-  String(s).replace(
-    /[&<>"]/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
-  );
-const safe = (u, img) =>
-  /^\s*(javascript|vbscript):/i.test(u) || (!img && /^\s*data:/i.test(u)) ? '#' : u;
-const OKTAGS = new Set([
+const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+
+/** Escape the characters that are special in HTML text and attribute values. */
+export const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (ch) => HTML_ESCAPES[ch]);
+
+/**
+ * Replace URLs that could run script with "#". Images may use data: URLs; links may not.
+ * @param {string} url
+ * @param {boolean} [isImage]
+ */
+const safeUrl = (url, isImage) => {
+  const runsScript = /^\s*(javascript|vbscript):/i.test(url);
+  const isDataLink = !isImage && /^\s*data:/i.test(url);
+  return runsScript || isDataLink ? '#' : url;
+};
+
+/** Raw HTML tags from the source that we let through (everything else is dropped). */
+const ALLOWED_RAW_TAGS = new Set([
   'b',
   'i',
   'u',
@@ -30,102 +40,156 @@ const OKTAGS = new Set([
   'ins',
   'br',
 ]);
-const S = {
+
+/**
+ * Inline styles, used only when copying rich text (options.inline) because pasted HTML
+ * cannot rely on our stylesheet. The keys are looked up by styleAttr().
+ */
+const INLINE_STYLES = {
   code: 'background:#f0f2f5;padding:1px 5px;border-radius:4px;font-family:Consolas,Menlo,monospace;font-size:90%;',
-  sp: 'background:#2b2f36;color:#fff;border-radius:3px;padding:0 4px;',
+  spoiler: 'background:#2b2f36;color:#fff;border-radius:3px;padding:0 4px;',
   pre: 'background:#f6f8fa;border:1px solid #d0d7de;border-radius:6px;padding:10px;font-family:Consolas,Menlo,monospace;font-size:13px;white-space:pre-wrap;',
-  tbl: 'border-collapse:collapse;margin:8px 0;',
+  table: 'border-collapse:collapse;margin:8px 0;',
   th: 'border:1px solid #bbb;padding:6px 10px;background:#f0f2f5;font-weight:bold;',
   td: 'border:1px solid #bbb;padding:6px 10px;',
-  bq: 'border-left:4px solid #bbb;margin:8px 0;padding:2px 14px;color:#555;',
+  quote: 'border-left:4px solid #bbb;margin:8px 0;padding:2px 14px;color:#555;',
   hr: 'border:0;border-top:1px solid #bbb;',
-  al: 'margin:8px 0;padding:4px 14px;background:#f6f8fa;',
+  alert: 'margin:8px 0;padding:4px 14px;background:#f6f8fa;',
 };
-const st = (o, k, x) => {
-  const s = (o.inline ? S[k] || '' : '') + (x || '');
-  return s ? ` style="${s}"` : '';
-};
+
 /**
- * Compile inline nodes to HTML (same options as rbH).
+ * Build a ` style="..."` attribute (with a leading space), or '' if there is nothing to say.
+ * @param {{inline?: boolean}} options
+ * @param {string} styleKey key of INLINE_STYLES (only applied when options.inline is set)
+ * @param {string} [extraStyle] always applied, e.g. a table cell's text-align
  */
-export function riH(ns, o) {
-  return ns
-    .map((n) => {
-      const c = n.c ? riH(n.c, o) : '';
-      switch (n.t) {
+const styleAttr = (options, styleKey, extraStyle) => {
+  const style = (options.inline ? INLINE_STYLES[styleKey] || '' : '') + (extraStyle || '');
+  return style ? ` style="${style}"` : '';
+};
+
+const titleAttr = (title) => (title ? ` title="${escapeHtml(title)}"` : '');
+
+/** Text shown for an auto link such as r/name (the reddit URL is built elsewhere). */
+const autoLinkLabel = (node) =>
+  node.kind === 'url' ? node.url : (node.slash ? '/' : '') + node.kind + '/' + node.name;
+
+/**
+ * Compile inline nodes to HTML (same options as blocksToHtml).
+ */
+export function inlineToHtml(nodes, options) {
+  return nodes
+    .map((node) => {
+      const children = node.c ? inlineToHtml(node.c, options) : '';
+      switch (node.t) {
         case 'text':
-          return E(n.v);
+          return escapeHtml(node.v);
         case 'br':
           return '<br>';
         case 'code':
-          return `<code${st(o, 'code')}>${E(n.v)}</code>`;
+          return `<code${styleAttr(options, 'code')}>${escapeHtml(node.v)}</code>`;
         case 'strong':
-          return `<strong>${c}</strong>`;
+          return `<strong>${children}</strong>`;
         case 'em':
-          return `<em>${c}</em>`;
+          return `<em>${children}</em>`;
         case 'del':
-          return `<del>${c}</del>`;
+          return `<del>${children}</del>`;
         case 'sup':
-          return `<sup>${c}</sup>`;
+          return `<sup>${children}</sup>`;
         case 'sub':
-          return `<sub>${c}</sub>`;
+          return `<sub>${children}</sub>`;
         case 'spoiler':
-          return `<span class="spoiler"${st(o, 'sp')}>${c}</span>`;
+          return `<span class="spoiler"${styleAttr(options, 'spoiler')}>${children}</span>`;
         case 'link':
-          return `<a href="${E(safe(n.url))}"${n.title ? ` title="${E(n.title)}"` : ''}>${c}</a>`;
+          return `<a href="${escapeHtml(safeUrl(node.url))}"${titleAttr(node.title)}>${children}</a>`;
         case 'img':
-          return `<img src="${E(safe(n.url, 1))}" alt="${E(n.alt)}"${n.title ? ` title="${E(n.title)}"` : ''}>`;
+          return `<img src="${escapeHtml(safeUrl(node.url, true))}" alt="${escapeHtml(node.alt)}"${titleAttr(node.title)}>`;
         case 'html':
-          return OKTAGS.has(n.tag) ? (n.close ? `</${n.tag}>` : `<${n.tag}>`) : '';
+          if (!ALLOWED_RAW_TAGS.has(node.tag)) return '';
+          return node.close ? `</${node.tag}>` : `<${node.tag}>`;
         case 'auto': {
-          const u = n.kind === 'url' ? n.url : `https://www.reddit.com/${n.kind}/${n.name}`;
-          const tx = n.kind === 'url' ? n.url : (n.slash ? '/' : '') + n.kind + '/' + n.name;
-          return `<a href="${E(u)}">${E(tx)}</a>`;
+          const href =
+            node.kind === 'url' ? node.url : `https://www.reddit.com/${node.kind}/${node.name}`;
+          return `<a href="${escapeHtml(href)}">${escapeHtml(autoLinkLabel(node))}</a>`;
         }
       }
       return '';
     })
     .join('');
 }
+
+function codeBlockToHtml(node, options) {
+  const langClass = node.lang ? ` class="language-${escapeHtml(node.lang)}"` : '';
+  const pre = `<pre${styleAttr(options, 'pre')}><code${langClass}>${escapeHtml(node.v)}</code></pre>`;
+  // Mermaid blocks are drawn as diagrams in the preview, but stay plain code when copying
+  // rich text or showing the HTML tab.
+  const drawAsDiagram = !options.inline && !options.nomm && node.lang === 'mermaid';
+  return drawAsDiagram ? `<div class="mmd" data-code="${escapeHtml(node.v)}">${pre}</div>` : pre;
+}
+
+function alertToHtml(node, options) {
+  const [label, color] = ALERT[node.k];
+  const boxStyle = styleAttr(options, 'alert', `border-left:4px solid ${color};`);
+  const titleStyle = styleAttr(options, '', `color:${color};font-weight:bold;margin:0 0 4px;`);
+  return `<div class="alert"${boxStyle}><p${titleStyle}>${label}</p>${blocksToHtml(node.c, options)}</div>`;
+}
+
+function tableToHtml(node, options) {
+  const cell = (tag, inlineNodes, column) => {
+    const align = node.al[column] ? `text-align:${node.al[column]};` : '';
+    return `<${tag}${styleAttr(options, tag, align)}>${inlineToHtml(inlineNodes, options)}</${tag}>`;
+  };
+  const headCells = node.head.map((c, column) => cell('th', c, column)).join('');
+  const bodyRows = node.rows
+    .map((row) => `<tr>${row.map((c, column) => cell('td', c, column)).join('')}</tr>`)
+    .join('');
+  return `<table${styleAttr(options, 'table')}><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+}
+
+function listToHtml(node, options) {
+  const tag = node.ordered ? 'ol' : 'ul';
+  const startAttr = node.ordered && node.start !== 1 ? ` start="${node.start}"` : '';
+  const items = node.items
+    .map((item) => {
+      const isTask = item.task !== null;
+      const liStyle = isTask ? ' style="list-style:none"' : '';
+      const checkbox = isTask
+        ? `<input type="checkbox" disabled${item.task ? ' checked' : ''}> `
+        : '';
+      return `<li${liStyle}>${checkbox}${blocksToHtml(item.c, options, !node.loose)}</li>`;
+    })
+    .join('');
+  return `<${tag}${startAttr}>${items}</${tag}>`;
+}
+
 /**
  * Compile block nodes to HTML.
- * @param {object[]} bs block nodes
- * @param {{inline?: boolean, nomm?: boolean}} o inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block
+ * @param {object[]} blocks block nodes
+ * @param {{inline?: boolean, nomm?: boolean}} options inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block
  * @param {boolean} [tight] render paragraphs without <p> (tight list items)
  */
-export function rbH(bs, o, tight) {
-  return bs
-    .map((n) => {
-      switch (n.t) {
+export function blocksToHtml(blocks, options, tight) {
+  return blocks
+    .map((node) => {
+      switch (node.t) {
         case 'p':
-          return tight ? riH(n.c, o) : `<p>${riH(n.c, o)}</p>`;
+          return tight ? inlineToHtml(node.c, options) : `<p>${inlineToHtml(node.c, options)}</p>`;
         case 'h':
-          return `<h${n.n}>${riH(n.c, o)}</h${n.n}>`;
+          return `<h${node.n}>${inlineToHtml(node.c, options)}</h${node.n}>`;
         case 'hr':
-          return `<hr${st(o, 'hr')}>`;
-        case 'code': {
-          const pc = `<pre${st(o, 'pre')}><code${n.lang ? ` class="language-${E(n.lang)}"` : ''}>${E(n.v)}</code></pre>`;
-          return !o.inline && !o.nomm && n.lang === 'mermaid'
-            ? `<div class="mmd" data-code="${E(n.v)}">${pc}</div>`
-            : pc;
-        }
+          return `<hr${styleAttr(options, 'hr')}>`;
+        case 'code':
+          return codeBlockToHtml(node, options);
         case 'quote':
-          return `<blockquote${st(o, 'bq')}>${rbH(n.c, o)}</blockquote>`;
-        case 'alert': {
-          const k = ALERT[n.k];
-          return `<div class="alert"${st(o, 'al', 'border-left:4px solid ' + k[1] + ';')}><p${st(o, '', `color:${k[1]};font-weight:bold;margin:0 0 4px;`)}>${k[0]}</p>${rbH(n.c, o)}</div>`;
-        }
+          return `<blockquote${styleAttr(options, 'quote')}>${blocksToHtml(node.c, options)}</blockquote>`;
+        case 'alert':
+          return alertToHtml(node, options);
         case 'details':
-          return `<details><summary>${riH(n.sum, o)}</summary>${rbH(n.c, o)}</details>`;
-        case 'table': {
-          const cell = (tg, c, i) =>
-            `<${tg}${st(o, tg, n.al[i] ? `text-align:${n.al[i]};` : '')}>${riH(c, o)}</${tg}>`;
-          return `<table${st(o, 'tbl')}><thead><tr>${n.head.map((c, i) => cell('th', c, i)).join('')}</tr></thead><tbody>${n.rows.map((r) => `<tr>${r.map((c, i) => cell('td', c, i)).join('')}</tr>`).join('')}</tbody></table>`;
-        }
-        case 'list': {
-          const tg = n.ordered ? 'ol' : 'ul';
-          return `<${tg}${n.ordered && n.start !== 1 ? ` start="${n.start}"` : ''}>${n.items.map((it) => `<li${it.task !== null ? ' style="list-style:none"' : ''}>${it.task !== null ? `<input type="checkbox" disabled${it.task ? ' checked' : ''}> ` : ''}${rbH(it.c, o, !n.loose)}</li>`).join('')}</${tg}>`;
-        }
+          return `<details><summary>${inlineToHtml(node.sum, options)}</summary>${blocksToHtml(node.c, options)}</details>`;
+        case 'table':
+          return tableToHtml(node, options);
+        case 'list':
+          return listToHtml(node, options);
       }
       return '';
     })
