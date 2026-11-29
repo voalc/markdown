@@ -1,0 +1,31 @@
+{
+  "name": "markdown-converter",
+  "version": "2.0.0",
+  "description": "Markdown Studio: one editor to preview Markdown and export it as rich text, plain text, GitHub, Reddit or CommonMark Markdown.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "amalbenny (https://github.com/amalbenny)",
+  "homepage": "https://github.com/voalc/markdown",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voalc/markdown.git"
+  },
+  "bugs": "https://github.com/voalc/markdown/issues",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm test && npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1"
+  }
+}

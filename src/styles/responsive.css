@@ -1,0 +1,69 @@
+/* Phone layout (bottom navigation, bottom sheets) and mouse/trackpad adjustments. Keep last: it overrides the rules above. */
+@media (hover: hover) and (pointer: fine) {
+  .tb {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: 2px;
+  }
+  .chips {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .ph {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .title {
+    display: none;
+  }
+  main {
+    display: block;
+    position: relative;
+  }
+  .pane {
+    position: absolute;
+    inset: 0;
+  }
+  main[data-pane='edit'] #outPane,
+  main[data-pane='preview'] #edPane,
+  main[data-pane='output'] #edPane {
+    display: none;
+  }
+  #outPane .seg {
+    display: none;
+  }
+  #outPane[data-rv='preview'] .ph {
+    display: none;
+  }
+  .nav {
+    display: flex;
+  }
+  #toast {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .menu {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: auto;
+    max-height: 80vh;
+    border-radius: 18px 18px 0 0;
+    padding: 6px 8px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .mh {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--bd);
+    margin: 6px auto 8px;
+  }
+  .mi {
+    min-height: 56px;
+  }
+  textarea {
+    font-size: 15px;
+  }
+}

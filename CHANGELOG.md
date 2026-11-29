@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes are listed here. Format: [Keep a Changelog](https://keepachangelog.com/);
+versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [.0.0]
+
+### Added
+
+- Markdown parser producing an AST, with block and inline syntax for CommonMark, GFM and Reddit
+- Output as rich text (HTML + plain text clipboard), plain text, GFM, Reddit Markdown, CommonMark
+- Old Reddit strict mode (4-space code blocks)
+- Live preview with Mermaid diagrams, GitHub alerts, tables, task lists and `<details>`
+- Markdown editor and rich-text (WYSIWYG) editor on the same document
+- Paste from web pages, Google Docs and Word converted to Markdown
+- HTML entity decoding (`&#x20;`, `&amp;`, ...)
+- Touch-friendly phone layout, desktop layout, light/dark themes
+- Modular source, minified single-file build and GitHub Actions workflows

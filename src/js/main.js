@@ -1,0 +1,24 @@
+/**
+ * Entry point. Reads top to bottom as "what happens when the page loads".
+ * Each init* wires up one area; see src/js/ui/ for the modules.
+ */
+import { ed } from './ui/dom.js';
+import { SAMPLE } from './sample.js';
+import { initToolbar } from './ui/toolbar.js';
+import { initMenus } from './ui/menus.js';
+import { initTheme } from './ui/theme.js';
+import { initPreview, view } from './ui/preview.js';
+import { initMarkdownEditor } from './ui/markdown-editor.js';
+import { initRichEditor } from './ui/rich-editor.js';
+import { initActions } from './ui/actions.js';
+
+initToolbar();
+initMenus();
+initTheme();
+initPreview();
+initMarkdownEditor();
+initRichEditor();
+initActions();
+
+ed.value = SAMPLE;
+view();

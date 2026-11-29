@@ -1,0 +1,68 @@
+/* Design tokens (colours, light/dark), resets and global rules. Change the look of the whole app here. */
+:root {
+  --bg: #f3f4f7;
+  --pn: #fff;
+  --pn2: #f8f9fb;
+  --fg: #1c1f26;
+  --mu: #6b7280;
+  --bd: #e2e5ea;
+  --ac: #4f46e5;
+  --on: #fff;
+  --acs: #eceeff;
+  --cd: #eff1f5;
+  --sh: 0 10px 34px rgba(0, 0, 0, 0.16);
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0f1115;
+    --pn: #171a21;
+    --pn2: #1c2029;
+    --fg: #e8eaf0;
+    --mu: #9099a8;
+    --bd: #2a2f3a;
+    --ac: #8b93ff;
+    --on: #10131a;
+    --acs: #262a4a;
+    --cd: #242936;
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0f1115;
+  --pn: #171a21;
+  --pn2: #1c2029;
+  --fg: #e8eaf0;
+  --mu: #9099a8;
+  --bd: #2a2f3a;
+  --ac: #8b93ff;
+  --on: #10131a;
+  --acs: #262a4a;
+  --cd: #242936;
+  color-scheme: dark;
+}
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font:
+    15px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  overflow: hidden;
+}
+[hidden] {
+  display: none !important;
+}

@@ -1,0 +1,39 @@
+/**
+ * Zero-dependency dev server: serves src/ as-is (native ES modules, no build step).
+ *
+ *   npm run dev        ->  http://localhost:5173
+ *
+ * Edit a file, refresh the browser. That is the whole workflow.
+ */
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+const port = Number(process.env.PORT) || 5173;
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+};
+
+http
+  .createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://localhost');
+    const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
+    const file = path.join(root, rel);
+    if (!file.startsWith(root)) return res.writeHead(403).end('Forbidden');
+    try {
+      const body = await readFile(file);
+      res.writeHead(200, {
+        'Content-Type': types[path.extname(file)] || 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      });
+      res.end(body);
+    } catch {
+      res.writeHead(404).end('Not found');
+    }
+  })
+  .listen(port, () => console.log(`Markdown Studio dev server: http://localhost:${port}`));

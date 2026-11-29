@@ -1,0 +1,87 @@
+/**
+ * Mermaid diagrams in the preview. The library (~2 MB) is NOT bundled: it is fetched
+ * from a CDN the first time a ```mermaid block appears. Rendered SVGs are cached so
+ * typing elsewhere does not redraw them.
+ */
+
+import { pv } from './dom.js';
+import { isDark } from './theme.js';
+
+/* mermaid (library is loaded on demand) */
+const MMV = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+let mmLoad = null,
+  mmN = 0,
+  mmT;
+const mmCache = new Map();
+function mmLib() {
+  if (window.mermaid) return Promise.resolve(window.mermaid);
+  if (!mmLoad)
+    mmLoad = new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = MMV;
+      s.onload = () => ok(window.mermaid);
+      s.onerror = () => {
+        mmLoad = null;
+        no(new Error('Could not load the Mermaid library (check your connection).'));
+      };
+      document.head.appendChild(s);
+    });
+  return mmLoad;
+}
+/**
+ * Replace every .mmd placeholder in the preview with a rendered diagram (loads the library on first use).
+ */
+export function mermaidPass() {
+  const els = [...pv.querySelectorAll('.mmd')];
+  if (!els.length) return;
+  const th = isDark() ? 'dark' : 'default',
+    todo = [];
+  els.forEach((el) => {
+    const k = th + '|' + el.dataset.code,
+      c = mmCache.get(k);
+    if (c) el.innerHTML = c;
+    else todo.push([el, k]);
+  });
+  if (!todo.length) return;
+  clearTimeout(mmT);
+  mmT = setTimeout(async () => {
+    let m;
+    try {
+      m = await mmLib();
+      if (m.default && !m.initialize) m = m.default;
+    } catch (e) {
+      todo.forEach(([el]) => {
+        const d = document.createElement('pre');
+        d.className = 'mmd-err';
+        d.textContent = e.message;
+        el.appendChild(d);
+      });
+      return;
+    }
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: th });
+    for (const [el, k] of todo) {
+      if (!el.isConnected) continue;
+      const id = 'mm' + ++mmN;
+      try {
+        const r = await m.render(id, el.dataset.code);
+        mmCache.set(k, r.svg);
+        if (mmCache.size > 40) mmCache.delete(mmCache.keys().next().value);
+        if (el.isConnected) el.innerHTML = r.svg;
+      } catch (e) {
+        const x = document.getElementById('d' + id);
+        if (x) x.remove();
+        if (el.isConnected) {
+          const d = document.createElement('pre');
+          d.className = 'mmd-err';
+          d.textContent =
+            'Diagram error: ' +
+            String((e && e.message) || e)
+              .split('\n')
+              .slice(0, 4)
+              .join(' ');
+          el.appendChild(d);
+        }
+      }
+    }
+  }, 350);
+}

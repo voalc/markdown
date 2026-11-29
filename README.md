@@ -1,0 +1,91 @@
+# Markdown Studio
+
+**One editor for every kind of Markdown.** Write once, preview live, and copy exactly the format
+each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown or strict CommonMark.
+
+[![CI](https://github.com/voalc/markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/voalc/markdown/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+**Live app:** [https://amalbenny.github.io/markdown-converter/](https://amalbenny.github.io/markdown-converter/)
+<!--- Update to new link after uploading v2.0 --->
+
+## Why does this exist?
+
+GitHub, Reddit and CommonMark each treat spoilers, superscripts, tables, task lists and code blocks differently.
+Pasting the same text into each place means fixing it by hand every time.
+Markdown Studio parses your text once into a clean structure (an AST) and writes it back out in whichever dialect you choose.
+
+## Features
+
+- Live preview with GitHub-style alerts, tables, task lists, `<details>` and Mermaid diagrams
+- Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
+  **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option) or **CommonMark**
+- Two editors on the same text: a Markdown editor and a rich-text (WYSIWYG) editor
+- Paste from a web page, Google Docs or Word and get clean Markdown back
+- Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)
+- Light and dark themes, no tracking, nothing you type leaves your browser
+- Ships as **one HTML file** with no runtime dependencies
+
+## Quick start
+
+You need [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+git clone https://github.com/voalc/markdown.git
+cd markdown-converter
+npm install
+npm run dev      # http://localhost:5173 - edit a file, refresh the browser
+```
+
+| Command                | What it does                                                    |
+| ---------------------- | --------------------------------------------------------------- |
+| `npm run dev`          | Serves `src/` with native ES modules (no build step)            |
+| `npm test`             | Runs the unit tests and a smoke test of the built page          |
+| `npm run build`        | Produces the minified single file `dist/index.html`             |
+| `npm run format`       | Formats code with Prettier                                      |
+| `npm run check`        | Everything CI runs: format check, tests, build                  |
+
+Want to just use it offline? Run `npm run build` and double-click `dist/index.html`.
+
+## Project layout
+
+```text
+src/
+  index.html            page markup + icon sprite (build markers at top and bottom)
+  styles/               base, layout, components, preview, responsive (imported by main.css)
+  js/
+    parser/             block.js, inline.js     Markdown text  -> AST
+    compilers/          html, markdown, plain   AST            -> output text
+    importers/          html-to-md.js           pasted HTML    -> Markdown
+    utils/entities.js   &amp; / &#x20; decoding
+    ui/                 one small module per screen area (editor, menus, clipboard, ...)
+    main.js             entry point: what runs on page load
+scripts/                build.mjs (bundler), dev.mjs (dev server)
+test/                   node:test unit tests + smoke test
+docs/                   architecture, AST reference, how-to recipes
+```
+
+New here? Read [docs/architecture.md](docs/architecture.md) (10 minutes) and then pick something from
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Deploying
+
+- **GitHub Pages:** in your repo go to *Settings -> Pages -> Source* and choose **GitHub Actions**.
+  Every push to `main` then publishes the built file.
+- **Release file:** push a tag such as `v1.0.0` and a workflow attaches `markdown-studio.html` to a
+  GitHub Release.
+
+## Contributing
+
+Bug reports, ideas, docs fixes and code are all welcome. Start with
+[CONTRIBUTING.md](CONTRIBUTING.md). By participating you agree to the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Author
+
+Built by [amalbenny](https://github.com/amalbenny) -
+[personal website](http://amalbenny.voalc.com/) with :heart:.
+
+## License
+
+[MIT](LICENSE)

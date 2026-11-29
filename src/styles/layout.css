@@ -1,0 +1,138 @@
+/* Page structure: app bar, editor/output panes, toolbar, status bar. */
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.grow {
+  flex: 1;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 10px;
+  background: var(--pn);
+  border-bottom: 1px solid var(--bd);
+  flex: none;
+}
+.title {
+  font-weight: 700;
+  font-size: 16px;
+  margin-left: 4px;
+}
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--pn);
+}
+#edPane {
+  border-right: 1px solid var(--bd);
+}
+.tb {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding: 5px 8px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--bd);
+  scrollbar-width: none;
+  flex: none;
+  background: var(--pn2);
+}
+.tb::-webkit-scrollbar {
+  display: none;
+}
+.tb .btn {
+  flex: none;
+  width: 40px;
+  padding: 0;
+  color: var(--mu);
+}
+.tb .btn:hover {
+  color: var(--fg);
+}
+textarea {
+  flex: 1;
+  min-height: 0;
+  resize: none;
+  border: 0;
+  outline: 0;
+  padding: 14px;
+  background: transparent;
+  color: var(--fg);
+  font:
+    14px/1.6 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  tab-size: 4;
+}
+.sb {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 14px;
+  font-size: 12px;
+  color: var(--mu);
+  border-top: 1px solid var(--bd);
+  background: var(--pn2);
+  flex: none;
+}
+.ph {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--bd);
+  min-height: 51px;
+  box-sizing: border-box;
+  flex: none;
+  background: var(--pn2);
+}
+[data-rv='preview'] .chips {
+  display: none;
+}
+#raw {
+  font:
+    12.5px/1.55 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.sb a {
+  color: var(--mu);
+  text-decoration: none;
+}
+.sb a:hover {
+  color: var(--ac);
+  text-decoration: underline;
+}
+.ab-h {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.ab-h small {
+  display: block;
+  color: var(--mu);
+}
+.eh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--bd);
+  flex: none;
+  background: var(--pn2);
+}

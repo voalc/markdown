@@ -1,0 +1,175 @@
+/* Styles for rendered Markdown in the preview and the rich-text editor (#pv and #rt share them). */
+#pv,
+#raw {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px;
+  margin: 0;
+}
+#pv h1,
+#pv h2 {
+  border-bottom: 1px solid var(--bd);
+  padding-bottom: 0.25em;
+}
+#rt h1,
+#rt h2 {
+  border-bottom: 1px solid var(--bd);
+  padding-bottom: 0.25em;
+}
+#pv pre {
+  background: var(--cd);
+  padding: 10px;
+  border-radius: 8px;
+  overflow: auto;
+}
+#rt pre {
+  background: var(--cd);
+  padding: 10px;
+  border-radius: 8px;
+  overflow: auto;
+}
+#pv code {
+  background: var(--cd);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
+#rt code {
+  background: var(--cd);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9em;
+}
+#pv pre code {
+  background: none;
+  padding: 0;
+}
+#rt pre code {
+  background: none;
+  padding: 0;
+}
+#pv blockquote {
+  border-left: 4px solid var(--bd);
+  margin: 8px 0;
+  padding: 0 14px;
+  color: var(--mu);
+}
+#rt blockquote {
+  border-left: 4px solid var(--bd);
+  margin: 8px 0;
+  padding: 0 14px;
+  color: var(--mu);
+}
+#pv table {
+  border-collapse: collapse;
+  display: block;
+  overflow: auto;
+}
+#rt table {
+  border-collapse: collapse;
+  display: block;
+  overflow: auto;
+}
+#pv th,
+#pv td {
+  border: 1px solid var(--bd);
+  padding: 5px 10px;
+}
+#rt th,
+#rt td {
+  border: 1px solid var(--bd);
+  padding: 5px 10px;
+}
+#pv th {
+  background: var(--cd);
+}
+#rt th {
+  background: var(--cd);
+}
+#pv img {
+  max-width: 100%;
+}
+#rt img {
+  max-width: 100%;
+}
+#pv .alert {
+  border-left: 4px solid var(--ac);
+  padding: 4px 14px;
+  margin: 8px 0;
+  background: var(--cd);
+  border-radius: 0 8px 8px 0;
+}
+#rt .alert {
+  border-left: 4px solid var(--ac);
+  padding: 4px 14px;
+  margin: 8px 0;
+  background: var(--cd);
+  border-radius: 0 8px 8px 0;
+}
+#pv .alert p {
+  margin: 4px 0;
+}
+#rt .alert p {
+  margin: 4px 0;
+}
+#pv details {
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 4px 10px;
+  margin: 8px 0;
+}
+#rt details {
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 4px 10px;
+  margin: 8px 0;
+}
+.spoiler {
+  background: var(--fg);
+  color: transparent;
+  border-radius: 3px;
+  padding: 0 3px;
+  cursor: pointer;
+}
+.spoiler.on {
+  background: var(--cd);
+  color: inherit;
+}
+.mmd {
+  margin: 10px 0;
+  text-align: center;
+  overflow: auto;
+}
+.mmd svg {
+  max-width: 100%;
+  height: auto;
+}
+.mmd pre {
+  text-align: left;
+}
+.mmd-err {
+  color: #cf222e;
+  font-size: 12px;
+  text-align: left;
+  white-space: pre-wrap;
+  margin: 6px 0 0;
+}
+#rt {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px;
+  margin: 0;
+  outline: 0;
+}
+#rt .spoiler {
+  color: inherit;
+  background: var(--cd);
+  border: 1px dashed var(--bd);
+}
+#rt input[type='checkbox'] {
+  margin-right: 6px;
+}
