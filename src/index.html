@@ -51,6 +51,7 @@
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
 <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
 <symbol id="i-diagram" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6.5 9v4a2 2 0 0 0 2 2H14"/></symbol>
 </defs></svg>
 <div id="app">
@@ -106,6 +107,7 @@
   <div class="mh"></div>
   <button class="mi pl" data-act="open-file"><span class="ic"><svg class="i"><use href="#i-open"/></svg></span><span class="t"><b>Open file…</b><small>Load a .md or .txt file · Ctrl+O</small></span></button>
   <button class="mi pl" data-act="save-file"><span class="ic"><svg class="i"><use href="#i-save"/></svg></span><span class="t"><b>Save as .md</b><small>Download the editor text · Ctrl+S</small></span></button>
+  <button class="mi pl" data-act="export"><span class="ic"><svg class="i"><use href="#i-export"/></svg></span><span class="t"><b>Export as HTML or PDF…</b><small>Pick a theme, then download or print</small></span></button>
   <div class="mdiv"></div>
   <button class="mi pl" data-act="sample"><span class="ic"><svg class="i"><use href="#i-file"/></svg></span><span class="t"><b>Load sample text</b><small>Kitchen-sink test document</small></span></button>
   <label class="mi pl"><span class="ic"><svg class="i"><use href="#i-paste"/></svg></span><span class="t"><b>Convert pasted rich text</b><small>Ctrl+Shift+V pastes plain text</small></span><input type="checkbox" class="tg" id="rp" checked></label>
@@ -124,6 +126,13 @@
   <button class="btn pri" data-act="close">Close</button>
 </div>
 <div class="dlg" id="mLink" role="dialog" aria-modal="true" aria-label="Link"><b id="lkTitle">Insert link</b><input id="lkUrl" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off"><button class="btn pri" id="lkOk">Add link</button><button class="btn dng" id="lkRm" hidden>Remove link</button></div>
+<div class="dlg wide" id="mExport" role="dialog" aria-modal="true" aria-label="Export">
+  <b>Export document</b>
+  <div class="themes" id="exThemes" role="radiogroup" aria-label="Theme"></div>
+  <iframe class="expv" id="exPreview" title="Theme preview" sandbox></iframe>
+  <div class="exbtns"><button class="btn pri" id="exHtml">Download HTML</button><button class="btn pri" id="exPdf">Save as PDF</button></div>
+  <p>The HTML file is one page with no other files. For PDF, your browser's print window opens: choose "Save as PDF" as the printer.</p>
+</div>
 <div class="lkpop" id="lkPop" hidden><a id="lkPopUrl" target="_blank" rel="noopener noreferrer"></a><button class="btn" id="lkPopEdit" title="Edit link" aria-label="Edit link"><svg class="i"><use href="#i-edit"/></svg></button><button class="btn" id="lkPopRm" title="Remove link" aria-label="Remove link"><svg class="i"><use href="#i-unlink"/></svg></button></div>
 <input type="file" id="fileIn" accept=".md,.markdown,.mdown,.txt,text/markdown,text/plain" hidden>
 <div id="toast"></div>

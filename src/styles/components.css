@@ -95,7 +95,8 @@
 .chips::-webkit-scrollbar {
   display: none;
 }
-.chip {
+.chip,
+.tchip {
   flex: none;
   border: 1px solid var(--bd);
   background: var(--pn);
@@ -106,7 +107,8 @@
   font-size: 13px;
   cursor: pointer;
 }
-.chip.on {
+.chip.on,
+.tchip.on {
   background: var(--acs);
   border-color: var(--ac);
   color: var(--ac);
@@ -279,6 +281,7 @@
 }
 .btn:focus-visible,
 .chip:focus-visible,
+.tchip:focus-visible,
 .seg button:focus-visible,
 .nav button:focus-visible,
 .mi:focus-visible {
@@ -372,4 +375,48 @@ a.mi {
   width: 100%;
   margin-top: 6px;
   color: #cf222e;
+}
+
+/* Export dialog: theme picker, preview frame, action buttons. */
+.dlg.wide {
+  width: min(560px, calc(100vw - 32px));
+}
+.themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+.themes .tchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.themes .sw {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid;
+  box-sizing: border-box;
+}
+.expv {
+  display: block;
+  width: 100%;
+  height: min(300px, 38vh);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  background: #fff;
+}
+.exbtns {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.exbtns .btn.pri {
+  flex: 1;
+  margin-top: 0;
+}
+.dlg .exbtns + p {
+  margin-bottom: 0;
+  font-size: 13px;
 }

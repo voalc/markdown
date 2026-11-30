@@ -33,6 +33,9 @@ inside it.
 | `src/js/compilers/html.js`   | AST -> HTML (preview, HTML tab, rich-text clipboard)                |
 | `src/js/compilers/markdown.js` | AST -> GFM / Reddit / CommonMark                                  |
 | `src/js/compilers/plain.js`  | AST -> plain text                                                   |
+| `src/js/compilers/document.js` | AST -> complete themed HTML page (export HTML / PDF)              |
+| `src/js/compilers/themes.js` | Colours, fonts and widths of the export themes (data only)          |
+| `src/js/ui/export.js`        | Export dialog: theme picker, HTML download, PDF through printing    |
 | `src/js/importers/html-to-md.js` | Pasted or edited HTML -> Markdown                               |
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |

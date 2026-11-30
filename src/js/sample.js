@@ -7,7 +7,7 @@ export const SAMPLE = [
   '',
   'Reddit: a spoiler >!the butler did it!< , E=mc^2 and ^(a multi word superscript), H<sub>2</sub>O and x<sup>2</sup>.',
   '',
-  'Autolinks: https://amalbenny.voalc.com, r/programming, u/spez /u/voalccom, and /r/AskReddit. Escaped: \\*not italic\\*.',
+  'Autolinks: https://amalbenny.voalc.com, r/programming, u/voalccom, and /r/AskReddit. Escaped: \\*not italic\\*.',
   '',
   'Entities: A&#x20;B &amp; &lt;tag&gt; &copy; 2026 &hearts; &#8364;5 &nbsp;end',
   '',

@@ -13,6 +13,12 @@ let mmLoad = null,
   mmN = 0,
   mmT;
 const mmCache = new Map();
+const MM_CACHE_LIMIT = 40;
+/** Keep a drawn diagram so typing elsewhere does not redraw it (oldest ones are dropped). */
+function mmRemember(key, svg) {
+  mmCache.set(key, svg);
+  if (mmCache.size > MM_CACHE_LIMIT) mmCache.delete(mmCache.keys().next().value);
+}
 function mmLib() {
   if (window.mermaid) return Promise.resolve(window.mermaid);
   if (!mmLoad)
@@ -64,8 +70,7 @@ export function mermaidPass() {
       const id = 'mm' + ++mmN;
       try {
         const r = await m.render(id, el.dataset.code);
-        mmCache.set(k, r.svg);
-        if (mmCache.size > 40) mmCache.delete(mmCache.keys().next().value);
+        mmRemember(k, r.svg);
         if (el.isConnected) el.innerHTML = r.svg;
       } catch (e) {
         const x = document.getElementById('d' + id);
@@ -84,4 +89,34 @@ export function mermaidPass() {
       }
     }
   }, 350);
+}
+
+/**
+ * Draw one diagram and return its SVG text, or null if the library or the diagram fails (the export
+ * then keeps the code block). Shares the library and cache with the preview.
+ * @param {string} code Mermaid source
+ * @param {boolean} dark draw with the dark diagram theme
+ * @returns {Promise<string|null>}
+ */
+export async function renderDiagram(code, dark) {
+  const th = dark ? 'dark' : 'default';
+  const key = th + '|' + code;
+  if (mmCache.has(key)) return mmCache.get(key);
+  try {
+    let m = await mmLib();
+    if (m.default && !m.initialize) m = m.default;
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: th });
+    const id = 'mm' + ++mmN;
+    try {
+      const r = await m.render(id, code);
+      mmRemember(key, r.svg);
+      return r.svg;
+    } catch {
+      const leftover = document.getElementById('d' + id); // mermaid leaves an error box behind
+      if (leftover) leftover.remove();
+      return null;
+    }
+  } catch {
+    return null;
+  }
 }

@@ -17,17 +17,35 @@ const slugify = (text) =>
     .replace(/^-+|-+$/g, '');
 
 /**
+ * The text of a document's first heading ('' if it has none), used for page titles and file names.
+ * Works on the AST, so a "# comment" inside a code block is never mistaken for a heading.
+ * @param {object[]} ast
+ * @returns {string}
+ */
+export function documentTitle(ast) {
+  const heading = ast.find((block) => block.t === 'h');
+  return heading ? toPlain([heading]).trim() : '';
+}
+
+/**
  * A file name for a new document, taken from its first heading ("document.md" if it has none).
- * The parser finds the heading, so a "# comment" inside a code block is never mistaken for one.
  * @param {string} markdown
  * @returns {string}
  */
 export function suggestFileName(markdown) {
-  const heading = parse(markdown).find((block) => block.t === 'h');
-  const words = heading ? slugify(toPlain([heading])) : '';
+  const words = slugify(documentTitle(parse(markdown)));
   const name = words.slice(0, MAX_NAME_LENGTH).replace(/-+$/, '');
   return (name || 'document') + '.md';
 }
+
+/**
+ * The same file name with a different extension ("notes.md", ".html" -> "notes.html").
+ * @param {string} fileName
+ * @param {string} extension including the dot
+ * @returns {string}
+ */
+export const withExtension = (fileName, extension) =>
+  fileName.replace(/\.[^./\\]+$/, '') + extension;
 
 /**
  * The name to save an opened file under: .md, .markdown and .mdown are kept, anything else

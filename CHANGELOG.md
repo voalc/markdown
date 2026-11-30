@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Export as HTML or PDF: **More -> Export as HTML or PDF...** opens a dialog with a live preview and six themes (GitHub, GitHub Dark, Paper, Sepia, Midnight, Mono). **Download HTML** saves one standalone page (styles inlined, no outside files; spoilers still click open, folded sections open when printed). **Save as PDF** opens the browser's print window with margins, page breaks and dark backgrounds already set up, so the PDF keeps selectable text and working links. Mermaid diagrams are embedded as pictures. Add a theme in `src/js/compilers/themes.js`.
 - Emoji shortcodes: `:heart:`, `:tada:`, `:+1:` and about 350 other names used by GitHub and Slack become the real emoji in every output (GFM, Reddit, CommonMark, plain text, rich text). Unknown names, code and escaped text such as `\:heart:` are left alone. Add more in `src/js/utils/emoji.js`.
 - Many more HTML entities work in tests and Node as well as in the browser (arrows, math symbols, Greek letters, fractions, quotes and more), so output no longer depends on the environment.
 - Open and save files: **More -> Open file...** (Ctrl/Cmd+O) loads a `.md`, `.markdown` or `.txt` file into the editor, and **Save as .md** (Ctrl/Cmd+S) downloads the editor text, named after the opened file or the first heading. Works in both editors and on phones.
