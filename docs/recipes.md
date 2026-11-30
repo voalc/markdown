@@ -32,6 +32,14 @@ Example: a new inline syntax `==highlight==`.
    entry in `ACTIONS` in `ui/actions.js`.
 5. Add tests.
 
+## Add an export theme
+
+1. Add an entry to `THEMES` in `src/js/compilers/themes.js` (copy one and change the values). The Export dialog and the
+   generated CSS pick it up with no other change.
+2. Run `npm test`: `test/themes.test.js` checks that text, links and every alert colour stay readable on your colours
+   (Contrast Ratio = 7:1 for text, 4.5:1 for the rest) and that `dark` matches the background.
+3. Open the Export dialog and look at it; for a dark theme also print a PDF and check the page margins match.
+
 ## Change colours or spacing
 
 Colours are CSS variables in `src/styles/base.css` (one set for light, one for dark). Prefer

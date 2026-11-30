@@ -1,7 +1,10 @@
 // Helpers behind Open / Save. They need no browser, so these run in plain Node.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { parse } from '../src/js/parser/block.js';
 import {
+  documentTitle,
+  withExtension,
   suggestFileName,
   toMarkdownFileName,
   stripByteOrderMark,
@@ -29,6 +32,20 @@ test('suggestFileName: very long headings are shortened without a trailing dash'
   const name = suggestFileName('# ' + 'word '.repeat(40));
   assert.ok(name.length <= 60 + '.md'.length);
   assert.ok(!name.includes('-.md'));
+});
+
+test('documentTitle: text of the first heading, "" when there is none', () => {
+  assert.equal(documentTitle(parse('intro\n\n## Hi **there** `x`\n\n# Later')), 'Hi there x');
+  assert.equal(documentTitle(parse('no headings')), '');
+  assert.equal(documentTitle(parse('```\n# in code\n```')), '');
+});
+
+test('withExtension swaps only the last extension', () => {
+  assert.equal(withExtension('notes.md', '.html'), 'notes.html');
+  assert.equal(withExtension('v1.2.notes.md', '.html'), 'v1.2.notes.html');
+  assert.equal(withExtension('notes', '.html'), 'notes.html');
+  assert.equal(withExtension('notes.md', ''), 'notes');
+  assert.equal(withExtension('my.dir/notes', '.html'), 'my.dir/notes.html');
 });
 
 test('toMarkdownFileName keeps Markdown extensions and turns the rest into .md', () => {

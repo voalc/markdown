@@ -9,6 +9,7 @@ import { $, ed } from './dom.js';
 import { state } from './state.js';
 import { richToMd, setText } from './rich-editor.js';
 import { toast } from './clipboard.js';
+import { downloadFile } from './download.js';
 import {
   suggestFileName,
   toMarkdownFileName,
@@ -19,8 +20,6 @@ import {
 
 /** Inserting a huge text freezes the live preview, so bigger files are refused with a message. */
 const MAX_OPEN_BYTES = 2 * 1024 * 1024;
-/** The browser needs a moment to start the download before the temporary file can be freed. */
-const REVOKE_DELAY_MS = 1000;
 
 /** Name of the file opened last, so Save writes it back under the same name ('' = none yet). */
 let openedFileName = '';
@@ -58,21 +57,18 @@ async function onFileChosen(event) {
   toast('Opened ' + file.name);
 }
 
+/** The .md name for the current document: the opened file's name, else from the first heading. */
+export function currentFileName() {
+  return openedFileName ? toMarkdownFileName(openedFileName) : suggestFileName(currentMarkdown());
+}
+
 /** Download the editor text as a .md file named after the opened file or the first heading. */
 export function saveFile() {
   const markdown = currentMarkdown();
   if (!markdown.trim()) return toast('Nothing to save yet');
 
-  const fileName = openedFileName ? toMarkdownFileName(openedFileName) : suggestFileName(markdown);
-  const blob = new Blob([withTrailingNewline(markdown)], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link); // Firefox only follows links that are in the page
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
+  const fileName = currentFileName();
+  downloadFile(fileName, withTrailingNewline(markdown), 'text/markdown;charset=utf-8');
   toast('Saved ' + fileName);
 }
 

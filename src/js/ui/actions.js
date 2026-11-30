@@ -12,6 +12,7 @@ import { setText, setMode } from './rich-editor.js';
 import { openMenu, closeMenu } from './menus.js';
 import { formatSelection, FL } from './toolbar.js';
 import { openFile, saveFile, forgetOpenedFile } from './files.js';
+import { openExport } from './export.js';
 import { SAMPLE } from '../sample.js';
 
 /** Phones show one pane at a time; this is the width up to which that layout applies (see responsive.css). */
@@ -32,6 +33,7 @@ const ACTIONS = {
   },
   'open-file': openFile,
   'save-file': saveFile,
+  export: openExport,
   sample: () => {
     forgetOpenedFile();
     setText(SAMPLE);

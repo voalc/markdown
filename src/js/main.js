@@ -12,6 +12,7 @@ import { initMarkdownEditor } from './ui/markdown-editor.js';
 import { initRichEditor } from './ui/rich-editor.js';
 import { initActions } from './ui/actions.js';
 import { initFiles } from './ui/files.js';
+import { initExport } from './ui/export.js';
 
 initToolbar();
 initMenus();
@@ -21,6 +22,7 @@ initMarkdownEditor();
 initRichEditor();
 initActions();
 initFiles();
+initExport();
 
 ed.value = SAMPLE;
 syncView();

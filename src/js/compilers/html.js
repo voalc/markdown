@@ -119,6 +119,9 @@ export function inlineToHtml(nodes, options) {
 }
 
 function codeBlockToHtml(node, options) {
+  // Export passes diagrams that are already drawn (Mermaid code -> SVG), so the file needs no script.
+  const drawn = node.lang === 'mermaid' && options.diagrams && options.diagrams.get(node.v);
+  if (drawn) return `<div class="mmd">${drawn}</div>`;
   const langClass = node.lang ? ` class="language-${escapeHtml(node.lang)}"` : '';
   const pre = `<pre${styleAttr(options, 'pre')}><code${langClass}>${escapeHtml(node.v)}</code></pre>`;
   // Mermaid blocks are drawn as diagrams in the preview, but stay plain code when copying
@@ -128,7 +131,8 @@ function codeBlockToHtml(node, options) {
 }
 
 function alertToHtml(node, options) {
-  const [label, color] = ALERT[node.k];
+  const [label, defaultColor] = ALERT[node.k];
+  const color = (options.alertColors && options.alertColors[node.k]) || defaultColor;
   const boxStyle = styleAttr(options, 'alert', `border-left:4px solid ${color};`);
   const titleStyle = styleAttr(options, '', `color:${color};font-weight:bold;margin:0 0 4px;`);
   return `<div class="alert"${boxStyle}><p${titleStyle}>${label}</p>${blocksToHtml(node.c, options)}</div>`;
@@ -165,7 +169,7 @@ function listToHtml(node, options) {
 /**
  * Compile block nodes to HTML.
  * @param {object[]} blocks block nodes
- * @param {{inline?: boolean, nomm?: boolean}} options inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block
+ * @param {{inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export
  * @param {boolean} [tight] render paragraphs without <p> (tight list items)
  */
 export function blocksToHtml(blocks, options, tight) {

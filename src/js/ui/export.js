@@ -1,0 +1,121 @@
+/**
+ * Export dialog: pick a theme, then download a standalone HTML file or save a PDF.
+ * PDF uses the browser's own print dialog ("Save as PDF"), because a PDF writer would be a runtime
+ * dependency and printing gives selectable text, links and page breaks. The document is printed
+ * from a hidden frame, so the app itself never changes.
+ */
+
+import { $ } from './dom.js';
+import { buildAst } from './preview.js';
+import { openMenu, closeMenu } from './menus.js';
+import { toast } from './clipboard.js';
+import { isDark } from './theme.js';
+import { currentFileName } from './files.js';
+import { downloadFile } from './download.js';
+import { renderDiagram } from './mermaid.js';
+import { THEMES, getTheme, defaultThemeId } from '../compilers/themes.js';
+import { toHtmlDocument, findMermaidCodes } from '../compilers/document.js';
+import { documentTitle, withExtension } from '../utils/file-names.js';
+
+/** If the browser never reports that printing ended, the hidden frame is removed after this long. */
+const PRINT_FRAME_TTL_MS = 120000;
+
+let themeId = defaultThemeId(false);
+
+/** Mermaid diagrams drawn as SVG (needs the CDN library, like the preview); failures stay code blocks. */
+async function drawDiagrams(ast, dark) {
+  const codes = findMermaidCodes(ast);
+  const diagrams = new Map();
+  if (codes.length) toast('Drawing diagrams…');
+  for (const code of codes) {
+    const svg = await renderDiagram(code, dark);
+    if (svg) diagrams.set(code, svg);
+  }
+  return diagrams;
+}
+
+/** Build the page for the chosen theme. */
+async function buildDocument(forPrint) {
+  const { ast } = buildAst();
+  const fileName = currentFileName();
+  const title = documentTitle(ast) || withExtension(fileName, '');
+  const diagrams = await drawDiagrams(ast, getTheme(themeId).dark);
+  return {
+    fileName,
+    title,
+    html: toHtmlDocument(ast, { theme: themeId, title, forPrint, diagrams }),
+  };
+}
+
+/** Show the chosen theme in the small preview (no diagrams here, so it appears instantly). */
+function refreshPreview() {
+  const { ast } = buildAst();
+  $('exPreview').srcdoc = toHtmlDocument(ast, { theme: themeId, forPrint: true });
+}
+
+function selectTheme(id) {
+  themeId = id;
+  document.querySelectorAll('#exThemes [data-doctheme]').forEach((button) => {
+    const chosen = button.dataset.doctheme === id;
+    button.classList.toggle('on', chosen);
+    button.setAttribute('aria-checked', String(chosen));
+  });
+  refreshPreview();
+}
+
+/** Open the dialog, starting with the theme that matches the app's light or dark look. */
+export function openExport() {
+  if (!buildAst().ast.length) return toast('Nothing to export yet');
+  openMenu('mExport');
+  selectTheme(defaultThemeId(isDark()));
+}
+
+async function exportHtml() {
+  const { fileName, html } = await buildDocument(false);
+  const htmlName = withExtension(fileName, '.html');
+  closeMenu();
+  downloadFile(htmlName, html, 'text/html;charset=utf-8');
+  toast('Saved ' + htmlName);
+}
+
+async function exportPdf() {
+  const { title, html } = await buildDocument(true);
+  closeMenu();
+
+  const frame = document.createElement('iframe');
+  frame.setAttribute('aria-hidden', 'true');
+  // Off-screen but page-sized: a 0x0 or display:none frame prints blank in some browsers.
+  frame.style.cssText =
+    'position:fixed;left:-10000px;top:0;width:210mm;height:297mm;border:0;visibility:hidden';
+  const pageTitle = document.title;
+  const cleanUp = () => {
+    clearTimeout(timer);
+    document.title = pageTitle;
+    frame.remove();
+  };
+  const timer = setTimeout(cleanUp, PRINT_FRAME_TTL_MS);
+  frame.onload = () => {
+    // Browsers suggest the PDF's file name from the page title.
+    document.title = title;
+    frame.contentWindow.onafterprint = cleanUp;
+    frame.contentWindow.focus();
+    frame.contentWindow.print();
+  };
+  frame.srcdoc = html;
+  document.body.appendChild(frame);
+  toast('Choose "Save as PDF" in the print window');
+}
+
+export function initExport() {
+  $('exThemes').innerHTML = THEMES.map(
+    (theme) =>
+      `<button type="button" class="tchip" role="radio" data-doctheme="${theme.id}">` +
+      `<span class="sw" style="background:${theme.colors.bg};border-color:${theme.colors.accent}"></span>${theme.name}</button>`
+  ).join('');
+  $('exThemes').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-doctheme]');
+    if (button) selectTheme(button.dataset.doctheme);
+  });
+  $('exHtml').onclick = exportHtml;
+  $('exPdf').onclick = exportPdf;
+}

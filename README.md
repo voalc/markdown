@@ -24,6 +24,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
   every output, so the result works on GitHub, Reddit and anywhere else
 - Two editors on the same text: a Markdown editor and a rich-text (WYSIWYG) editor
 - Open `.md` / `.txt` files from your device and save your text back as a `.md` file
+- Export a themed, standalone **HTML** page or a **PDF** (six themes, light and dark; Mermaid diagrams included)
 - Paste from a web page, Google Docs or Word and get clean Markdown back
 - Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)
 - Light and dark themes, no tracking, nothing you type leaves your browser
@@ -59,8 +60,9 @@ src/
   js/
     parser/             block.js, inline.js     Markdown text  -> AST
     compilers/          html, markdown, plain   AST            -> output text
+                        document.js, themes.js  AST            -> themed standalone page (export)
     importers/          html-to-md.js           pasted HTML    -> Markdown
-    utils/              entities.js (&amp; / &#x20; decoding), file-names.js (open / save helpers)
+    utils/              entities.js (&amp; / &#x20; decoding), file-names.js (open / save / export file names)
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
 scripts/                build.mjs (bundler), dev.mjs (dev server)
