@@ -54,7 +54,7 @@ The goal is that a newcomer can understand a file in one sitting. In practice:
 - **Explain the why.** A short comment about *why* something is done (a browser quirk, a Reddit
   rule) is worth more than a comment about *what* the next line does.
 - **No runtime dependencies.** The app must stay one self-contained file. Build and test tools go
-  in `devDependencies` only. The single exception is Mermaid, loaded lazily from a CDN.
+  in `devDependencies` only. The single exception is Mermaid, loaded lazily from a CDN, since it is not recommended to use for most markdown types - we prefer not spend too much time with it.
   
   Dev tools must also support every Node version in the CI matrix (currently 20 and 22), so check a
   package's `engines` before adding or upgrading it (`jsdom` is pinned to 26.x for this reason).
