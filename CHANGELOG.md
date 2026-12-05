@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Tables work like a spreadsheet, in the preview and in the rich-text editor. Drag across cells or Shift+click to select a block, or use the new bar above a table (**Cell, Row, Column, Table, Copy**; it also works by touch). Ctrl/Cmd+C and Ctrl/Cmd+X put tab-separated text and an HTML table on the clipboard, so the cells paste into Excel, Google Sheets and LibreOffice one value per cell. Paste into the rich editor starts at the active cell and the table grows to fit, one value pasted over a selected block fills the whole block, and Delete empties the selected cells. One Ctrl+Z undoes a paste, cut or delete.
+- Pasting tab-separated text (Google Sheets, a terminal, a text file) into either editor now makes a Markdown table. Cells are escaped, so `|`, `*` and `_` in values stay literal. Everyday text with tabs, such as indented code, is left alone.
 - Export as HTML or PDF: **More -> Export as HTML or PDF...** opens a dialog with a live preview and six themes (GitHub, GitHub Dark, Paper, Sepia, Midnight, Mono). **Download HTML** saves one standalone page (styles inlined, no outside files; spoilers still click open, folded sections open when printed). **Save as PDF** opens the browser's print window with margins, page breaks and dark backgrounds already set up, so the PDF keeps selectable text and working links. Mermaid diagrams are embedded as pictures. Add a theme in `src/js/compilers/themes.js`.
 - Emoji shortcodes: `:heart:`, `:tada:`, `:+1:` and about 350 other names used by GitHub and Slack become the real emoji in every output (GFM, Reddit, CommonMark, plain text, rich text). Unknown names, code and escaped text such as `\:heart:` are left alone. Add more in `src/js/utils/emoji.js`.
 - Many more HTML entities work in tests and Node as well as in the browser (arrows, math symbols, Greek letters, fractions, quotes and more), so output no longer depends on the environment.
@@ -20,6 +22,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Copying one cell from a spreadsheet and pasting it no longer creates a one-cell table; it pastes the value as text.
 - Typing an entity-like word such as `&constructor;` or `&toString;` crashed the parser, because entity names were looked up in a plain object that inherits those properties.
 
 ## Initial Version Forked

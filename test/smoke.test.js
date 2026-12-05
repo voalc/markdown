@@ -26,4 +26,6 @@ test('the built page boots, renders the sample and has no script errors', async 
   assert.ok(d.querySelectorAll('#tb button').length >= 15, 'toolbar is built');
   assert.equal(d.querySelectorAll('.chip').length, 6, 'output format chips are built');
   assert.match(d.getElementById('cnt').textContent, /chars/);
+  assert.ok(d.getElementById('tgBar').hidden, 'table bar exists and starts hidden');
+  assert.equal(d.querySelectorAll('#tgBar button').length, 5, 'table bar has its five buttons');
 });
