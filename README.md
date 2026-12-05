@@ -88,8 +88,7 @@ Bug reports, ideas, docs fixes and code are all welcome. Start with
 
 ## Author
 
-Built by [amalbenny](https://github.com/amalbenny) -
-[personal website](http://amalbenny.voalc.com/) with :heart:.
+Built by [amalbenny](https://github.com/amalbenny) with :heart:.
 
 ## License
 
