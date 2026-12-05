@@ -37,6 +37,12 @@ inside it.
 | `src/js/compilers/themes.js` | Colours, fonts and widths of the export themes (data only)          |
 | `src/js/ui/export.js`        | Export dialog: theme picker, HTML download, PDF through printing    |
 | `src/js/importers/html-to-md.js` | Pasted or edited HTML -> Markdown                               |
+| `src/js/importers/tsv-to-md.js`  | Pasted spreadsheet cells (tab-separated text) -> Markdown table |
+| `src/js/utils/tsv.js`        | Tab-separated text <-> rows of cells (Excel quoting rules)          |
+| `src/js/ui/table-cells.js`   | Cell ranges, cell text, clipboard HTML and growing a `<table>` (no page needed) |
+| `src/js/ui/table-grid.js`    | Cell selection by drag, Shift+click and keys, in the preview and rich editor |
+| `src/js/ui/table-clipboard.js` | Copy, cut, paste and delete for selected cells (TSV + HTML)       |
+| `src/js/ui/table-bar.js`     | The Cell / Row / Column / Table / Copy bar above a table            |
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |
 | `src/styles/*`               | CSS, imported in order by `main.css`                                |
@@ -84,3 +90,13 @@ sequenceDiagram
 `npm run build` bundles `src/js/main.js` and `src/styles/main.css` with esbuild, minifies them and
 inlines both into `src/index.html`, producing `dist/index.html`. See `scripts/build.mjs` (about 60
 lines).
+
+## Table selection and the clipboard
+
+Selecting cells never changes the Markdown: the selection is only CSS classes on the cells of the
+rendered `<table>`, and `html-to-md` ignores them. Copy writes two versions to the clipboard, tab-separated
+text (what Excel and Sheets read cell by cell) and an HTML table. Paste reads the same two, prefers the text,
+and grows the table when the values run past its edge. Edits in the rich editor swap in a changed copy of the
+table with `insertHTML` rather than changing cells directly, because that is what keeps one Ctrl+Z undoing one
+paste. Pasting tab-separated text outside a table (or into the Markdown textarea) goes through
+`importers/tsv-to-md.js` and becomes a Markdown table.

@@ -26,6 +26,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Open `.md` / `.txt` files from your device and save your text back as a `.md` file
 - Export a themed, standalone **HTML** page or a **PDF** (six themes, light and dark; Mermaid diagrams included)
 - Paste from a web page, Google Docs or Word and get clean Markdown back
+- Work with tables like a spreadsheet: select cells, rows or columns, then copy, cut and paste values to and from Excel, Google Sheets or LibreOffice
 - Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)
 - Light and dark themes, no tracking, nothing you type leaves your browser
 - Ships as **one HTML file** with no runtime dependencies
@@ -62,6 +63,7 @@ src/
     compilers/          html, markdown, plain   AST            -> output text
                         document.js, themes.js  AST            -> themed standalone page (export)
     importers/          html-to-md.js           pasted HTML    -> Markdown
+                        tsv-to-md.js            pasted cells   -> Markdown table
     utils/              entities.js (&amp; / &#x20; decoding), file-names.js (open / save / export file names)
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
