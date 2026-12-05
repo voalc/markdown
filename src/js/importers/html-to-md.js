@@ -56,7 +56,7 @@ const tagOf = (element) => element.tagName.toLowerCase();
 const styleOf = (element) => (element.getAttribute('style') || '').toLowerCase();
 
 /** Backslash-escape characters that Markdown would otherwise treat as syntax. */
-const escapeMarkdown = (text) => text.replace(/([\\`*_\[\]<>~|^])/g, '\\$1');
+export const escapeMarkdown = (text) => text.replace(/([\\`*_\[\]<>~|^])/g, '\\$1');
 
 /** Wrap text in a marker (** or * or ~~) but keep leading/trailing spaces outside it. */
 function wrapWithMarker(marker, text) {
@@ -304,6 +304,16 @@ function tableToMd(table) {
 const FORMATTING_SELECTOR =
   'b,strong,i,em,a,h1,h2,h3,h4,h5,h6,ul,ol,li,table,blockquote,pre,img,code,sup,sub,s,del,strike,hr,[style*=font-weight],[style*=font-style],[style*=line-through]';
 
+/** One cell copied from a spreadsheet arrives as a 1x1 table, but it is just a value. */
+function isSingleCellPaste(body) {
+  const tables = body.querySelectorAll('table');
+  return (
+    tables.length === 1 &&
+    tables[0].querySelectorAll('td,th').length === 1 &&
+    body.textContent.trim() === tables[0].textContent.trim()
+  );
+}
+
 /**
  * Convert HTML (clipboard or editor content) to Markdown.
  * @param {string} html
@@ -313,6 +323,7 @@ const FORMATTING_SELECTOR =
 export function htmlToMd(html, force) {
   const body = new DOMParser().parseFromString(html, 'text/html').body;
   if (!force && !body.querySelector(FORMATTING_SELECTOR)) return null;
+  if (!force && isSingleCellPaste(body)) return null; // pasted as plain text instead
   return blocksToMd(body)
     .replace(/\n{3,}/g, '\n\n')
     .trim();
