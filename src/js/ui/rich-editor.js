@@ -13,6 +13,8 @@ import { update, scheduleUpdate } from './preview.js';
 import { blocksToHtml, escapeHtml } from '../compilers/html.js';
 import { parse } from '../parser/block.js';
 import { htmlToMd } from '../importers/html-to-md.js';
+import { tsvToMd } from '../importers/tsv-to-md.js';
+import { pasteIntoTable } from './table-clipboard.js';
 import { toast } from './clipboard.js';
 import { openMenu, closeMenu } from './menus.js';
 import { insertText } from './markdown-editor.js';
@@ -216,7 +218,10 @@ async function pasteRichText() {
         return;
       }
       if (item.types.includes('text/plain')) {
-        exec('insertText', await (await item.getType('text/plain')).text());
+        const text = await (await item.getType('text/plain')).text();
+        const table = tsvToMd(text);
+        if (table) exec('insertHTML', markdownToEditorHtml(table));
+        else exec('insertText', text);
         scheduleUpdate();
         return;
       }
@@ -305,6 +310,7 @@ export function richFormat(action) {
 export function initRichEditor() {
   rt.addEventListener('input', scheduleUpdate);
   rt.addEventListener('paste', (event) => {
+    if (pasteIntoTable(event)) return; // cells go into the table that has the caret or selection
     event.preventDefault();
     const clipboard = event.clipboardData;
     if (!clipboard) return;
@@ -316,6 +322,10 @@ export function initRichEditor() {
       } catch {
         // Unconvertible HTML: paste the plain text instead.
       }
+    }
+    // Tab-separated text (Google Sheets, a terminal) becomes a table when there is no richer HTML.
+    if (!(markdown && markdown.trim()) && $('rp').checked) {
+      markdown = tsvToMd(clipboard.getData('text/plain'));
     }
     if (markdown && markdown.trim()) exec('insertHTML', markdownToEditorHtml(markdown));
     else exec('insertText', clipboard.getData('text/plain'));

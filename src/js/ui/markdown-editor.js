@@ -7,6 +7,7 @@
 import { $, ed } from './dom.js';
 import { update, scheduleUpdate } from './preview.js';
 import { htmlToMd } from '../importers/html-to-md.js';
+import { tsvToMd } from '../importers/tsv-to-md.js';
 import { toast } from './clipboard.js';
 import { MERMAID_TEMPLATE } from '../sample.js';
 
@@ -100,7 +101,8 @@ async function pasteRichText() {
         }
       }
       if (item.types.includes('text/plain')) {
-        insertText(await (await item.getType('text/plain')).text());
+        const text = await (await item.getType('text/plain')).text();
+        insertText(tsvToMd(text) ?? text);
         toast('Pasted text');
         return;
       }
@@ -173,17 +175,26 @@ export function initMarkdownEditor() {
   ed.addEventListener('paste', (event) => {
     if (!$('rp').checked || !event.clipboardData) return;
     const html = event.clipboardData.getData('text/html');
-    if (!html || !html.trim()) return;
     let markdown = null;
-    try {
-      markdown = htmlToMd(html);
-    } catch {
-      // Unconvertible HTML: fall back to the browser's normal paste.
+    if (html && html.trim()) {
+      try {
+        markdown = htmlToMd(html);
+      } catch {
+        // Unconvertible HTML: fall back to the browser's normal paste.
+      }
     }
-    if (markdown === null || !markdown.trim()) return;
+    if (markdown && markdown.trim()) {
+      event.preventDefault();
+      insertText(markdown);
+      toast('Rich text converted to Markdown');
+      return;
+    }
+    // Tab-separated text (Google Sheets, a terminal) becomes a table when there is no richer HTML.
+    const table = tsvToMd(event.clipboardData.getData('text/plain'));
+    if (!table) return;
     event.preventDefault();
-    insertText(markdown);
-    toast('Rich text converted to Markdown');
+    insertText(table);
+    toast('Pasted cells as a table');
   });
   ed.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {

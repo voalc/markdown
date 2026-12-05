@@ -1,0 +1,64 @@
+/* Cell selection in tables (preview and rich editor) and the bar above the table. */
+#pv td,
+#pv th,
+#rt td,
+#rt th {
+  cursor: cell;
+}
+#pv .tg-sel,
+#rt .tg-sel {
+  background: color-mix(in srgb, var(--ac) 22%, transparent);
+}
+#pv th.tg-sel,
+#rt th.tg-sel {
+  background: color-mix(in srgb, var(--ac) 22%, var(--cd));
+}
+#pv .tg-act,
+#rt .tg-act {
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+}
+/* While a range is dragged the browser still selects text underneath; hide that. */
+.tg-drag {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.tg-drag *::selection {
+  background: transparent;
+}
+
+.tgbar {
+  position: fixed;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--pn);
+  border: 1px solid var(--bd);
+  border-radius: 10px;
+  box-shadow: var(--sh);
+}
+.tgbar[hidden] {
+  display: none;
+}
+.tgbar button {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tgbar button:hover {
+  background: var(--cd);
+}
+.tgbar .sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--bd);
+}

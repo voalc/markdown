@@ -17,8 +17,8 @@ test('nested and adjacent bold runs do not leave stray asterisks', () => {
 
 test('headings, lists, links and tables', () => {
   assert.equal(
-    htmlToMd('<h2>Hi</h2><p>a <a href="https://x.y">link</a></p>'),
-    '## Hi\n\na [link](https://x.y)'
+    htmlToMd('<h2>Hi</h2><p>a <a href="https://markdown.voalc.com">link</a></p>'),
+    '## Hi\n\na [link](https://markdown.voalc.com)'
   );
   assert.equal(htmlToMd('<ul><li>one<ul><li>two</li></ul></li></ul>'), '- one\n  - two');
   assert.equal(
@@ -45,4 +45,21 @@ test('our own preview HTML round-trips (spoiler, alert, task list, code)', () =>
 
 test('markdown characters in pasted text are escaped, not interpreted', () => {
   assert.equal(htmlToMd('<p>2 * 3 = 6 <b>ok</b></p>'), '2 \\* 3 = 6 **ok**');
+});
+
+test('one cell copied from a spreadsheet pastes as plain text, not a 1x1 table', () => {
+  const excelCell =
+    '<html><body><!--StartFragment--><table><tr><td class="xl65" align="right">42</td></tr></table><!--EndFragment--></body></html>';
+  assert.equal(htmlToMd(excelCell), null);
+  // Editor content is converted as-is, so a real one-column table survives a round trip.
+  assert.equal(htmlToMd('<table><tr><th>A</th></tr></table>', true), '| A |\n| --- |');
+});
+
+test('a range copied from Excel becomes a table, with pipes escaped', () => {
+  const excelRange =
+    '<html><body><!--StartFragment--><table>' +
+    '<tr><td>Item</td><td align="right">Price</td></tr>' +
+    '<tr><td>a|b</td><td align="right">3.5</td></tr>' +
+    '</table><!--EndFragment--></body></html>';
+  assert.equal(htmlToMd(excelRange), '| Item | Price |\n| --- | --- |\n| a\\|b | 3.5 |');
 });

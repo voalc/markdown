@@ -45,12 +45,10 @@ export async function copyText(text, label) {
 }
 
 /**
- * Copy rich text: text/html with inline styles + text/plain (GFM).
+ * Put text/html and text/plain on the clipboard together, so rich editors keep the formatting
+ * and plain editors get the text. No toast: callers say what was copied.
  */
-export async function copyRich() {
-  const { ast, options } = buildAst();
-  const html = '<div>' + blocksToHtml(ast, { inline: true }) + '</div>';
-  const plain = toMd(ast, 'gfm', options);
+export async function writeRichClipboard(html, plain) {
   try {
     await navigator.clipboard.write([
       new ClipboardItem({
@@ -74,6 +72,17 @@ export async function copyRich() {
     selection.removeAllRanges();
     container.remove();
   }
+}
+
+/**
+ * Copy rich text: text/html with inline styles + text/plain (GFM).
+ */
+export async function copyRich() {
+  const { ast, options } = buildAst();
+  await writeRichClipboard(
+    '<div>' + blocksToHtml(ast, { inline: true }) + '</div>',
+    toMd(ast, 'gfm', options)
+  );
   toast('Copied rich text');
 }
 
