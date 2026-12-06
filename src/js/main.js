@@ -3,7 +3,7 @@
  * Each init* wires up one area; see src/js/ui/ for the modules.
  */
 import { ed } from './ui/dom.js';
-import { SAMPLE } from './sample.js';
+import { WELCOME } from './sample.js';
 import { initToolbar } from './ui/toolbar.js';
 import { initMenus } from './ui/menus.js';
 import { initTheme } from './ui/theme.js';
@@ -16,6 +16,7 @@ import { initTableBar } from './ui/table-bar.js';
 import { initActions } from './ui/actions.js';
 import { initFiles } from './ui/files.js';
 import { initExport } from './ui/export.js';
+import { initScrollSync } from './ui/scroll-sync.js';
 
 initToolbar();
 initMenus();
@@ -29,6 +30,7 @@ initTableBar();
 initActions();
 initFiles();
 initExport();
+initScrollSync();
 
-ed.value = SAMPLE;
+ed.value = WELCOME;
 syncView();

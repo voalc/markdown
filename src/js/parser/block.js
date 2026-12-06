@@ -10,6 +10,10 @@
  * Every parseXxx helper below takes (lines, start) and returns [node, nextIndex]:
  * the finished block and the index of the first line that was NOT consumed.
  *
+ * Every block node and list item records `line`: the 0-based source line it starts on (the preview
+ * uses it to keep both panes scrolled together). Containers pass an `offset` down so nested blocks
+ * count from the top of the document too.
+ *
  * Inline syntax (bold, links, spoilers...) is NOT handled here; paragraph and
  * heading text is handed to parseInline.  Node shapes are documented in docs/ast.md.
  */
@@ -88,7 +92,7 @@ function parseFencedCode(lines, start, fenceMatch) {
   return [{ t: 'code', lang: fenceMatch[3], v: body.join('\n') }, i];
 }
 
-function parseDetails(lines, start) {
+function parseDetails(lines, start, offset) {
   // Collect lines until the <details> that opened here is closed (they can nest).
   let depth = 0;
   const collected = [];
@@ -104,16 +108,19 @@ function parseDetails(lines, start) {
   }
   const html = collected.join('\n');
   const summaryMatch = /<summary[^>]*>([\s\S]*?)<\/summary>/i.exec(html);
+  // Removed tags leave their line breaks behind, so body lines keep their source line numbers.
+  const keepLineBreaks = (removed) => removed.replace(/[^\n]/g, '');
   const body = html
-    .replace(/^\s*<details[^>]*>/i, '')
-    .replace(/<summary[^>]*>[\s\S]*?<\/summary>/i, '')
+    .replace(/^\s*<details[^>]*>/i, keepLineBreaks)
+    .replace(/<summary[^>]*>[\s\S]*?<\/summary>/i, keepLineBreaks)
     .replace(/<\/details>\s*$/i, '');
   const summary = summaryMatch ? summaryMatch[1] : 'Details';
-  return [{ t: 'details', sum: parseInline(summary.trim()), c: parseBlocks(body.split('\n')) }, i];
+  const children = parseBlocks(body.split('\n'), offset + start);
+  return [{ t: 'details', sum: parseInline(summary.trim()), c: children }, i];
 }
 
 /** A quote, or a GitHub alert (`> [!NOTE]`) which is a quote whose first line names the kind. */
-function parseQuote(lines, start) {
+function parseQuote(lines, start, offset) {
   const quoted = [];
   let i = start;
   while (i < lines.length && QUOTE_LINE.test(lines[i])) {
@@ -122,8 +129,12 @@ function parseQuote(lines, start) {
   }
   const alertMatch = /^\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*$/i.exec(quoted[0]);
   const node = alertMatch
-    ? { t: 'alert', k: alertMatch[1].toLowerCase(), c: parseBlocks(quoted.slice(1)) }
-    : { t: 'quote', c: parseBlocks(quoted) };
+    ? {
+        t: 'alert',
+        k: alertMatch[1].toLowerCase(),
+        c: parseBlocks(quoted.slice(1), offset + start + 1),
+      }
+    : { t: 'quote', c: parseBlocks(quoted, offset + start) };
   return [node, i];
 }
 
@@ -204,7 +215,7 @@ function collectItemBody(lines, start, contentIndent, firstLine) {
   return { body, next: i, hasBlankLine };
 }
 
-function parseList(lines, start, firstMatch) {
+function parseList(lines, start, firstMatch, offset) {
   const ordered = /\d/.test(firstMatch[2][0]);
   const startNumber = ordered ? parseInt(firstMatch[2], 10) : 1;
   const items = [];
@@ -231,6 +242,7 @@ function parseList(lines, start, firstMatch) {
     const contentIndent = match[1].length + match[2].length + 1;
     // Up to 3 extra spaces after the marker are padding; 4 or more means the text is indented code.
     const textStart = match[0].length > contentIndent + 3 ? contentIndent : match[0].length;
+    const itemLine = offset + i;
     const item = collectItemBody(lines, i + 1, contentIndent, lines[i].slice(textStart));
     i = item.next;
     if (item.hasBlankLine) loose = true;
@@ -242,7 +254,7 @@ function parseList(lines, start, firstMatch) {
       task = taskMatch[1] !== ' ';
       item.body[0] = item.body[0].slice(taskMatch[0].length);
     }
-    items.push({ task, c: parseBlocks(item.body) });
+    items.push({ task, line: itemLine, c: parseBlocks(item.body, itemLine) });
   }
   return [{ t: 'list', ordered, start: startNumber, loose, items }, i];
 }
@@ -264,8 +276,9 @@ function parseParagraph(lines, start) {
 /**
  * Parse an array of lines into block nodes. Recursive: quotes, list items and <details> call it again.
  * @param {string[]} lines
+ * @param {number} [offset] source line number of lines[0]
  */
-export function parseBlocks(lines) {
+export function parseBlocks(lines, offset = 0) {
   const blocks = [];
   let i = 0;
   while (i < lines.length) {
@@ -276,10 +289,11 @@ export function parseBlocks(lines) {
     }
     let match;
     let node;
+    const start = i;
     if ((match = CODE_FENCE.exec(line))) {
       [node, i] = parseFencedCode(lines, i, match);
     } else if (DETAILS_START.test(line)) {
-      [node, i] = parseDetails(lines, i);
+      [node, i] = parseDetails(lines, i, offset);
     } else if (HORIZONTAL_RULE.test(line)) {
       node = { t: 'hr' };
       i++;
@@ -287,16 +301,17 @@ export function parseBlocks(lines) {
       node = { t: 'h', n: match[1].length, c: parseInline((match[2] || '').trim()) };
       i++;
     } else if (QUOTE_LINE.test(line)) {
-      [node, i] = parseQuote(lines, i);
+      [node, i] = parseQuote(lines, i, offset);
     } else if (startsTable(lines, i)) {
       [node, i] = parseTable(lines, i);
     } else if (INDENTED_CODE_LINE.test(line)) {
       [node, i] = parseIndentedCode(lines, i);
     } else if ((match = LIST_ITEM.exec(line))) {
-      [node, i] = parseList(lines, i, match);
+      [node, i] = parseList(lines, i, match, offset);
     } else {
       [node, i] = parseParagraph(lines, i);
     }
+    node.line = offset + start;
     blocks.push(node);
   }
   return blocks;

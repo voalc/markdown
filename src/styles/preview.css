@@ -7,6 +7,9 @@
   padding: 16px 20px;
   margin: 0;
 }
+#pv {
+  overflow-wrap: anywhere; /* a long address must wrap, not widen the pane on phones */
+}
 #pv h1,
 #pv h2 {
   border-bottom: 1px solid var(--bd);
