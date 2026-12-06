@@ -51,7 +51,7 @@ The Markdown that is copied is the same with or without the warnings. They only 
 3. Choose **GitHub Markdown**, **Reddit Markdown** or **CommonMark**. The converted text is on your clipboard.
 
 For old Reddit, turn on **Old Reddit strict mode** in the same menu. The **Output** tab next to **Preview** shows the converted text for each format before you copy it.
-![Image of Copy button click - shows reddit strict mode toggle](/guide/markdown-flavors/assets/image.png)
+![Markdown Studio Copy menu showing Old Reddit strict mode toggle](/guide/markdown-flavors/assets/image.png)
 
 The menu also has **Rich text**, which copies formatted text for Docs, Notion, Gmail and Slack, and **Plain text**, which copies the words without any formatting.
 
