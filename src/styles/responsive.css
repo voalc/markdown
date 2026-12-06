@@ -14,8 +14,15 @@
   }
 }
 @media (max-width: 760px) {
+  /* Hidden to save room, but not display:none, so it stays the page's visible-to-search <h1>. */
   .title {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   main {
     display: block;

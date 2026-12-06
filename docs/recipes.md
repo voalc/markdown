@@ -23,6 +23,35 @@ Example: a new inline syntax `==highlight==`.
    per dialect) and `compilers/plain.js` (`inlineToPlain`).
 3. Add one test per dialect in `test/compilers.test.js`.
 
+## Add a guide page
+
+Guides are the pages under `/guide/` on the website. They are separate files, not part of the app.
+
+1. Create `site/guide/your-topic.md`. It starts with a front-matter block:
+
+   ```text
+   ---
+   title: Short page title, 60 characters at most
+   description: One or two sentences for search results, 70 to 160 characters.
+   order: 5
+   ---
+   ```
+
+   If a value contains a colon, wrap it in double quotes. `order` decides the position in the list.
+2. Write the page in Markdown, starting with a single `# Heading`. Link to other pages with a path from
+   the site root, such as `/guide/excel-tables/`, and to the app with `/`.
+3. Run `npm test`. `test/seo.test.js` fails if the title or description is the wrong length, the page has
+   no single h1, a link goes nowhere or two pages share a title. The guide index lists new pages by itself.
+4. Run `npm run build`, serve `dist/` from a static server (for example
+   `python3 -m http.server --directory dist`) and open `/guide/your-topic/`.
+
+Only describe what the app really does; check a claim against the code or try it in the editor.
+
+## Change the site address
+
+Edit `SITE_URL` in `scripts/site.config.mjs`, or build with `SITE_URL=https://example.com npm run build`.
+The canonical link, social tags, structured data, sitemap, robots.txt and guide pages all follow it.
+
 ## Add an output format (for example "Slack mrkdwn")
 
 1. Write `compilers/slack.js` exporting `toSlack(ast)`; copy `plain.js` as a starting point.

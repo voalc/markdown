@@ -8,6 +8,7 @@ each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown or str
 
 **Live app:** [https://markdown.voalc.com/](https://markdown.voalc.com/)
 <!--- Update to new link after uploading v2.0 --->
+**Guides:** [https://markdown.voalc.com/guide/](https://markdown.voalc.com/guide/) (flavor differences, Excel tables, pasting, export)
 
 ## Why does this exist?
 
@@ -46,7 +47,7 @@ npm run dev      # http://localhost:5173 - edit a file, refresh the browser
 | ---------------------- | --------------------------------------------------------------- |
 | `npm run dev`          | Serves `src/` with native ES modules (no build step)            |
 | `npm test`             | Runs the unit tests and a smoke test of the built page          |
-| `npm run build`        | Produces the minified single file `dist/index.html`             |
+| `npm run build`        | Produces the single file `dist/index.html`, plus the guide pages, `sitemap.xml` and `robots.txt` next to it |
 | `npm run format`       | Formats code with Prettier                                      |
 | `npm run check`        | Everything CI runs: format check, tests, build                  |
 
@@ -67,7 +68,8 @@ src/
     utils/              entities.js (&amp; / &#x20; decoding), file-names.js (open / save / export file names)
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
-scripts/                build.mjs (bundler), dev.mjs (dev server)
+scripts/                build.mjs (bundler), dev.mjs (dev server), site.mjs (guides, sitemap), site.config.mjs (site address)
+site/                   guide/ (guide pages as Markdown), template.html (their layout), public/ (copied as-is, e.g. the share image)
 test/                   node:test unit tests + smoke test
 docs/                   architecture, AST reference, how-to recipes
 ```
@@ -79,6 +81,9 @@ New here? Read [docs/architecture.md](docs/architecture.md) (10 minutes) and the
 
 - **GitHub Pages:** in your repo go to *Settings -> Pages -> Source* and choose **GitHub Actions**.
   Every push to `main` then publishes the built file.
+  The guides, `sitemap.xml` and `robots.txt` are published with it. The site address used in the canonical
+  link, social tags and sitemap is `https://markdown.voalc.com`; if you host a fork somewhere else, build with
+  `SITE_URL=https://your.address npm run build` (set it in the workflow's `npm run build` step).
 - **Release file:** push a tag such as `v1.0.0` and a workflow attaches `markdown-studio.html` to a
   GitHub Release.
 

@@ -7,11 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `npm run build` now also writes the guide pages, `sitemap.xml`, `robots.txt` and the share image into `dist/`, and empties `dist/` first so no stale files are published. `dist/index.html` is still the one self-contained app file.
 - Readability pass over the whole code base: descriptive names instead of abbreviations (for example `blocksToHtml`, `inlineToMd`, `dialect`, `options`), the block and inline parsers and the HTML importer split into small single-purpose functions, and the repeated Mermaid starter text shared. No behaviour changes.
 - Repository links, clone instructions and the package name now point to `voalc/markdown` (previously `amalbenny/markdown-converter`).
 
 ### Added
 
+- Basic on-page SEO for the app: a descriptive title and meta description, canonical link, Open Graph and Twitter card tags (with a 1200x630 share image), theme-color and structured data, plus a short text for visitors without JavaScript. The brand text is now the page's `<h1>` (it was a `<span>`); the page looks exactly the same.
+- Guide pages as separate files next to the app: how GitHub, Reddit and CommonMark differ, copying tables to and from Excel, pasting from Word and Docs, and exporting HTML or PDF. They are written in Markdown in `site/guide/`, rendered by the app's own parser, and linked from the About dialog. `sitemap.xml` and `robots.txt` are generated with them. None of this is part of `dist/index.html`.
+- The site address is set in one place, `scripts/site.config.mjs`, and can be overridden with `SITE_URL` when building a fork.
 - Tables work like a spreadsheet, in the preview and in the rich-text editor. Drag across cells or Shift+click to select a block, or use the new bar above a table (**Cell, Row, Column, Table, Copy**; it also works by touch). Ctrl/Cmd+C and Ctrl/Cmd+X put tab-separated text and an HTML table on the clipboard, so the cells paste into Excel, Google Sheets and LibreOffice one value per cell. Paste into the rich editor starts at the active cell and the table grows to fit, one value pasted over a selected block fills the whole block, and Delete empties the selected cells. One Ctrl+Z undoes a paste, cut or delete.
 - Pasting tab-separated text (Google Sheets, a terminal, a text file) into either editor now makes a Markdown table. Cells are escaped, so `|`, `*` and `_` in values stay literal. Everyday text with tabs, such as indented code, is left alone.
 - Export as HTML or PDF: **More -> Export as HTML or PDF...** opens a dialog with a live preview and six themes (GitHub, GitHub Dark, Paper, Sepia, Midnight, Mono). **Download HTML** saves one standalone page (styles inlined, no outside files; spoilers still click open, folded sections open when printed). **Save as PDF** opens the browser's print window with margins, page breaks and dark backgrounds already set up, so the PDF keeps selectable text and working links. Mermaid diagrams are embedded as pictures. Add a theme in `src/js/compilers/themes.js`.

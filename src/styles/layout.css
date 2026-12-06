@@ -20,7 +20,7 @@
 .title {
   font-weight: 700;
   font-size: 16px;
-  margin-left: 4px;
+  margin: 0 0 0 4px; /* this is an <h1>, so its default margins must go */
 }
 main {
   flex: 1;
