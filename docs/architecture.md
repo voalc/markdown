@@ -35,6 +35,8 @@ inside it.
 | `src/js/compilers/plain.js`  | AST -> plain text                                                   |
 | `src/js/compilers/document.js` | AST -> complete themed HTML page (export HTML / PDF)              |
 | `src/js/compilers/themes.js` | Colours, fonts and widths of the export themes (data only)          |
+| `src/js/ui/scroll-sync.js`   | Keeps the Markdown pane and preview scrolled to the same place      |
+| `src/js/utils/scroll-map.js` | Interpolation between the two panes' scroll positions (no page needed) |
 | `src/js/ui/export.js`        | Export dialog: theme picker, HTML download, PDF through printing    |
 | `src/js/importers/html-to-md.js` | Pasted or edited HTML -> Markdown                               |
 | `src/js/importers/tsv-to-md.js`  | Pasted spreadsheet cells (tab-separated text) -> Markdown table |
@@ -87,6 +89,14 @@ sequenceDiagram
 | execCommand for editing                   | Keeps native undo/redo; still the most reliable option for contenteditable |
 | Zero runtime dependencies                 | One file anyone can open, audit and host anywhere                        |
 | Dev server needs no build                 | Edit, refresh, see it. Low friction for first-time contributors          |
+
+## Synchronized scrolling
+
+The parser records `line` on every block and list item, and the live preview (only) asks the HTML
+compiler to write it out as `data-line`. `ui/scroll-sync.js` measures where each of those lines sits in
+both panes (the textarea through a hidden copy with the same font and width, because long lines wrap)
+and `utils/scroll-map.js` interpolates between the measurements. On phones, where one pane shows at a
+time, the source line at the top is remembered and restored when you switch.
 
 ## Build
 

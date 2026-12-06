@@ -23,6 +23,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
   **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option) or **CommonMark**
 - Emoji shortcodes (`:heart:`) and HTML entities (`&hearts;`, `&alpha;`) become real characters in
   every output, so the result works on GitHub, Reddit and anywhere else
+- The Markdown editor and the live preview scroll together
 - Two editors on the same text: a Markdown editor and a rich-text (WYSIWYG) editor
 - Open `.md` / `.txt` files from your device and save your text back as a `.md` file
 - Export a themed, standalone **HTML** page or a **PDF** (six themes, light and dark; Mermaid diagrams included)

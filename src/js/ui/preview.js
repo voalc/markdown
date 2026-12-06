@@ -11,6 +11,7 @@ import { toMd } from '../compilers/markdown.js';
 import { toPlain } from '../compilers/plain.js';
 import { mermaidPass } from './mermaid.js';
 import { richToMd } from './rich-editor.js';
+import { alignPanes } from './scroll-sync.js';
 
 const UPDATE_DELAY_MS = 80;
 let updateTimer;
@@ -53,8 +54,9 @@ export function update() {
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
-    pv.innerHTML = blocksToHtml(ast, {});
+    pv.innerHTML = blocksToHtml(ast, { lines: true });
     mermaidPass();
+    alignPanes();
   } else {
     raw.textContent = generateOutput(state.ofmt, ast, options);
   }

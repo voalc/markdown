@@ -68,6 +68,10 @@ const styleAttr = (options, styleKey, extraStyle) => {
   return style ? ` style="${style}"` : '';
 };
 
+/** ` data-line="n"` (only with options.lines): lets the preview scroll in step with the editor. */
+const lineAttr = (options, line) =>
+  options.lines && line !== undefined ? ` data-line="${line}"` : '';
+
 const titleAttr = (title) => (title ? ` title="${escapeHtml(title)}"` : '');
 
 /** Text shown for an auto link such as r/name (the reddit URL is built elsewhere). */
@@ -122,12 +126,16 @@ function codeBlockToHtml(node, options) {
   // Export passes diagrams that are already drawn (Mermaid code -> SVG), so the file needs no script.
   const drawn = node.lang === 'mermaid' && options.diagrams && options.diagrams.get(node.v);
   if (drawn) return `<div class="mmd">${drawn}</div>`;
+  const line = lineAttr(options, node.line);
   const langClass = node.lang ? ` class="language-${escapeHtml(node.lang)}"` : '';
-  const pre = `<pre${styleAttr(options, 'pre')}><code${langClass}>${escapeHtml(node.v)}</code></pre>`;
   // Mermaid blocks are drawn as diagrams in the preview, but stay plain code when copying
   // rich text or showing the HTML tab.
   const drawAsDiagram = !options.inline && !options.nomm && node.lang === 'mermaid';
-  return drawAsDiagram ? `<div class="mmd" data-code="${escapeHtml(node.v)}">${pre}</div>` : pre;
+  const preLine = drawAsDiagram ? '' : line; // a diagram carries the line on its wrapper
+  const pre = `<pre${preLine}${styleAttr(options, 'pre')}><code${langClass}>${escapeHtml(node.v)}</code></pre>`;
+  return drawAsDiagram
+    ? `<div class="mmd"${line} data-code="${escapeHtml(node.v)}">${pre}</div>`
+    : pre;
 }
 
 function alertToHtml(node, options) {
@@ -135,7 +143,7 @@ function alertToHtml(node, options) {
   const color = (options.alertColors && options.alertColors[node.k]) || defaultColor;
   const boxStyle = styleAttr(options, 'alert', `border-left:4px solid ${color};`);
   const titleStyle = styleAttr(options, '', `color:${color};font-weight:bold;margin:0 0 4px;`);
-  return `<div class="alert"${boxStyle}><p${titleStyle}>${label}</p>${blocksToHtml(node.c, options)}</div>`;
+  return `<div class="alert"${lineAttr(options, node.line)}${boxStyle}><p${titleStyle}>${label}</p>${blocksToHtml(node.c, options)}</div>`;
 }
 
 function tableToHtml(node, options) {
@@ -144,10 +152,16 @@ function tableToHtml(node, options) {
     return `<${tag}${styleAttr(options, tag, align)}>${inlineToHtml(inlineNodes, options)}</${tag}>`;
   };
   const headCells = node.head.map((c, column) => cell('th', c, column)).join('');
+  // Rows are one source line each, after the header and the delimiter row.
+  const rowLine = (index) =>
+    lineAttr(options, node.line === undefined ? undefined : node.line + index);
   const bodyRows = node.rows
-    .map((row) => `<tr>${row.map((c, column) => cell('td', c, column)).join('')}</tr>`)
+    .map(
+      (row, r) =>
+        `<tr${rowLine(r + 2)}>${row.map((c, column) => cell('td', c, column)).join('')}</tr>`
+    )
     .join('');
-  return `<table${styleAttr(options, 'table')}><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
+  return `<table${lineAttr(options, node.line)}${styleAttr(options, 'table')}><thead><tr>${headCells}</tr></thead><tbody>${bodyRows}</tbody></table>`;
 }
 
 function listToHtml(node, options) {
@@ -160,36 +174,39 @@ function listToHtml(node, options) {
       const checkbox = isTask
         ? `<input type="checkbox" disabled${item.task ? ' checked' : ''}> `
         : '';
-      return `<li${liStyle}>${checkbox}${blocksToHtml(item.c, options, !node.loose)}</li>`;
+      return `<li${lineAttr(options, item.line)}${liStyle}>${checkbox}${blocksToHtml(item.c, options, !node.loose)}</li>`;
     })
     .join('');
-  return `<${tag}${startAttr}>${items}</${tag}>`;
+  return `<${tag}${lineAttr(options, node.line)}${startAttr}>${items}</${tag}>`;
 }
 
 /**
  * Compile block nodes to HTML.
  * @param {object[]} blocks block nodes
- * @param {{inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export
+ * @param {{lines?: boolean, inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options lines = add data-line source line numbers (live preview only); inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export
  * @param {boolean} [tight] render paragraphs without <p> (tight list items)
  */
 export function blocksToHtml(blocks, options, tight) {
   return blocks
     .map((node) => {
+      const line = lineAttr(options, node.line);
       switch (node.t) {
         case 'p':
-          return tight ? inlineToHtml(node.c, options) : `<p>${inlineToHtml(node.c, options)}</p>`;
+          return tight
+            ? inlineToHtml(node.c, options)
+            : `<p${line}>${inlineToHtml(node.c, options)}</p>`;
         case 'h':
-          return `<h${node.n}>${inlineToHtml(node.c, options)}</h${node.n}>`;
+          return `<h${node.n}${line}>${inlineToHtml(node.c, options)}</h${node.n}>`;
         case 'hr':
-          return `<hr${styleAttr(options, 'hr')}>`;
+          return `<hr${line}${styleAttr(options, 'hr')}>`;
         case 'code':
           return codeBlockToHtml(node, options);
         case 'quote':
-          return `<blockquote${styleAttr(options, 'quote')}>${blocksToHtml(node.c, options)}</blockquote>`;
+          return `<blockquote${line}${styleAttr(options, 'quote')}>${blocksToHtml(node.c, options)}</blockquote>`;
         case 'alert':
           return alertToHtml(node, options);
         case 'details':
-          return `<details><summary>${inlineToHtml(node.sum, options)}</summary>${blocksToHtml(node.c, options)}</details>`;
+          return `<details${line}><summary>${inlineToHtml(node.sum, options)}</summary>${blocksToHtml(node.c, options)}</details>`;
         case 'table':
           return tableToHtml(node, options);
         case 'list':
