@@ -45,13 +45,15 @@ inside it.
 | `src/js/ui/table-grid.js`    | Cell selection by drag, Shift+click and keys, in the preview and rich editor |
 | `src/js/ui/table-clipboard.js` | Copy, cut, paste and delete for selected cells (TSV + HTML)       |
 | `src/js/ui/table-bar.js`     | The Cell / Row / Column / Table / Copy bar above a table            |
+| `src/js/pwa.js`              | Registers the service worker (production build over https only)     |
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |
 | `src/styles/*`               | CSS, imported in order by `main.css`                                |
 | `scripts/*`                  | Build, dev server, and the website builder (`site.mjs`, address in `site.config.mjs`) |
 | `site/guide/*.md`            | Guide pages, written in Markdown with a small front-matter block    |
 | `site/template.html`         | The layout every guide page is poured into                          |
-| `site/public/*`              | Files copied to `dist/` unchanged (the social share image)          |
+| `site/public/*`              | Files copied to `dist/` unchanged: share image, `manifest.webmanifest`, `icons/` |
+| `site/sw.js`                 | The service worker, a plain file; `scripts/pwa.mjs` fills in its page list and version |
 
 `parser/`, `compilers/` and `utils/` do not touch the page, so they run in Node and are unit tested
 directly. Only `importers/` (needs `DOMParser`) and `ui/` need a browser.

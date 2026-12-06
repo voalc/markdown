@@ -11,11 +11,14 @@
  *      <!-- build:js --> blocks are replaced with the inlined <style> / <script>.
  *
  *   4. The guide pages, sitemap and robots.txt are written next to it, and everything in
- *      site/public/ (such as the share image) is copied across. They are separate files, so
- *      the app itself does not grow.
+ *      site/public/ (such as the share image, the web app manifest and its icons) is copied
+ *      across. They are separate files, so the app itself does not grow.
+ *   5. sw.js, the service worker that keeps the app and guides available offline, is made
+ *      from site/sw.js (see scripts/pwa.mjs).
  *
  * The result works offline from a double-click (the only network request ever made is
- * the optional Mermaid library, fetched lazily when a diagram is used).
+ * the optional Mermaid library, fetched lazily when a diagram is used). When it is served
+ * over https, the service worker also makes the hosted app installable and offline-capable.
  */
 import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
@@ -23,6 +26,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { SITE_URL } from './site.config.mjs';
 import { buildSite } from './site.mjs';
+import { buildServiceWorker } from './pwa.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => path.join(root, ...p);
@@ -55,6 +59,8 @@ export async function buildHtml() {
       format: 'iife',
       target: ['es2020'],
       legalComments: 'none',
+      // Only the real build registers the service worker; the dev server does not (see src/js/pwa.js).
+      define: { __PWA__: 'true' },
       banner: { js: banner },
     }),
     bundle('src/styles/main.css', { target: ['chrome90', 'safari14', 'firefox90'] }),
@@ -83,6 +89,11 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     await writeFile(at('dist', file), content);
   }
   await cp(at('site/public'), at('dist'), { recursive: true });
+  const worker = await buildServiceWorker(html, siteFiles);
+  await writeFile(at('dist', worker.file), worker.contents);
   console.log(`dist/index.html  ${(Buffer.byteLength(html) / 1024).toFixed(1)} KB`);
   console.log(`dist/            + ${siteFiles.size} site files and the files from site/public/`);
+  console.log(
+    `dist/sw.js       offline version ${worker.version}, ${worker.precache.length} files cached`
+  );
 }

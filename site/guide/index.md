@@ -26,7 +26,7 @@ Not sure where to begin? If your text lives in another app, start with [pasting 
 
 ### Is Markdown Studio free, and is my text private?
 
-Yes to both. Markdown Studio is free and open source under the MIT license. Everything you type is processed in your browser and is never uploaded. The only network request the app can make is for Mermaid diagrams: the first time a diagram appears, the Mermaid library is downloaded from a CDN so it can be drawn. Your text is not sent with that request.
+Yes to both. Markdown Studio is free and open source under the MIT license. Everything you type is processed in your browser and is never uploaded. Apart from loading the app itself, the only network request it can make is for Mermaid diagrams: the first time a diagram appears, the Mermaid library is downloaded from a CDN so it can be drawn. Your text is not sent with that request.
 
 ### Which Markdown flavors does Markdown Studio support?
 
@@ -34,4 +34,4 @@ You can copy your document as GitHub Markdown, Reddit Markdown (with an Old Redd
 
 ### Can I use Markdown Studio offline?
 
-Yes. The editor is a single HTML file with no runtime dependencies. Build it from the [source code](https://github.com/voalc/markdown) with `npm run build` (you need Node.js 20 or newer), then open `dist/index.html` from your computer and it runs without a connection. Only Mermaid diagrams need the internet.
+Yes. Open Markdown Studio once with a connection and your browser keeps a copy of the editor and these guides, so they open offline from then on. Browsers such as Chrome, Edge and Safari can also install it as an app, from the install icon in the address bar or the browser menu. The editor is a single HTML file with no runtime dependencies, so you can also build it from the [source code](https://github.com/voalc/markdown) with `npm run build` (Node.js 20 or newer) and open `dist/index.html` from your computer. Mermaid diagrams need the internet the first time you draw one; after that they work offline too.

@@ -17,6 +17,7 @@ import { initActions } from './ui/actions.js';
 import { initFiles } from './ui/files.js';
 import { initExport } from './ui/export.js';
 import { initScrollSync } from './ui/scroll-sync.js';
+import { registerServiceWorker } from './pwa.js';
 
 initToolbar();
 initMenus();
@@ -31,6 +32,7 @@ initActions();
 initFiles();
 initExport();
 initScrollSync();
+registerServiceWorker();
 
 ed.value = WELCOME;
 syncView();

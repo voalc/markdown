@@ -51,6 +51,23 @@ Guides are the pages under `/guide/` on the website. They are separate files, no
 
 Only describe what the app really does; check a claim against the code or try it in the editor.
 
+## Work on the offline and install support
+
+The app is a Progressive Web App: `site/public/manifest.webmanifest` and `site/public/icons/` describe it to the browser, `site/sw.js` is the service worker, and `src/js/pwa.js` registers it. `npm run build` (see `scripts/pwa.mjs`) writes `dist/sw.js` with the list of pages to keep offline and a version made from their content, so an update is installed exactly when something changed. You do not bump a version by hand.
+
+The worker only runs in the production build served over https (or `http://localhost`). `npm run dev` never registers it, so you always see your latest edit.
+
+To try it:
+
+1. `npm run build`, then `python3 -m http.server --directory dist` and open `http://localhost:8000`.
+2. In the browser's developer tools, open *Application -> Service workers*. After a reload the worker is active.
+3. Tick *Offline* and reload: the app and the guides still open.
+4. The manifest and its installability checks are under *Application -> Manifest*.
+
+Add a new page to the offline list by adding it to `site/guide/` (guide pages are picked up by themselves). Files in `site/public/` are cached only if `scripts/pwa.mjs` lists them (the manifest and the PNG icons).
+
+To change the icon, edit `site/public/icons/icon.svg` (rounded, for `any`) or `icon-maskable.svg` (full bleed, with the mark inside the centre 80%, for `maskable` and the iOS icon), then export the PNGs at 192 and 512 pixels (and 180 for `apple-touch-icon.png`) with any SVG tool. `test/pwa.test.js` checks that every PNG has the size the manifest claims.
+
 ## Change the site address
 
 Edit `SITE_URL` in `scripts/site.config.mjs`, or build with `SITE_URL=https://example.com npm run build`.

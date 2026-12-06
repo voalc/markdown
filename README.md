@@ -32,6 +32,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)
 - Light and dark themes, no tracking, nothing you type leaves your browser
 - Ships as **one HTML file** with no runtime dependencies
+- **Installable and offline**: the hosted app is a Progressive Web App, so browsers can install it and it opens with no connection after the first visit
 
 ## Quick start
 
@@ -48,11 +49,11 @@ npm run dev      # http://localhost:5173 - edit a file, refresh the browser
 | ---------------------- | --------------------------------------------------------------- |
 | `npm run dev`          | Serves `src/` with native ES modules (no build step)            |
 | `npm test`             | Runs the unit tests and a smoke test of the built page          |
-| `npm run build`        | Produces the single file `dist/index.html`, plus the guide pages, `sitemap.xml` and `robots.txt` next to it |
+| `npm run build`        | Produces the single file `dist/index.html`, plus the guide pages, `sitemap.xml`, `robots.txt`, the web app manifest, its icons and the offline `sw.js` next to it |
 | `npm run format`       | Formats code with Prettier                                      |
 | `npm run check`        | Everything CI runs: format check, tests, build                  |
 
-Want to just use it offline? Run `npm run build` and double-click `dist/index.html`.
+Want to just use it offline? Run `npm run build` and double-click `dist/index.html`. The hosted site also works offline on its own: after one visit, a service worker keeps the app and the guides on your device, and browsers can install it as an app (see [docs/recipes.md](docs/recipes.md) for how to test that).
 
 ## Project layout
 
@@ -69,8 +70,8 @@ src/
     utils/              entities.js (&amp; / &#x20; decoding), file-names.js (open / save / export file names)
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
-scripts/                build.mjs (bundler), dev.mjs (dev server), site.mjs (guides, sitemap), site.config.mjs (site address)
-site/                   guide/ (guide pages as Markdown), template.html (their layout), public/ (copied as-is, e.g. the share image)
+scripts/                build.mjs (bundler), dev.mjs (dev server), site.mjs (guides, sitemap), pwa.mjs (offline worker), site.config.mjs (site address)
+site/                   guide/ (guide pages as Markdown), template.html (their layout), sw.js (service worker source), public/ (copied as-is: share image, web app manifest, icons)
 test/                   node:test unit tests + smoke test
 docs/                   architecture, AST reference, how-to recipes
 ```

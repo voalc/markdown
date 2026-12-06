@@ -11,13 +11,17 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { SITE_URL } from './site.config.mjs';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const root = path.join(project, 'src');
+const publicRoot = path.join(project, 'site', 'public'); // manifest and icons, copied as-is by the build
 const port = Number(process.env.PORT) || 5173;
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json',
 };
 
 http
@@ -27,7 +31,12 @@ http
     const file = path.join(root, rel);
     if (!file.startsWith(root)) return res.writeHead(403).end('Forbidden');
     try {
-      let body = await readFile(file);
+      // src/ first, then the files the build copies from site/public/.
+      let body = await readFile(file).catch(async () => {
+        const fallback = path.join(publicRoot, rel);
+        if (!fallback.startsWith(publicRoot)) throw new Error('outside public');
+        return readFile(fallback);
+      });
       // The page has the site address as a token; fill it in like the build does.
       if (rel === 'index.html') body = body.toString().replaceAll('@@SITE_URL@@', SITE_URL);
       res.writeHead(200, {
