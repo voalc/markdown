@@ -33,4 +33,18 @@ test('the built page boots, renders the welcome text and has no script errors', 
   assert.match(d.getElementById('cnt').textContent, /chars/);
   assert.ok(d.getElementById('tgBar').hidden, 'table bar exists and starts hidden');
   assert.equal(d.querySelectorAll('#tgBar button').length, 5, 'table bar has its five buttons');
+  // The welcome text has one GitHub alert: GitHub shows it as it is, Reddit and CommonMark adapt it.
+  const badge = (selector) => d.querySelector(selector + ' .cn');
+  assert.ok(
+    badge('.chip[data-fmt=gfm]').hidden,
+    'GitHub has nothing to report for the welcome text'
+  );
+  assert.equal(badge('.chip[data-fmt=reddit]').textContent, '1', 'Reddit counts the alert');
+  assert.equal(badge('.chip[data-fmt=cm]').textContent, '1', 'CommonMark counts the alert');
+  assert.equal(badge('[data-act=copy-reddit]').textContent, '1', 'the Copy menu counts it too');
+  assert.ok(
+    !badge('.chip[data-fmt=reddit]').classList.contains('lost'),
+    'an alert is only adapted'
+  );
+  assert.ok(d.getElementById('compat').hidden, 'the note strip starts hidden, in Preview');
 });

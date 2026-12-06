@@ -21,7 +21,9 @@ Example: a new inline syntax `==highlight==`.
    returns `{ t: 'mark', c: [...] }`.
 2. Handle `mark` in `compilers/html.js` (`inlineToHtml`), `compilers/markdown.js` (`inlineToMd`, one case
    per dialect) and `compilers/plain.js` (`inlineToPlain`).
-3. Add one test per dialect in `test/compilers.test.js`.
+3. If a flavor cannot show it, add a rule to `compilers/compatibility.js` so the app warns about it
+   (see [architecture.md](architecture.md#compatibility-notes)).
+4. Add one test per dialect in `test/compilers.test.js`.
 
 ## Add a guide page
 

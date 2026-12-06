@@ -13,6 +13,7 @@ import { openMenu, closeMenu } from './menus.js';
 import { formatSelection, FL } from './toolbar.js';
 import { openFile, saveFile, forgetOpenedFile } from './files.js';
 import { openExport } from './export.js';
+import { changeSuffix } from './compatibility.js';
 
 /** Phones show one pane at a time; this is the width up to which that layout applies (see responsive.css). */
 const PHONE_MAX_WIDTH = 760;
@@ -28,7 +29,10 @@ const ACTIONS = {
   'copy-cur': () => {
     if (state.rv === 'preview') return copyRich();
     const { ast, options } = buildAst();
-    copyText(generateOutput(state.ofmt, ast, options), FL[state.ofmt]);
+    copyText(
+      generateOutput(state.ofmt, ast, options),
+      FL[state.ofmt] + changeSuffix(ast, state.ofmt)
+    );
   },
   'open-file': openFile,
   'save-file': saveFile,

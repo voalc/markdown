@@ -33,6 +33,7 @@ inside it.
 | `src/js/compilers/html.js`   | AST -> HTML (preview, HTML tab, rich-text clipboard)                |
 | `src/js/compilers/markdown.js` | AST -> GFM / Reddit / CommonMark                                  |
 | `src/js/compilers/plain.js`  | AST -> plain text                                                   |
+| `src/js/compilers/compatibility.js` | Which features each flavor cannot show cleanly, and what they become |
 | `src/js/compilers/document.js` | AST -> complete themed HTML page (export HTML / PDF)              |
 | `src/js/compilers/themes.js` | Colours, fonts and widths of the export themes (data only)          |
 | `src/js/ui/scroll-sync.js`   | Keeps the Markdown pane and preview scrolled to the same place      |
@@ -45,6 +46,7 @@ inside it.
 | `src/js/ui/table-grid.js`    | Cell selection by drag, Shift+click and keys, in the preview and rich editor |
 | `src/js/ui/table-clipboard.js` | Copy, cut, paste and delete for selected cells (TSV + HTML)       |
 | `src/js/ui/table-bar.js`     | The Cell / Row / Column / Table / Copy bar above a table            |
+| `src/js/ui/compatibility.js` | Counts, strip and toast for features that do not translate cleanly  |
 | `src/js/pwa.js`              | Registers the service worker (production build over https only)     |
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |
@@ -99,6 +101,21 @@ compiler to write it out as `data-line`. `ui/scroll-sync.js` measures where each
 both panes (the textarea through a hidden copy with the same font and width, because long lines wrap)
 and `utils/scroll-map.js` interpolates between the measurements. On phones, where one pane shows at a
 time, the source line at the top is remembered and restored when you switch.
+
+## Compatibility notes
+
+`compilers/compatibility.js` holds one rule per feature that some flavor cannot show as it is: how to
+spot it in the AST, and for each flavor that falls short, what it becomes and whether it is only
+*adapted* (an alert turns into a quote with a bold label) or *lost* (a Mermaid diagram is no longer
+drawn). `ui/compatibility.js` turns the result into the counts on the chips and Copy menu, the strip
+above the Output text and the Copy toast. It runs on the AST that `update()` already has, and never
+changes the Markdown that is produced.
+
+The notes are promises about the compiler, so `test/compatibility.test.js` holds them to it. Each rule
+carries an example, and the test compiles it with the real compiler. A flavor handles a feature natively
+exactly when the feature is still there after compiling to that flavor and parsing the result back. A
+fallback that was invented, or a degradation nobody described, fails the build. Mermaid is the one marked
+exception: its text is the same everywhere, and only the place you paste it decides whether it is drawn.
 
 ## Build
 

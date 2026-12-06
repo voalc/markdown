@@ -1,0 +1,197 @@
+/**
+ * Which features of a document do not translate cleanly to a Markdown flavor, and what each
+ * one turns into. The app shows this next to the flavor so nobody is surprised after pasting.
+ *
+ * Each rule says how to spot a feature in the AST, and, only for the flavors where it does not
+ * carry over as it is, a plain-language fallback:
+ *   adapted  the meaning survives in another form (an alert becomes a quote with a bold label)
+ *   lost     something stops working (a Mermaid diagram is no longer drawn)
+ * A flavor with no entry in `fallbacks` handles the feature natively.
+ *
+ * The text promises what compilers/markdown.js does, so `example` and `output` pin it down:
+ * test/compatibility.test.js compiles every example with the real compiler and checks the
+ * output against the signature given here. Change a compiler and the test says which note to fix.
+ *
+ * Pure functions only (no page needed), like the rest of compilers/.
+ */
+
+const adapted = (fallback) => ({ level: 'adapted', fallback });
+const lost = (fallback) => ({ level: 'lost', fallback });
+
+/**
+ * @typedef {object} Rule
+ * @property {string} id
+ * @property {string} label shown to the user
+ * @property {(node: object) => boolean} uses true for an AST node that is this feature
+ * @property {Partial<Record<'gfm'|'reddit'|'cm', {level: 'adapted'|'lost', fallback: string}>>} fallbacks
+ * @property {string} example Markdown that uses the feature (for the test)
+ * @property {Record<'gfm'|'reddit'|'cm', RegExp>} output what the compiler writes for the example
+ * @property {boolean} [textOnly] the compiled text is the same in every flavor; what differs is
+ *   whether the place you paste it understands it (Mermaid). Exempt from the round-trip test.
+ */
+
+/** @type {Rule[]} */
+export const RULES = [
+  {
+    id: 'alert',
+    label: 'GitHub alert',
+    uses: (node) => node.t === 'alert',
+    fallbacks: {
+      reddit: adapted('Becomes a quote with a bold label, such as Note.'),
+      cm: adapted('Becomes a quote with a bold label, such as Note.'),
+    },
+    example: '> [!NOTE]\n> Careful.',
+    output: { gfm: /\[!NOTE\]/, reddit: /> \*\*Note\*\*/, cm: /> \*\*Note\*\*/ },
+  },
+  {
+    id: 'details',
+    label: 'Collapsible section',
+    uses: (node) => node.t === 'details',
+    fallbacks: {
+      reddit: adapted('Each paragraph becomes a spoiler; lists, code and tables stay visible.'),
+      cm: lost('Becomes a quote headed by the summary. It no longer collapses.'),
+    },
+    example: '<details>\n<summary>More</summary>\n\nHidden text\n\n</details>',
+    output: { gfm: /<details>/, reddit: />!Hidden text!</, cm: /> \*\*More\*\*/ },
+  },
+  {
+    id: 'spoiler',
+    label: 'Spoiler',
+    uses: (node) => node.t === 'spoiler',
+    fallbacks: {
+      gfm: adapted('Becomes a collapsible Spoiler section.'),
+      cm: lost('Shown openly, after a bold "Spoiler:" label.'),
+    },
+    example: 'A >!secret!< word.',
+    output: {
+      gfm: /<details><summary>Spoiler<\/summary>secret/,
+      reddit: />!secret!</,
+      cm: /\*\*Spoiler:\*\* secret/,
+    },
+  },
+  {
+    id: 'mermaid',
+    label: 'Mermaid diagram',
+    // Same test the preview uses to decide whether to draw a diagram.
+    uses: (node) => node.t === 'code' && node.lang === 'mermaid',
+    fallbacks: {
+      reddit: lost('Not drawn. Reddit shows the diagram source as a code block.'),
+      cm: lost('Not drawn. CommonMark shows the diagram source as a code block.'),
+    },
+    textOnly: true, // the text is the same everywhere; GitHub draws it, the others do not
+    example: '```mermaid\ngraph TD\n  A-->B\n```',
+    output: { gfm: /```mermaid/, reddit: /```mermaid/, cm: /```mermaid/ },
+  },
+  {
+    id: 'table',
+    label: 'Table',
+    uses: (node) => node.t === 'table',
+    fallbacks: { cm: adapted('Becomes an aligned text grid inside a code block.') },
+    example: '| A | B |\n| --- | --- |\n| 1 | 2 |',
+    output: { gfm: /\| A \| B \|/, reddit: /\| A \| B \|/, cm: /```\nA {3}\| B\n/ },
+  },
+  {
+    id: 'task',
+    label: 'Task list',
+    // Counts lists, not checkboxes: a list is a task list when any item has `task: true | false`
+    // (ordinary items have `task: null`).
+    uses: (node) =>
+      Array.isArray(node.items) &&
+      node.items.some((item) => item.task === true || item.task === false),
+    fallbacks: {
+      reddit: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
+      cm: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
+    },
+    example: '- [x] done\n- [ ] todo',
+    output: { gfm: /\[x\] done/, reddit: /☑ done/, cm: /☑ done/ },
+  },
+  {
+    id: 'del',
+    label: 'Strikethrough',
+    uses: (node) => node.t === 'del',
+    fallbacks: {
+      cm: lost('Not part of CommonMark. The text stays, the strikethrough is dropped.'),
+    },
+    example: 'An ~~old~~ idea.',
+    output: { gfm: /~~old~~/, reddit: /~~old~~/, cm: /^An old idea\.$/m },
+  },
+  {
+    id: 'sup',
+    label: 'Superscript',
+    uses: (node) => node.t === 'sup',
+    fallbacks: { cm: lost('Shown as normal text, so mc^2 reads as mc2.') },
+    example: 'E = mc^2 here',
+    output: { gfm: /mc<sup>2<\/sup>/, reddit: /mc\^\(2\)/, cm: /E = mc2 here/ },
+  },
+  {
+    id: 'sub',
+    label: 'Subscript',
+    uses: (node) => node.t === 'sub',
+    fallbacks: {
+      reddit: lost('Reddit has no subscript. H<sub>2</sub>O reads as H2O.'),
+      cm: lost('Shown as normal text, so H<sub>2</sub>O reads as H2O.'),
+    },
+    example: 'H<sub>2</sub>O',
+    output: { gfm: /H<sub>2<\/sub>O/, reddit: /^H2O$/m, cm: /^H2O$/m },
+  },
+  {
+    id: 'html',
+    label: 'HTML tags',
+    // Every tag is its own node; count only opening ones so <kbd>x</kbd> is one feature, not two.
+    uses: (node) => node.t === 'html' && !node.close,
+    fallbacks: { reddit: lost('Reddit ignores HTML. The tags are removed and their text stays.') },
+    example: 'Press <kbd>Ctrl</kbd> now',
+    output: {
+      gfm: /<kbd>Ctrl<\/kbd>/,
+      reddit: /Press Ctrl now/,
+      cm: /<kbd>Ctrl<\/kbd>/,
+    },
+  },
+];
+
+/** The flavors a document can be copied as. */
+export const FLAVORS = ['gfm', 'reddit', 'cm'];
+
+/** How many times each rule's feature appears in the document: { alert: 2, table: 1, ... }. */
+export function countFeatures(ast) {
+  const counts = {};
+  const visit = (value) => {
+    if (Array.isArray(value)) return value.forEach(visit);
+    if (!value || typeof value !== 'object') return; // text, numbers: nothing to find
+    for (const rule of RULES) if (rule.uses(value)) counts[rule.id] = (counts[rule.id] || 0) + 1;
+    Object.values(value).forEach(visit); // block children, list items, table cells, summaries
+  };
+  visit(ast);
+  return counts;
+}
+
+/**
+ * @typedef {object} Note
+ * @property {string} id
+ * @property {string} label
+ * @property {'adapted'|'lost'} level
+ * @property {number} count how many times the document uses the feature
+ * @property {string} fallback what it becomes in this flavor
+ */
+
+/**
+ * Features the document uses that do not carry over cleanly, for each flavor.
+ * Things that go wrong come first, then things that merely change shape.
+ * @param {object[]} ast
+ * @returns {Record<'gfm'|'reddit'|'cm', Note[]>}
+ */
+export function analyzeCompatibility(ast) {
+  const counts = countFeatures(ast);
+  const byFlavor = {};
+  for (const flavor of FLAVORS) {
+    byFlavor[flavor] = RULES.filter((rule) => counts[rule.id] && rule.fallbacks[flavor])
+      .map((rule) => ({
+        id: rule.id,
+        label: rule.label,
+        count: counts[rule.id],
+        ...rule.fallbacks[flavor],
+      }))
+      .sort((a, b) => (a.level === b.level ? 0 : a.level === 'lost' ? -1 : 1));
+  }
+  return byFlavor;
+}
