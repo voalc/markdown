@@ -13,9 +13,6 @@ convert('Hello **world**', 'slack'); // 'Hello *world*\n'
 convert('# Title', 'document', { theme: 'sepia' }); // a complete HTML page
 ```
 
-> The package name above is a placeholder until it is published. Until then, run
-> `npm run build:api` in this repository and import `api/dist/markdown-studio.mjs`.
-
 ## Functions
 
 ### `convert(markdown, to, options?)` -> `string`
