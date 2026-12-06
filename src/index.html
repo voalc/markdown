@@ -75,6 +75,8 @@
 <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 13l-2 2 2 2M14 13l2 2-2 2"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
 <symbol id="i-rich" viewBox="0 0 24 24"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></symbol>
@@ -101,11 +103,12 @@
   </header>
   <main data-pane="edit">
     <section class="pane" id="edPane">
+      <div class="dt"><div class="dtl" id="draftTabs" role="tablist" aria-label="Drafts"></div><button class="btn" data-act="new-draft" title="New draft" aria-label="New draft"><svg class="i"><use href="#i-plus"/></svg></button></div>
       <div class="eh"><div class="seg" id="modeSeg"><button class="on" data-m="md"><svg class="i sm"><use href="#i-md"/></svg>Markdown</button><button data-m="rich"><svg class="i sm"><use href="#i-rich"/></svg>Rich text</button></div></div>
       <div class="tb" id="tb"></div>
       <textarea id="ed" spellcheck="false" autocapitalize="off" placeholder="Type or paste Markdown or rich text here…"></textarea>
       <div id="rt" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Rich text editor" hidden></div>
-      <div class="sb"><span id="cnt"></span><span><button class="lnk" data-act="about">About</button> · <a href="https://github.com/voalc/markdown/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></span></div>
+      <div class="sb"><span><span id="cnt"></span><span id="saveNote"></span></span><span><button class="lnk" data-act="about">About</button> · <a href="https://github.com/voalc/markdown/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></span></div>
     </section>
     <section class="pane" id="outPane" data-rv="preview">
       <div class="ph">
@@ -146,7 +149,11 @@
   <button class="mi pl" data-act="save-file"><span class="ic"><svg class="i"><use href="#i-save"/></svg></span><span class="t"><b>Save as .md</b><small>Download the editor text · Ctrl+S</small></span></button>
   <button class="mi pl" data-act="export"><span class="ic"><svg class="i"><use href="#i-export"/></svg></span><span class="t"><b>Export as HTML or PDF…</b><small>Pick a theme, then download or print</small></span></button>
   <div class="mdiv"></div>
-  <button class="mi pl" data-act="sample"><span class="ic"><svg class="i"><use href="#i-file"/></svg></span><span class="t"><b>Load sample text</b><small>A test document that uses every syntax</small></span></button>
+  <button class="mi pl" data-act="new-draft"><span class="ic"><svg class="i"><use href="#i-plus"/></svg></span><span class="t"><b>New draft</b><small>Another document in its own tab</small></span></button>
+  <button class="mi pl" data-act="rename-draft"><span class="ic"><svg class="i"><use href="#i-edit"/></svg></span><span class="t"><b>Rename draft…</b><small>Double-click a tab, or F2 on it</small></span></button>
+  <button class="mi pl" data-act="close-draft"><span class="ic"><svg class="i"><use href="#i-x"/></svg></span><span class="t"><b>Close draft</b><small>Deletes it from this device</small></span></button>
+  <div class="mdiv"></div>
+  <button class="mi pl" data-act="sample"><span class="ic"><svg class="i"><use href="#i-file"/></svg></span><span class="t"><b>Load sample text</b><small>Opens a test document that uses every syntax</small></span></button>
   <label class="mi pl"><span class="ic"><svg class="i"><use href="#i-paste"/></svg></span><span class="t"><b>Convert pasted rich text</b><small>Ctrl+Shift+V pastes plain text</small></span><input type="checkbox" class="tg" id="rp" checked></label>
   <div class="mdiv"></div>
   <button class="mi pl" data-act="clear"><span class="ic"><svg class="i"><use href="#i-trash"/></svg></span><span class="t"><b>Clear editor</b><small>You can undo with Ctrl+Z</small></span></button>

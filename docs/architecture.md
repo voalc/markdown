@@ -47,6 +47,10 @@ inside it.
 | `src/js/ui/table-clipboard.js` | Copy, cut, paste and delete for selected cells (TSV + HTML)       |
 | `src/js/ui/table-bar.js`     | The Cell / Row / Column / Table / Copy bar above a table            |
 | `src/js/ui/compatibility.js` | Counts, strip and toast for features that do not translate cleanly  |
+| `src/js/utils/drafts.js`     | Drafts as data: add, close, rename, unique names, tab labels (no page needed) |
+| `src/js/utils/draft-storage.js` | Saving and loading drafts in localStorage (storage passed in, no page needed) |
+| `src/js/ui/drafts.js`        | The open draft, autosave, switching, closing, opening files into drafts |
+| `src/js/ui/draft-tabs.js`    | The tab strip: drawing, rename box, mouse and keyboard             |
 | `src/js/pwa.js`              | Registers the service worker (production build over https only)     |
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |
@@ -73,7 +77,7 @@ sequenceDiagram
   P->>P: update() draws preview or output
 ```
 
-- The **textarea value is the single source of truth**. In rich mode, the editable div is converted
+- The **textarea value is the single source of truth** (for the open draft, see [Drafts](#drafts)). In rich mode, the editable div is converted
   back to Markdown (`richToMd`) on each change, so every output stays consistent.
 - `ui/state.js` holds the only shared mutable state (pane, right-pane view, output format, editor
   mode). Everything else is derived.
@@ -116,6 +120,24 @@ carries an example, and the test compiles it with the real compiler. A flavor ha
 exactly when the feature is still there after compiling to that flavor and parsing the result back. A
 fallback that was invented, or a degradation nobody described, fails the build. Mermaid is the one marked
 exception: its text is the same everywhere, and only the place you paste it decides whether it is drawn.
+
+## Drafts
+
+Several documents live in tabs above the editor. The textarea is still the single source of truth for
+the **open** draft; `ui/drafts.js` keeps a copy of every draft's text beside it. `update()` calls
+`noteTextChange()` after each parse, which copies the editor's text into the open draft and, half a
+second after the last change, writes only that draft's text. Switching tabs saves, then `loadText()`
+puts the other draft in the editor with a fresh Undo history (using `setText` there would let Ctrl+Z
+bring the previous draft back into this one).
+
+| Decision                                   | Reason                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `localStorage`, not IndexedDB              | Synchronous: the last keystrokes can be written as the page closes, and the text is there before the first screen is drawn. Plain text fits easily in its limit, and a failed write is shown in the status bar |
+| One entry per draft plus a small index     | Typing rewrites one draft's text, never the others; texts are written before the index so it never points at nothing |
+| Nothing stored on a first visit            | The welcome text is not a document worth keeping; the first change stores everything  |
+| Titles are worked out, never stored        | One less thing to get out of step with the text                         |
+| A window that gains focus reloads storage  | Two windows cannot overwrite each other silently; unsaved changes in this window win |
+| Pure rules in `utils/`, storage passed in  | The rules and the storage format are unit tested in Node without a page |
 
 ## Build
 

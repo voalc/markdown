@@ -26,11 +26,15 @@ Not sure where to begin? If your text lives in another app, start with [pasting 
 
 ### Is Markdown Studio free, and is my text private?
 
-Yes to both. Markdown Studio is free and open source under the MIT license. Everything you type is processed in your browser and is never uploaded. Apart from loading the app itself, the only network request it can make is for Mermaid diagrams: the first time a diagram appears, the Mermaid library is downloaded from a CDN so it can be drawn. Your text is not sent with that request.
+Yes to both. Markdown Studio is free and open source under the MIT license. Everything you type is processed in your browser and is never uploaded. Your drafts are kept in your browser's own storage on this device (see [drafts and autosave](/guide/drafts-autosave/)). Apart from loading the app itself, the only network request it can make is for Mermaid diagrams: the first time a diagram appears, the Mermaid library is downloaded from a CDN so it can be drawn. Your text is not sent with that request.
 
 ### Which Markdown flavors does Markdown Studio support?
 
 You can copy your document as GitHub Markdown, Reddit Markdown (with an Old Reddit strict mode) or CommonMark. You can also copy it as rich text for Docs, Notion, Gmail and Slack, or as plain text. Each flavor treats tables, task lists, spoilers and superscripts differently. The guide [GitHub, Reddit and CommonMark: how Markdown flavors differ](/guide/markdown-flavors/) has the full comparison.
+
+### Are my drafts saved if I refresh or close the tab?
+
+Yes. Each document is a draft in a tab above the editor, and Markdown Studio saves every draft in your browser while you type. After a refresh, a crash or a restart, the tabs and their text are back as you left them. Drafts stay in that browser on that device, so another browser or a private window does not see them, and clearing the site's data deletes them. The guide [Keep several drafts in tabs, saved as you type](/guide/drafts-autosave/) has the details and the limits.
 
 ### Can I use Markdown Studio offline?
 

@@ -5,32 +5,14 @@
  * live in utils/file-names.js.
  */
 
-import { $, ed } from './dom.js';
-import { state } from './state.js';
-import { richToMd, setText } from './rich-editor.js';
+import { $ } from './dom.js';
 import { toast } from './clipboard.js';
 import { downloadFile } from './download.js';
-import {
-  suggestFileName,
-  toMarkdownFileName,
-  stripByteOrderMark,
-  looksBinary,
-  withTrailingNewline,
-} from '../utils/file-names.js';
+import { activeFileName, currentMarkdown, openInNewDraft } from './drafts.js';
+import { stripByteOrderMark, looksBinary, withTrailingNewline } from '../utils/file-names.js';
 
 /** Inserting a huge text freezes the live preview, so bigger files are refused with a message. */
 const MAX_OPEN_BYTES = 2 * 1024 * 1024;
-
-/** Name of the file opened last, so Save writes it back under the same name ('' = none yet). */
-let openedFileName = '';
-
-/** The document as Markdown. In rich mode the editable div is the newest copy, so convert it. */
-const currentMarkdown = () => (state.emode === 'rich' ? richToMd() : ed.value);
-
-/** Forget the opened file's name (the text it belonged to was replaced or cleared). */
-export function forgetOpenedFile() {
-  openedFileName = '';
-}
 
 /** Show the browser's file picker; onFileChosen continues from there. */
 export function openFile() {
@@ -52,14 +34,8 @@ async function onFileChosen(event) {
   }
   if (looksBinary(text)) return toast(file.name + ' is not a text file');
 
-  setText(text); // keeps Undo in the Markdown editor, so an accidental open can be reverted
-  openedFileName = file.name;
-  toast('Opened ' + file.name);
-}
-
-/** The .md name for the current document: the opened file's name, else from the first heading. */
-export function currentFileName() {
-  return openedFileName ? toMarkdownFileName(openedFileName) : suggestFileName(currentMarkdown());
+  // A draft of its own, named after the file, so what was open is not replaced.
+  if (openInNewDraft(text, file.name)) toast('Opened ' + file.name);
 }
 
 /** Download the editor text as a .md file named after the opened file or the first heading. */
@@ -67,7 +43,7 @@ export function saveFile() {
   const markdown = currentMarkdown();
   if (!markdown.trim()) return toast('Nothing to save yet');
 
-  const fileName = currentFileName();
+  const fileName = activeFileName();
   downloadFile(fileName, withTrailingNewline(markdown), 'text/markdown;charset=utf-8');
   toast('Saved ' + fileName);
 }

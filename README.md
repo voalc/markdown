@@ -25,7 +25,8 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
   every output, so the result works on GitHub, Reddit and anywhere else
 - The Markdown editor and the live preview scroll together
 - Two editors on the same text: a Markdown editor and a rich-text (WYSIWYG) editor
-- Open `.md` / `.txt` files from your device and save your text back as a `.md` file
+- Several documents in tabs (drafts), saved in your browser as you type, so a refresh loses nothing
+- Open `.md` / `.txt` files from your device (each in its own draft) and save your text back as a `.md` file
 - Export a themed, standalone **HTML** page or a **PDF** (six themes, light and dark; Mermaid diagrams included)
 - A heads-up when something does not carry over: if your text uses a GitHub alert, a Mermaid diagram,
   a task list, a spoiler and so on, the flavors that cannot show it get a small count (amber when

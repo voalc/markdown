@@ -12,6 +12,7 @@ export const WELCOME = [
   '- Choose an output format: GitHub, Reddit, CommonMark, plain text or rich text.',
   '- Export a themed HTML page or a PDF from the **More** menu.',
   '- Paste from a web page, Word or Google Docs and get clean Markdown back.',
+  '- Keep several documents in tabs. They are saved in this browser as you type.',
   '',
   '> [!TIP]',
   '> Nothing you type leaves your browser. Choose **More Options ( ⋮ ), Load sample text** for a document that uses every supported syntax.',

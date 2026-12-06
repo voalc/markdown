@@ -11,12 +11,18 @@ import { toPlain } from '../compilers/plain.js';
 import { setText, setMode } from './rich-editor.js';
 import { openMenu, closeMenu } from './menus.js';
 import { formatSelection, FL } from './toolbar.js';
-import { openFile, saveFile, forgetOpenedFile } from './files.js';
+import { openFile, saveFile } from './files.js';
+import { newDraft, openInNewDraft, renameDraftInTabs, closeDraft } from './drafts.js';
 import { openExport } from './export.js';
 import { changeSuffix } from './compatibility.js';
 
 /** Phones show one pane at a time; this is the width up to which that layout applies (see responsive.css). */
 const PHONE_MAX_WIDTH = 760;
+
+/** On a phone the tabs and editor are on the Edit pane: go there before acting on them. */
+const showEditPane = () => {
+  if (state.pane !== 'edit' && innerWidth <= PHONE_MAX_WIDTH) setPane('edit');
+};
 
 /** Menu actions, looked up by the `data-act` attribute of the clicked element. */
 const ACTIONS = {
@@ -40,14 +46,23 @@ const ACTIONS = {
   // Loaded only on request: the kitchen sink is test material, not page content (see kitchen-sink.js).
   sample: async () => {
     const { KITCHEN_SINK } = await import('../kitchen-sink.js');
-    forgetOpenedFile();
-    setText(KITCHEN_SINK);
-    if (state.pane !== 'edit' && innerWidth <= PHONE_MAX_WIDTH) setPane('edit');
+    if (openInNewDraft(KITCHEN_SINK, 'Sample text')) showEditPane();
   },
   clear: () => {
-    forgetOpenedFile();
     setText('');
     toast('Editor cleared');
+  },
+  'new-draft': () => {
+    showEditPane();
+    newDraft();
+  },
+  'rename-draft': () => {
+    showEditPane();
+    renameDraftInTabs();
+  },
+  'close-draft': () => {
+    showEditPane();
+    closeDraft();
   },
   about: () => openMenu('mAbout'),
 };

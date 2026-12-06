@@ -96,6 +96,20 @@ export function setText(text) {
   ed.scrollTop = 0;
 }
 
+/**
+ * Show a different document in whichever editor is open, from the top and with a fresh Undo
+ * history: unlike setText, Ctrl+Z must not bring back the draft that was on screen before.
+ */
+export function loadText(text) {
+  ed.value = text;
+  ed.scrollTop = 0;
+  if (state.emode === 'rich') {
+    renderRich(text);
+    rt.scrollTop = 0;
+  }
+  update();
+}
+
 const selectedText = () => String(getSelection());
 
 /** The <a href> the caret is inside, or null. */

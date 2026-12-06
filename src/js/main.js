@@ -2,7 +2,6 @@
  * Entry point. Reads top to bottom as "what happens when the page loads".
  * Each init* wires up one area; see src/js/ui/ for the modules.
  */
-import { ed } from './ui/dom.js';
 import { WELCOME } from './sample.js';
 import { initToolbar } from './ui/toolbar.js';
 import { initMenus } from './ui/menus.js';
@@ -15,6 +14,7 @@ import { initTableClipboard } from './ui/table-clipboard.js';
 import { initTableBar } from './ui/table-bar.js';
 import { initActions } from './ui/actions.js';
 import { initFiles } from './ui/files.js';
+import { initDrafts } from './ui/drafts.js';
 import { initExport } from './ui/export.js';
 import { initScrollSync } from './ui/scroll-sync.js';
 import { registerServiceWorker } from './pwa.js';
@@ -34,5 +34,5 @@ initExport();
 initScrollSync();
 registerServiceWorker();
 
-ed.value = WELCOME;
+initDrafts(WELCOME); // puts the open draft in the editor
 syncView();

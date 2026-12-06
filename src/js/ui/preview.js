@@ -13,6 +13,7 @@ import { mermaidPass } from './mermaid.js';
 import { richToMd } from './rich-editor.js';
 import { alignPanes } from './scroll-sync.js';
 import { showCompatibility } from './compatibility.js';
+import { noteTextChange } from './drafts.js';
 
 const UPDATE_DELAY_MS = 80;
 let updateTimer;
@@ -52,6 +53,7 @@ export function update() {
   const text = ed.value;
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
   $('cnt').textContent = text.length + ' chars · ' + wordCount + ' words';
+  noteTextChange(text, ast);
   showCompatibility(ast);
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';

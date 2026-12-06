@@ -10,7 +10,7 @@ import { buildAst } from './preview.js';
 import { openMenu, closeMenu } from './menus.js';
 import { toast } from './clipboard.js';
 import { isDark } from './theme.js';
-import { currentFileName } from './files.js';
+import { activeFileName } from './drafts.js';
 import { downloadFile } from './download.js';
 import { renderDiagram } from './mermaid.js';
 import { THEMES, getTheme, defaultThemeId } from '../compilers/themes.js';
@@ -37,7 +37,7 @@ async function drawDiagrams(ast, dark) {
 /** Build the page for the chosen theme. */
 async function buildDocument(forPrint) {
   const { ast } = buildAst();
-  const fileName = currentFileName();
+  const fileName = activeFileName();
   const title = documentTitle(ast) || withExtension(fileName, '');
   const diagrams = await drawDiagrams(ast, getTheme(themeId).dark);
   return {
