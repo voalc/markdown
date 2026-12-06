@@ -10,6 +10,7 @@
   --on: #fff;
   --acs: #eceeff;
   --cd: #eff1f5;
+  --wn: #b45309;
   --sh: 0 10px 34px rgba(0, 0, 0, 0.16);
   color-scheme: light;
   box-sizing: border-box;
@@ -28,6 +29,7 @@
     --on: #10131a;
     --acs: #262a4a;
     --cd: #242936;
+    --wn: #fbbf24;
     color-scheme: dark;
   }
 }
@@ -42,6 +44,7 @@
   --on: #10131a;
   --acs: #262a4a;
   --cd: #242936;
+  --wn: #fbbf24;
   color-scheme: dark;
 }
 * {

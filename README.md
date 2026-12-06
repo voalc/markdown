@@ -27,6 +27,9 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Two editors on the same text: a Markdown editor and a rich-text (WYSIWYG) editor
 - Open `.md` / `.txt` files from your device and save your text back as a `.md` file
 - Export a themed, standalone **HTML** page or a **PDF** (six themes, light and dark; Mermaid diagrams included)
+- A heads-up when something does not carry over: if your text uses a GitHub alert, a Mermaid diagram,
+  a task list, a spoiler and so on, the flavors that cannot show it get a small count (amber when
+  something stops working), and the Output tab explains what each feature becomes
 - Paste from a web page, Google Docs or Word and get clean Markdown back
 - Work with tables like a spreadsheet: select cells, rows or columns, then copy, cut and paste values to and from Excel, Google Sheets or LibreOffice
 - Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)

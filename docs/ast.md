@@ -50,5 +50,9 @@ Seeing is easier than reading: open the app and choose **Output -> AST**.
 1. Produce it in `parser/inline.js` (or `block.js`).
 2. Handle it in `compilers/html.js`, `compilers/markdown.js` (all three dialects) and
    `compilers/plain.js`. Missing a case silently drops the node, so check all three.
-3. If pasted HTML should map to it, update `importers/html-to-md.js`.
-4. Add tests in `test/`, and describe it in this file.
+3. If a flavor cannot show it as it is (it is lost, or turns into something else), add a rule to
+   `compilers/compatibility.js`. That is what makes the app warn about it. The rule's example and
+   expected output are checked against the real compiler, and the test also fails if a flavor changes
+   the feature but no fallback is listed.
+4. If pasted HTML should map to it, update `importers/html-to-md.js`.
+5. Add tests in `test/`, and describe it in this file.

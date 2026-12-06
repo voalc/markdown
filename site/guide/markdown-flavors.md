@@ -22,6 +22,7 @@ This table shows what Markdown Studio writes for each flavor when your text uses
 | Subscript | `<sub>` tag | Plain text | Plain text |
 | Spoilers | `<details>` block | `>!text!<` | Bold "Spoiler:" label |
 | Alerts (note, tip, warning) | `> [!NOTE]` quote | Quote with a bold label | Quote with a bold label |
+| Mermaid diagrams | Drawn | Shown as a code block | Shown as a code block |
 | Inline HTML tags | Kept | Removed | Kept |
 
 A few more differences:
@@ -32,6 +33,16 @@ A few more differences:
 - **Reddit names.** Mentions like `u/name` and `r/name` are plain text for Reddit, which links them itself, and become links to reddit.com for the other flavors.
 
 Emoji shortcodes and HTML entities become real characters in every flavor, so the result works anywhere.
+
+## See what will change before you copy
+
+You do not have to remember the table. When your text uses something a flavor cannot show as it is, Markdown Studio tells you:
+
+- The **GFM**, **Reddit** and **CommonMark** chips and the matching items in the **Copy** menu show a small number: how many features change for that flavor. The number is amber when something stops working, such as a Mermaid diagram that is no longer drawn, and grey when a feature only changes shape, such as an alert that becomes a quote. Hover or long-press for the list.
+- In the **Output** tab, a thin strip above the text names the features for the flavor on screen. Open it to see one line for each, with what it becomes.
+- The message after you copy says how many features changed.
+
+The Markdown that is copied is the same with or without the warnings. They only explain it.
 
 ## Pick a flavor in Markdown Studio
 

@@ -9,6 +9,7 @@ import { $, ICON } from './dom.js';
 import { buildAst } from './preview.js';
 import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
+import { changeSuffix } from './compatibility.js';
 
 const TOAST_DURATION_MS = 1900;
 let toastTimer;
@@ -93,5 +94,5 @@ export async function copyRich() {
  */
 export const copyAs = (dialect, label) => () => {
   const { ast, options } = buildAst();
-  copyText(toMd(ast, dialect, options), label);
+  copyText(toMd(ast, dialect, options), label + changeSuffix(ast, dialect));
 };
