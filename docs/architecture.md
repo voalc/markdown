@@ -46,7 +46,10 @@ inside it.
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |
 | `src/styles/*`               | CSS, imported in order by `main.css`                                |
-| `scripts/*`                  | Build and dev server                                                |
+| `scripts/*`                  | Build, dev server, and the website builder (`site.mjs`, address in `site.config.mjs`) |
+| `site/guide/*.md`            | Guide pages, written in Markdown with a small front-matter block    |
+| `site/template.html`         | The layout every guide page is poured into                          |
+| `site/public/*`              | Files copied to `dist/` unchanged (the social share image)          |
 
 `parser/`, `compilers/` and `utils/` do not touch the page, so they run in Node and are unit tested
 directly. Only `importers/` (needs `DOMParser`) and `ui/` need a browser.
@@ -88,8 +91,22 @@ sequenceDiagram
 ## Build
 
 `npm run build` bundles `src/js/main.js` and `src/styles/main.css` with esbuild, minifies them and
-inlines both into `src/index.html`, producing `dist/index.html`. See `scripts/build.mjs` (about 60
-lines).
+inlines both into `src/index.html`, producing `dist/index.html`. See `scripts/build.mjs` (about 70
+lines). It then writes the website files described below next to it.
+
+## Website files (SEO and guides)
+
+The app is one self-contained file, so anything a search engine or a visitor should be able to read
+without running it lives in separate files in `dist/`, which the Pages workflow publishes as a whole:
+
+- The head of `src/index.html` carries the title, description, canonical link, Open Graph / Twitter tags
+  and structured data. The site address in them is the token `@@SITE_URL@@`, filled in by the build
+  (and by `scripts/dev.mjs`) from `scripts/site.config.mjs`.
+- `scripts/site.mjs` turns `site/guide/*.md` into pages with the app's own parser and HTML compiler,
+  and writes `sitemap.xml` and `robots.txt`. Like `buildHtml()`, `buildSite()` returns the files in
+  memory so `test/seo.test.js` can check them (snippet lengths, one h1, canonical URLs, every internal
+  link resolving, every guide reachable from the index).
+- Guides cost the app nothing: they are not part of `dist/index.html`.
 
 ## Table selection and the clipboard
 

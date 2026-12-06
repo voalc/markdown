@@ -9,6 +9,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { SITE_URL } from './site.config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const port = Number(process.env.PORT) || 5173;
@@ -26,7 +27,9 @@ http
     const file = path.join(root, rel);
     if (!file.startsWith(root)) return res.writeHead(403).end('Forbidden');
     try {
-      const body = await readFile(file);
+      let body = await readFile(file);
+      // The page has the site address as a token; fill it in like the build does.
+      if (rel === 'index.html') body = body.toString().replaceAll('@@SITE_URL@@', SITE_URL);
       res.writeHead(200, {
         'Content-Type': types[path.extname(file)] || 'application/octet-stream',
         'Cache-Control': 'no-store',
