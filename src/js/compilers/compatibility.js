@@ -1,5 +1,6 @@
 /**
- * Which features of a document do not translate cleanly to a Markdown flavor, and what each
+ * Which features of a document do not translate cleanly to a flavor (Markdown dialects, plus
+ * Slack's mrkdwn, which is not Markdown but is copied the same way), and what each
  * one turns into. The app shows this next to the flavor so nobody is surprised after pasting.
  *
  * Each rule says how to spot a feature in the AST, and, only for the flavors where it does not
@@ -8,8 +9,8 @@
  *   lost     something stops working (a Mermaid diagram is no longer drawn)
  * A flavor with no entry in `fallbacks` handles the feature natively.
  *
- * The text promises what compilers/markdown.js does, so `example` and `output` pin it down:
- * test/compatibility.test.js compiles every example with the real compiler and checks the
+ * The text promises what compilers/markdown.js and compilers/slack.js do, so `example` and `output`
+ * pin it down: test/compatibility.test.js compiles every example with the real compiler and checks the
  * output against the signature given here. Change a compiler and the test says which note to fix.
  *
  * Pure functions only (no page needed), like the rest of compilers/.
@@ -18,14 +19,16 @@
 const adapted = (fallback) => ({ level: 'adapted', fallback });
 const lost = (fallback) => ({ level: 'lost', fallback });
 
+/** @typedef {'gfm'|'reddit'|'discord'|'slack'|'cm'} Flavor */
+
 /**
  * @typedef {object} Rule
  * @property {string} id
  * @property {string} label shown to the user
  * @property {(node: object) => boolean} uses true for an AST node that is this feature
- * @property {Partial<Record<'gfm'|'reddit'|'cm', {level: 'adapted'|'lost', fallback: string}>>} fallbacks
+ * @property {Partial<Record<Flavor, {level: 'adapted'|'lost', fallback: string}>>} fallbacks
  * @property {string} example Markdown that uses the feature (for the test)
- * @property {Record<'gfm'|'reddit'|'cm', RegExp>} output what the compiler writes for the example
+ * @property {Record<Flavor, RegExp>} output what the compiler writes for the example
  * @property {boolean} [textOnly] the compiled text is the same in every flavor; what differs is
  *   whether the place you paste it understands it (Mermaid). Exempt from the round-trip test.
  */
@@ -38,10 +41,18 @@ export const RULES = [
     uses: (node) => node.t === 'alert',
     fallbacks: {
       reddit: adapted('Becomes a quote with a bold label, such as Note.'),
+      discord: adapted('Becomes a quote with a bold label, such as Note.'),
+      slack: adapted('Becomes a quote with a bold label, such as Note.'),
       cm: adapted('Becomes a quote with a bold label, such as Note.'),
     },
     example: '> [!NOTE]\n> Careful.',
-    output: { gfm: /\[!NOTE\]/, reddit: /> \*\*Note\*\*/, cm: /> \*\*Note\*\*/ },
+    output: {
+      gfm: /\[!NOTE\]/,
+      reddit: /> \*\*Note\*\*/,
+      discord: /> \*\*Note\*\*/,
+      slack: /> \*Note\*/,
+      cm: /> \*\*Note\*\*/,
+    },
   },
   {
     id: 'details',
@@ -49,10 +60,18 @@ export const RULES = [
     uses: (node) => node.t === 'details',
     fallbacks: {
       reddit: adapted('Each paragraph becomes a spoiler; lists, code and tables stay visible.'),
+      discord: adapted('Each paragraph becomes a spoiler; lists, code and tables stay visible.'),
+      slack: lost('Becomes a quote headed by the summary. It no longer collapses.'),
       cm: lost('Becomes a quote headed by the summary. It no longer collapses.'),
     },
     example: '<details>\n<summary>More</summary>\n\nHidden text\n\n</details>',
-    output: { gfm: /<details>/, reddit: />!Hidden text!</, cm: /> \*\*More\*\*/ },
+    output: {
+      gfm: /<details>/,
+      reddit: />!Hidden text!</,
+      discord: /\|\|Hidden text\|\|/,
+      slack: /> \*More\*/,
+      cm: /> \*\*More\*\*/,
+    },
   },
   {
     id: 'spoiler',
@@ -60,12 +79,15 @@ export const RULES = [
     uses: (node) => node.t === 'spoiler',
     fallbacks: {
       gfm: adapted('Becomes a collapsible Spoiler section.'),
+      slack: lost('Shown openly, after a bold "Spoiler:" label.'),
       cm: lost('Shown openly, after a bold "Spoiler:" label.'),
     },
     example: 'A >!secret!< word.',
     output: {
       gfm: /<details><summary>Spoiler<\/summary>secret/,
       reddit: />!secret!</,
+      discord: /\|\|secret\|\|/,
+      slack: /\*Spoiler:\* secret/,
       cm: /\*\*Spoiler:\*\* secret/,
     },
   },
@@ -76,19 +98,37 @@ export const RULES = [
     uses: (node) => node.t === 'code' && node.lang === 'mermaid',
     fallbacks: {
       reddit: lost('Not drawn. Reddit shows the diagram source as a code block.'),
+      discord: lost('Not drawn. Discord shows the diagram source as a code block.'),
+      slack: lost('Not drawn. Slack shows the diagram source as a code block.'),
       cm: lost('Not drawn. CommonMark shows the diagram source as a code block.'),
     },
     textOnly: true, // the text is the same everywhere; GitHub draws it, the others do not
     example: '```mermaid\ngraph TD\n  A-->B\n```',
-    output: { gfm: /```mermaid/, reddit: /```mermaid/, cm: /```mermaid/ },
+    output: {
+      gfm: /```mermaid/,
+      reddit: /```mermaid/,
+      discord: /```mermaid/,
+      slack: /```\ngraph TD/, // Slack shows a language name as text, so the compiler drops it
+      cm: /```mermaid/,
+    },
   },
   {
     id: 'table',
     label: 'Table',
     uses: (node) => node.t === 'table',
-    fallbacks: { cm: adapted('Becomes an aligned text grid inside a code block.') },
+    fallbacks: {
+      discord: adapted('Becomes an aligned text grid inside a code block.'),
+      slack: adapted('Becomes an aligned text grid inside a code block.'),
+      cm: adapted('Becomes an aligned text grid inside a code block.'),
+    },
     example: '| A | B |\n| --- | --- |\n| 1 | 2 |',
-    output: { gfm: /\| A \| B \|/, reddit: /\| A \| B \|/, cm: /```\nA {3}\| B\n/ },
+    output: {
+      gfm: /\| A \| B \|/,
+      reddit: /\| A \| B \|/,
+      discord: /```\nA {3}\| B\n/,
+      slack: /```\nA {3}\| B\n/,
+      cm: /```\nA {3}\| B\n/,
+    },
   },
   {
     id: 'task',
@@ -100,10 +140,18 @@ export const RULES = [
       node.items.some((item) => item.task === true || item.task === false),
     fallbacks: {
       reddit: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
+      discord: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
+      slack: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
       cm: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
     },
     example: '- [x] done\n- [ ] todo',
-    output: { gfm: /\[x\] done/, reddit: /☑ done/, cm: /☑ done/ },
+    output: {
+      gfm: /\[x\] done/,
+      reddit: /☑ done/,
+      discord: /☑ done/,
+      slack: /• ☑ done/,
+      cm: /☑ done/,
+    },
   },
   {
     id: 'del',
@@ -113,15 +161,31 @@ export const RULES = [
       cm: lost('Not part of CommonMark. The text stays, the strikethrough is dropped.'),
     },
     example: 'An ~~old~~ idea.',
-    output: { gfm: /~~old~~/, reddit: /~~old~~/, cm: /^An old idea\.$/m },
+    output: {
+      gfm: /~~old~~/,
+      reddit: /~~old~~/,
+      discord: /~~old~~/,
+      slack: /^An ~old~ idea\.$/m, // one tilde in mrkdwn
+      cm: /^An old idea\.$/m,
+    },
   },
   {
     id: 'sup',
     label: 'Superscript',
     uses: (node) => node.t === 'sup',
-    fallbacks: { cm: lost('Shown as normal text, so mc^2 reads as mc2.') },
+    fallbacks: {
+      discord: lost('Shown as normal text, so mc^2 reads as mc2.'),
+      slack: lost('Shown as normal text, so mc^2 reads as mc2.'),
+      cm: lost('Shown as normal text, so mc^2 reads as mc2.'),
+    },
     example: 'E = mc^2 here',
-    output: { gfm: /mc<sup>2<\/sup>/, reddit: /mc\^\(2\)/, cm: /E = mc2 here/ },
+    output: {
+      gfm: /mc<sup>2<\/sup>/,
+      reddit: /mc\^\(2\)/,
+      discord: /E = mc2 here/,
+      slack: /E = mc2 here/,
+      cm: /E = mc2 here/,
+    },
   },
   {
     id: 'sub',
@@ -129,28 +193,105 @@ export const RULES = [
     uses: (node) => node.t === 'sub',
     fallbacks: {
       reddit: lost('Reddit has no subscript. H<sub>2</sub>O reads as H2O.'),
+      discord: lost('Shown as normal text, so H<sub>2</sub>O reads as H2O.'),
+      slack: lost('Shown as normal text, so H<sub>2</sub>O reads as H2O.'),
       cm: lost('Shown as normal text, so H<sub>2</sub>O reads as H2O.'),
     },
     example: 'H<sub>2</sub>O',
-    output: { gfm: /H<sub>2<\/sub>O/, reddit: /^H2O$/m, cm: /^H2O$/m },
+    output: {
+      gfm: /H<sub>2<\/sub>O/,
+      reddit: /^H2O$/m,
+      discord: /^H2O$/m,
+      slack: /^H2O$/m,
+      cm: /^H2O$/m,
+    },
   },
   {
     id: 'html',
     label: 'HTML tags',
     // Every tag is its own node; count only opening ones so <kbd>x</kbd> is one feature, not two.
     uses: (node) => node.t === 'html' && !node.close,
-    fallbacks: { reddit: lost('Reddit ignores HTML. The tags are removed and their text stays.') },
+    fallbacks: {
+      reddit: lost('Reddit ignores HTML. The tags are removed and their text stays.'),
+      discord: lost('Discord ignores HTML. The tags are removed and their text stays.'),
+      slack: lost('Slack ignores HTML. The tags are removed and their text stays.'),
+    },
     example: 'Press <kbd>Ctrl</kbd> now',
     output: {
       gfm: /<kbd>Ctrl<\/kbd>/,
       reddit: /Press Ctrl now/,
+      discord: /Press Ctrl now/,
+      slack: /Press Ctrl now/,
       cm: /<kbd>Ctrl<\/kbd>/,
+    },
+  },
+  {
+    id: 'heading',
+    label: 'Heading',
+    uses: (node) => node.t === 'h',
+    fallbacks: { slack: adapted('Slack has no headings. Each one becomes a bold line.') },
+    example: '# Title',
+    output: {
+      gfm: /^# Title$/m,
+      reddit: /^# Title$/m,
+      discord: /^# Title$/m,
+      slack: /^\*Title\*$/m,
+      cm: /^# Title$/m,
+    },
+  },
+  {
+    id: 'deep-heading',
+    label: 'Heading, level 4 to 6',
+    uses: (node) => node.t === 'h' && node.n >= 4,
+    // Slack is covered by the 'heading' rule above: every heading is a bold line there.
+    fallbacks: { discord: adapted('Discord stops at level 3, so deeper headings become level 3.') },
+    example: '#### Deep',
+    output: {
+      gfm: /^#### Deep$/m,
+      reddit: /^#### Deep$/m,
+      discord: /^### Deep$/m,
+      slack: /^\*Deep\*$/m,
+      cm: /^#### Deep$/m,
+    },
+  },
+  {
+    id: 'image',
+    label: 'Image',
+    uses: (node) => node.t === 'img',
+    fallbacks: {
+      discord: adapted('Becomes the bare image address, which Discord may preview.'),
+      slack: adapted('Becomes a link to the image. Slack does not draw Markdown images.'),
+    },
+    example: '![Logo](https://x.y/logo.png)',
+    output: {
+      gfm: /!\[Logo\]\(https:\/\/x\.y\/logo\.png\)/,
+      reddit: /!\[Logo\]\(https:\/\/x\.y\/logo\.png\)/,
+      discord: /^https:\/\/x\.y\/logo\.png$/m,
+      slack: /<https:\/\/x\.y\/logo\.png\|Logo>/,
+      cm: /!\[Logo\]\(https:\/\/x\.y\/logo\.png\)/,
+    },
+  },
+  {
+    id: 'divider',
+    label: 'Divider',
+    uses: (node) => node.t === 'hr',
+    fallbacks: {
+      discord: adapted('Becomes a line of ─ characters. Discord has no divider.'),
+      slack: adapted('Becomes a line of ─ characters. Slack has no divider.'),
+    },
+    example: 'Above\n\n---\n\nBelow',
+    output: {
+      gfm: /^---$/m,
+      reddit: /^---$/m,
+      discord: /^─{12}$/m,
+      slack: /^─{12}$/m,
+      cm: /^---$/m,
     },
   },
 ];
 
-/** The flavors a document can be copied as. */
-export const FLAVORS = ['gfm', 'reddit', 'cm'];
+/** The flavors a document can be copied as, in the order the app lists them. */
+export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'cm'];
 
 /** How many times each rule's feature appears in the document: { alert: 2, table: 1, ... }. */
 export function countFeatures(ast) {
@@ -178,7 +319,7 @@ export function countFeatures(ast) {
  * Features the document uses that do not carry over cleanly, for each flavor.
  * Things that go wrong come first, then things that merely change shape.
  * @param {object[]} ast
- * @returns {Record<'gfm'|'reddit'|'cm', Note[]>}
+ * @returns {Record<Flavor, Note[]>}
  */
 export function analyzeCompatibility(ast) {
   const counts = countFeatures(ast);

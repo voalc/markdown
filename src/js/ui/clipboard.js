@@ -6,7 +6,7 @@
  */
 
 import { $, ICON } from './dom.js';
-import { buildAst } from './preview.js';
+import { buildAst, generateOutput } from './preview.js';
 import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 import { changeSuffix } from './compatibility.js';
@@ -88,11 +88,12 @@ export async function copyRich() {
 }
 
 /**
- * Make a click handler that copies the document as Markdown in one dialect.
- * @param {"gfm"|"reddit"|"cm"} dialect
+ * Make a click handler that copies the document in one flavor: the same text the Output tab
+ * shows for that chip, so the Copy menu and the Output tab cannot disagree.
+ * @param {"gfm"|"reddit"|"discord"|"slack"|"cm"} flavor
  * @param {string} label shown in the toast ("Copied <label>")
  */
-export const copyAs = (dialect, label) => () => {
+export const copyAs = (flavor, label) => () => {
   const { ast, options } = buildAst();
-  copyText(toMd(ast, dialect, options), label + changeSuffix(ast, dialect));
+  copyText(generateOutput(flavor, ast, options), label + changeSuffix(ast, flavor));
 };

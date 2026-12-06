@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/js/parser/block.js';
 import { toMd } from '../src/js/compilers/markdown.js';
+import { toSlack } from '../src/js/compilers/slack.js';
 import {
   RULES,
   FLAVORS,
@@ -12,12 +13,19 @@ import {
 const notesFor = (source) => analyzeCompatibility(parse(source));
 const ids = (notes) => notes.map((note) => note.id);
 
+/** Compile with the same compiler the app uses for a flavor (Slack has its own, the rest are dialects). */
+const compile = (ast, flavor) =>
+  flavor === 'slack' ? toSlack(ast) : toMd(ast, flavor, { strict: false });
+
+/** The result for a document with nothing to report: every flavor has an empty list. */
+const NOTHING = Object.fromEntries(FLAVORS.map((flavor) => [flavor, []]));
+
 // ---------- the notes must tell the truth about the compiler ----------
 
 for (const rule of RULES) {
   test(`${rule.id}: what each flavor writes matches what the note promises`, () => {
     for (const flavor of FLAVORS) {
-      const output = toMd(parse(rule.example), flavor, { strict: false });
+      const output = compile(parse(rule.example), flavor);
       assert.match(output, rule.output[flavor], `${rule.id} in ${flavor} gave:\n${output}`);
     }
   });
@@ -34,10 +42,14 @@ for (const rule of RULES) {
 // A flavor handles a feature natively exactly when the feature is still there after compiling
 // to that flavor and reading the result back with the app's own parser. This catches a fallback
 // that was invented (the feature survives) and a degradation nobody wrote a note for (it does not).
+// Only for the flavors the parser can read: it does not know Discord's ||spoiler|| or Slack's
+// mrkdwn, so a round trip would call their native syntax "lost". Those two are held to their
+// `output` signatures above instead.
+const READABLE_FLAVORS = ['gfm', 'reddit', 'cm'];
 for (const rule of RULES.filter((rule) => !rule.textOnly)) {
   test(`${rule.id}: has a fallback exactly where the feature does not survive a round trip`, () => {
-    for (const flavor of FLAVORS) {
-      const output = toMd(parse(rule.example), flavor, { strict: false });
+    for (const flavor of READABLE_FLAVORS) {
+      const output = compile(parse(rule.example), flavor);
       const survives = (countFeatures(parse(output))[rule.id] || 0) > 0;
       assert.equal(
         survives,
@@ -66,11 +78,11 @@ test('rule ids and labels are unique, and every fallback is a short sentence', (
 
 // ---------- the examples from the feature request ----------
 
-test('a GitHub alert and a Mermaid block are flagged for Reddit and CommonMark, not for GitHub', () => {
+test('a GitHub alert and a Mermaid block are flagged everywhere except GitHub', () => {
   const source = '> [!WARNING]\n> Careful.\n\n```mermaid\ngraph TD\n  A-->B\n```\n';
   const notes = notesFor(source);
   assert.deepEqual(ids(notes.gfm), []);
-  for (const flavor of ['reddit', 'cm']) {
+  for (const flavor of ['reddit', 'discord', 'slack', 'cm']) {
     assert.deepEqual(ids(notes[flavor]).sort(), ['alert', 'mermaid']);
   }
   const mermaid = notes.reddit.find((note) => note.id === 'mermaid');
@@ -126,9 +138,9 @@ test('things that stop working are listed before things that only change shape',
 
 test('a document that uses only portable Markdown has nothing to report', () => {
   const source =
-    '# Title\n\nSome **bold** and *italic* text with `code` and a [link](https://x.y).\n\n- one\n- two\n';
-  assert.deepEqual(notesFor(source), { gfm: [], reddit: [], cm: [] });
-  assert.deepEqual(analyzeCompatibility([]), { gfm: [], reddit: [], cm: [] });
+    'Some **bold** and *italic* text with `code` and a [link](https://x.y).\n\n- one\n- two\n\n> quoted\n';
+  assert.deepEqual(notesFor(source), NOTHING);
+  assert.deepEqual(analyzeCompatibility([]), NOTHING);
 });
 
 test('analysing does not change the document', () => {
@@ -147,7 +159,7 @@ test('an inline code span is not mistaken for a Mermaid block', () => {
 
 test('emoji shortcodes and source line numbers do not count as features', () => {
   // Shortcodes become plain text in the parser, and `line` is a number on every block.
-  assert.deepEqual(notesFor('Party :tada: time\n\n- one\n- two'), { gfm: [], reddit: [], cm: [] });
+  assert.deepEqual(notesFor('Party :tada: time\n\n- one\n- two'), NOTHING);
 });
 
 test('the welcome text only needs its alert adapted, and the kitchen sink uses every rule', async () => {
@@ -159,4 +171,38 @@ test('the welcome text only needs its alert adapted, and the kitchen sink uses e
   const used = countFeatures(parse(KITCHEN_SINK));
   // A rule the sample never exercises would be one nobody tries by hand either.
   for (const rule of RULES) assert.ok(used[rule.id] > 0, `${rule.id} is not in the kitchen sink`);
+});
+
+// ---------- Discord and Slack ----------
+
+test('Discord keeps spoilers and strikethrough; Slack keeps strikethrough but loses spoilers', () => {
+  const notes = notesFor('A >!secret!< and ~~old~~ word.');
+  assert.deepEqual(ids(notes.discord), []);
+  assert.deepEqual(ids(notes.slack), ['spoiler']);
+  assert.equal(notes.slack[0].level, 'lost');
+});
+
+test('Slack has no headings, and Discord stops at level 3', () => {
+  const notes = notesFor('# One\n\n### Three\n');
+  assert.deepEqual(ids(notes.slack), ['heading']);
+  assert.equal(notes.slack[0].count, 2, 'every heading is counted');
+  assert.deepEqual(ids(notes.discord), []);
+  assert.deepEqual(ids(notesFor('#### Four').discord), ['deep-heading']);
+  assert.deepEqual(ids(notesFor('# One').gfm), [], 'GitHub draws all six levels');
+});
+
+test('an image and a divider are flagged only for the two chat apps', () => {
+  const notes = notesFor('![A](https://x.y/a.png)\n\n---\n');
+  for (const flavor of ['discord', 'slack']) {
+    assert.deepEqual(ids(notes[flavor]).sort(), ['divider', 'image']);
+  }
+  for (const flavor of ['gfm', 'reddit', 'cm']) assert.deepEqual(ids(notes[flavor]), []);
+});
+
+test('things that stop working are listed first for Slack too', () => {
+  const notes = notesFor('# Title\n\n- [x] t\n\nA >!secret!< word.');
+  assert.deepEqual(
+    notes.slack.map((note) => note.level),
+    ['lost', 'adapted', 'adapted']
+  );
 });

@@ -1,7 +1,7 @@
 # Markdown Studio
 
 **One editor for every kind of Markdown.** Write once, preview live, and copy exactly the format
-each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown or strict CommonMark.
+each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown, Discord Markdown, Slack mrkdwn or strict CommonMark.
 
 [![CI](https://github.com/voalc/markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/voalc/markdown/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -12,7 +12,7 @@ each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown or str
 
 ## Why does this exist?
 
-GitHub, Reddit and CommonMark each treat spoilers, superscripts, tables, task lists and code blocks differently.
+GitHub, Reddit, Discord, Slack and CommonMark each treat spoilers, superscripts, tables, task lists and code blocks differently.
 Pasting the same text into each place means fixing it by hand every time.
 Markdown Studio parses your text once into a clean structure (an AST) and writes it back out in whichever dialect you choose.
 
@@ -20,7 +20,8 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 
 - Live preview with GitHub-style alerts, tables, task lists, `<details>` and Mermaid diagrams
 - Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
-  **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option) or **CommonMark**
+  **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option), **Discord Markdown**,
+  **Slack mrkdwn** (for bots, webhooks and Block Kit) or **CommonMark**
 - Emoji shortcodes (`:heart:`) and HTML entities (`&hearts;`, `&alpha;`) become real characters in
   every output, so the result works on GitHub, Reddit and anywhere else
 - The Markdown editor and the live preview scroll together

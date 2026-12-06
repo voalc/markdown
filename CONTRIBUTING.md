@@ -11,7 +11,7 @@ example you found, or a one-line bug fix are all real contributions.
 | Suggest an idea                      | Open an issue with the **Feature request** form.                    |
 | Fix wording or docs                  | Edit the file on GitHub and open a pull request. No setup needed.   |
 | Fix a bug in how Markdown is read    | `src/js/parser/` (see [docs/recipes.md](docs/recipes.md))           |
-| Fix a bug in one output format       | `src/js/compilers/` (HTML, Markdown dialects, plain text)           |
+| Fix a bug in one output format       | `src/js/compilers/` (HTML, Markdown dialects, Slack, plain text)    |
 | Fix pasted-text conversion           | `src/js/importers/html-to-md.js`                                    |
 | Change how the app looks             | `src/styles/` (colours live in `base.css`)                          |
 | Add a button, menu item or icon      | `src/js/ui/` and `src/index.html`                                   |

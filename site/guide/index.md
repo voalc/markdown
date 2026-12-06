@@ -6,7 +6,7 @@ order: 0
 
 # Markdown Studio guides
 
-Markdown Studio is a free Markdown editor that keeps one document and writes it out in the flavor each place needs: rich text, GitHub Markdown, Reddit Markdown, CommonMark, or a themed HTML page or PDF. Nothing you type leaves your browser.
+Markdown Studio is a free Markdown editor that keeps one document and writes it out in the flavor each place needs: rich text, GitHub Markdown, Reddit Markdown, Discord Markdown, Slack mrkdwn, CommonMark, or a themed HTML page or PDF. Nothing you type leaves your browser.
 
 These guides explain how it works and how to get the most out of it. [Open the editor](/) in another tab to follow along.
 
@@ -30,7 +30,7 @@ Yes to both. Markdown Studio is free and open source under the MIT license. Ever
 
 ### Which Markdown flavors does Markdown Studio support?
 
-You can copy your document as GitHub Markdown, Reddit Markdown (with an Old Reddit strict mode) or CommonMark. You can also copy it as rich text for Docs, Notion, Gmail and Slack, or as plain text. Each flavor treats tables, task lists, spoilers and superscripts differently. The guide [GitHub, Reddit and CommonMark: how Markdown flavors differ](/guide/markdown-flavors/) has the full comparison.
+You can copy your document as GitHub Markdown, Reddit Markdown (with an Old Reddit strict mode), Discord Markdown, Slack mrkdwn or CommonMark. You can also copy it as rich text for Docs, Notion, Gmail and Slack, or as plain text. Each flavor treats tables, task lists, spoilers and superscripts differently. The guide [GitHub, Reddit, Discord, Slack and CommonMark: how Markdown flavors differ](/guide/markdown-flavors/) has the full comparison.
 
 ### Are my drafts saved if I refresh or close the tab?
 

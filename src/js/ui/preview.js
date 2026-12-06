@@ -8,6 +8,7 @@ import { state } from './state.js';
 import { parse } from '../parser/block.js';
 import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
+import { toSlack } from '../compilers/slack.js';
 import { toPlain } from '../compilers/plain.js';
 import { mermaidPass } from './mermaid.js';
 import { richToMd } from './rich-editor.js';
@@ -32,13 +33,15 @@ const OUTPUT_FORMATS = {
   txt: (ast) => toPlain(ast),
   gfm: (ast, options) => toMd(ast, 'gfm', options),
   reddit: (ast, options) => toMd(ast, 'reddit', options),
+  discord: (ast, options) => toMd(ast, 'discord', options),
+  slack: (ast) => toSlack(ast),
   cm: (ast, options) => toMd(ast, 'cm', options),
   html: (ast) => blocksToHtml(ast, { nomm: 1 }),
   ast: (ast) => JSON.stringify(ast, null, 2),
 };
 
 /**
- * Produce the text shown in the Output tab for one format key (gfm, reddit, cm, txt, html, ast).
+ * Produce the text shown in the Output tab for one format key (gfm, reddit, discord, slack, cm, txt, html, ast).
  */
 export function generateOutput(formatKey, ast, options) {
   const format = OUTPUT_FORMATS[formatKey] || OUTPUT_FORMATS.ast;

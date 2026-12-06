@@ -1,7 +1,7 @@
 /**
- * Shows where the document does not translate cleanly to a Markdown flavor (see
+ * Shows where the document does not translate cleanly to a flavor (see
  * compilers/compatibility.js for the rules). Three quiet places, all driven by update():
- *   - a small count on the GFM / Reddit / CommonMark chips and on the Copy menu items,
+ *   - a small count on the flavor chips (GFM, Reddit, Discord, Slack, CommonMark) and Copy menu items,
  *     amber when something stops working, with the details in the tooltip;
  *   - a strip above the Output text for the flavor being shown: one line naming the features,
  *     and a click away, what each one becomes;
@@ -14,7 +14,13 @@ import { state } from './state.js';
 import { analyzeCompatibility, FLAVORS } from '../compilers/compatibility.js';
 
 /** How each flavor is named in this UI (the chips say "GFM", the menu says "GitHub Markdown"). */
-const NAMES = { gfm: 'GitHub', reddit: 'Reddit', cm: 'CommonMark' };
+const NAMES = {
+  gfm: 'GitHub',
+  reddit: 'Reddit',
+  discord: 'Discord',
+  slack: 'Slack',
+  cm: 'CommonMark',
+};
 
 const el = (tag, className, text) => {
   const node = document.createElement(tag);

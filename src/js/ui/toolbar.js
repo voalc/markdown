@@ -8,6 +8,8 @@ import { richFormat } from './rich-editor.js';
 export const FM = [
   ['gfm', 'GFM'],
   ['reddit', 'Reddit'],
+  ['discord', 'Discord'],
+  ['slack', 'Slack'],
   ['cm', 'CommonMark'],
   ['txt', 'Plain text'],
   ['html', 'HTML'],

@@ -4,6 +4,7 @@ import { parse } from '../src/js/parser/block.js';
 import { blocksToHtml } from '../src/js/compilers/html.js';
 import { toMd } from '../src/js/compilers/markdown.js';
 import { toPlain } from '../src/js/compilers/plain.js';
+import { toSlack } from '../src/js/compilers/slack.js';
 import { WELCOME } from '../src/js/sample.js';
 import { KITCHEN_SINK } from '../src/js/kitchen-sink.js';
 
@@ -73,11 +74,21 @@ test('the kitchen sink shows separate lists: bullets, numbers from 1 and from 5,
 
 test('every output format handles the kitchen sink', () => {
   const ast = parse(KITCHEN_SINK);
-  for (const dialect of ['gfm', 'reddit', 'cm']) {
+  for (const dialect of ['gfm', 'reddit', 'discord', 'cm']) {
     assert.ok(toMd(ast, dialect, { strict: false }).length > 1000, dialect);
   }
+  assert.ok(toSlack(ast).length > 1000, 'slack');
   assert.ok(toPlain(ast).length > 1000);
   assert.ok(blocksToHtml(ast, {}).length > 1000);
+});
+
+test('Slack output has no raw < or >, except as link markup and quote markers', () => {
+  // Slack reads < as the start of a link or mention, so text must carry it as &lt;. The kitchen
+  // sink has raw <script> tags, "a < b" in code and escaped > characters to try this on.
+  const output = toSlack(parse(KITCHEN_SINK));
+  const withoutLinks = output.replace(/<[a-z][a-z0-9+.-]*:[^<>]*>/g, '');
+  const withoutQuoteMarkers = withoutLinks.replace(/^(?:> ?)+/gm, '');
+  assert.deepEqual(withoutQuoteMarkers.match(/.{0,20}[<>].{0,20}/g), null);
 });
 
 test('the kitchen sink cannot run script: unsafe links and tags are neutralised', () => {

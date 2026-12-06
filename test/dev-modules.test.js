@@ -19,5 +19,7 @@ test('src/js/main.js boots as native ES modules', async () => {
   await import('../src/js/main.js');
   await new Promise((r) => setTimeout(r, 150));
   assert.ok(window.document.querySelector('#pv h2'), 'preview shows the welcome heading');
-  assert.equal(window.document.querySelectorAll('.chip').length, 6);
+  // One chip per output format: count them from the list the app builds them from.
+  const { FM } = await import('../src/js/ui/toolbar.js');
+  assert.equal(window.document.querySelectorAll('.chip').length, FM.length);
 });
