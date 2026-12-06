@@ -23,6 +23,49 @@ test('headings, rules and paragraphs', () => {
   assert.equal(ast[0].n, 1);
 });
 
+test('Setext headings: === is level 1, --- is level 2, and a wrapped title becomes one line', () => {
+  const [one, two, wrapped] = parse('Title\n=====\n\nSub\n---\n\nLong\ntitle\n--');
+  assert.deepEqual([one.t, one.n], ['h', 1]);
+  assert.deepEqual([two.t, two.n], ['h', 2]);
+  assert.equal(wrapped.c.map((n) => n.v).join(''), 'Long title');
+});
+
+test('Setext: a heading right after an ATX heading, inside a quote, and the line it starts on', () => {
+  const ast = parse('# One\nTwo\n---');
+  assert.deepEqual(
+    ast.map((n) => [n.t, n.n, n.line]),
+    [
+      ['h', 1, 0],
+      ['h', 2, 1],
+    ]
+  );
+  assert.equal(parse('> Quoted\n> ---')[0].c[0].t, 'h');
+});
+
+test('Setext: a rule after a blank line, a list or a code block is still a divider', () => {
+  assert.deepEqual(
+    parse('text\n\n---').map((n) => n.t),
+    ['p', 'hr']
+  );
+  assert.deepEqual(
+    parse('- item\n---').map((n) => n.t),
+    ['list', 'hr']
+  );
+  assert.deepEqual(
+    parse('    code\n---').map((n) => n.t),
+    ['code', 'hr']
+  );
+  // *** and ___ are never underlines, and a list item still ends the paragraph above it.
+  assert.deepEqual(
+    parse('text\n***').map((n) => n.t),
+    ['p', 'hr']
+  );
+  assert.deepEqual(
+    parse('text\n- item').map((n) => n.t),
+    ['p', 'list']
+  );
+});
+
 test('"#hashtag" is not a heading', () => {
   assert.equal(parse('#hashtag')[0].t, 'p');
 });
@@ -69,6 +112,20 @@ test('inline: spoilers, superscripts, escapes and entities', () => {
       .join(''),
     'A B'
   );
+});
+
+test('inline: a Discord ||spoiler|| is the same node as a Reddit one', () => {
+  const kinds = (s) => parse(s)[0].c.map((n) => n.t);
+  assert.deepEqual(kinds('a ||b|| c'), ['text', 'spoiler', 'text']);
+  assert.deepEqual(kinds('||a **b**||'), ['spoiler']);
+});
+
+test('inline: || that is not a spoiler stays text (spaces inside, code, escapes)', () => {
+  const kinds = (s) => parse(s)[0].c.map((n) => n.t);
+  assert.deepEqual(kinds('a || b || c'), ['text']);
+  assert.deepEqual(kinds('`||x||`'), ['code']);
+  assert.ok(kinds('\\|\\|x\\|\\|').every((kind) => kind === 'text'));
+  assert.deepEqual(kinds('||open only'), ['text']);
 });
 
 test('autolinks: r/ and u/ links, but never inside an existing URL', () => {

@@ -30,6 +30,8 @@ const ACTIONS = {
   'copy-txt': () => copyText(toPlain(buildAst().ast), 'plain text'),
   'copy-gfm': copyAs('gfm', 'GitHub Markdown'),
   'copy-reddit': copyAs('reddit', 'Reddit Markdown'),
+  'copy-discord': copyAs('discord', 'Discord Markdown'),
+  'copy-slack': copyAs('slack', 'Slack mrkdwn'),
   'copy-cm': copyAs('cm', 'CommonMark'),
   // The main Copy button copies whatever the right pane is currently showing.
   'copy-cur': () => {

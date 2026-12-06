@@ -11,7 +11,7 @@ example you found, or a one-line bug fix are all real contributions.
 | Suggest an idea                      | Open an issue with the **Feature request** form.                    |
 | Fix wording or docs                  | Edit the file on GitHub and open a pull request. No setup needed.   |
 | Fix a bug in how Markdown is read    | `src/js/parser/` (see [docs/recipes.md](docs/recipes.md))           |
-| Fix a bug in one output format       | `src/js/compilers/` (HTML, Markdown dialects, plain text)           |
+| Fix a bug in one output format       | `src/js/compilers/` (HTML, Markdown dialects, Slack, plain text)    |
 | Fix pasted-text conversion           | `src/js/importers/html-to-md.js`                                    |
 | Change how the app looks             | `src/styles/` (colours live in `base.css`)                          |
 | Add a button, menu item or icon      | `src/js/ui/` and `src/index.html`                                   |
@@ -33,7 +33,7 @@ npm install
 git checkout -b fix-reddit-nested-list
 
 # 3. Run the app and make your change
-npm run dev            # http://localhost:5173
+npm run dev            # http://localhost:5173 (the guides are at /guide/)
 
 # 4. Check everything CI will check
 npm run format         # tidy code style

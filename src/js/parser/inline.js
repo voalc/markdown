@@ -2,9 +2,9 @@
  * Inline parser: a string of text -> array of inline nodes (text, strong, link...).
  *
  * How it works: a single left-to-right scan. At each position we try one construct
- * (escape, code span, link, spoiler, superscript, html tag, strikethrough, emphasis,
- * autolink, newline) and fall back to plain text. Code spans are tried first and
- * consumed whole, so their contents can never be re-interpreted as spoilers,
+ * (escape, code span, link, spoiler, superscript, html tag, strikethrough, emphasis, autolink,
+ * newline) and fall back to plain text. Spoilers are Reddit's >!x!< or Discord's ||x||. Code spans
+ * are tried first and consumed whole, so their contents can never be re-interpreted as spoilers,
  * superscripts or bold - this is the core guarantee of the parser.
  *
  * Every tryXxx helper below takes the text and the current index and returns either
@@ -148,7 +148,7 @@ function tryEmojiShortcode(text, i) {
 }
 
 /** Reddit spoiler: >!hidden!< */
-function trySpoiler(text, i, context) {
+function tryRedditSpoiler(text, i, context) {
   if (!(text[i] === '>' && text[i + 1] === '!')) return null;
   const close = text.indexOf('!<', i + 2);
   if (close <= i + 2) return null;
@@ -157,6 +157,24 @@ function trySpoiler(text, i, context) {
     next: close + 2,
   };
 }
+
+/**
+ * Discord spoiler: ||hidden||. Same node as Reddit's, so each output writes its own form. Like
+ * strikethrough, it must hug its text: "a || b || c" (an "or" in prose) is not a spoiler.
+ */
+function tryDiscordSpoiler(text, i, context) {
+  if (!(text[i] === '|' && text[i + 1] === '|')) return null;
+  if (/[\s|]/.test(text[i + 2] || ' ')) return null;
+  const close = findClosingMarker(text, i + 2, '||');
+  if (close <= 0) return null;
+  return {
+    node: { t: 'spoiler', c: parseInline(text.slice(i + 2, close), context) },
+    next: close + 2,
+  };
+}
+
+const trySpoiler = (text, i, context) =>
+  tryRedditSpoiler(text, i, context) || tryDiscordSpoiler(text, i, context);
 
 /** Superscript: ^word or ^(several words). */
 function trySuperscript(text, i, context) {

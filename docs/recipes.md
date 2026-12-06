@@ -75,14 +75,30 @@ To change the icon, edit `site/public/icons/icon.svg` (rounded, for `any`) or `i
 Edit `SITE_URL` in `scripts/site.config.mjs`, or build with `SITE_URL=https://example.com npm run build`.
 The canonical link, social tags, structured data, sitemap, robots.txt and guide pages all follow it.
 
-## Add an output format (for example "Slack mrkdwn")
+## Add an output format (for example "Telegram")
 
-1. Write `compilers/slack.js` exporting `toSlack(ast)`; copy `plain.js` as a starting point.
-2. In `ui/preview.js`, add an entry to `OUTPUT_FORMATS` (used by `generateOutput()`).
-3. In `ui/toolbar.js`, add `['slack', 'Slack']` to `FM` (this creates the output chip).
-4. Add a menu item with `data-act="copy-slack"` in `src/index.html` (Copy menu) and the matching
-   entry in `ACTIONS` in `ui/actions.js`.
-5. Add tests.
+Pick the smaller of two shapes:
+
+- **Markdown with small differences** (Discord): add a dialect to `compilers/markdown.js`. Search for
+  `'discord'` there to see how little it takes: a few `dialect ===` branches.
+- **Syntax of its own** (Slack mrkdwn): write `compilers/<name>.js` exporting `to<Name>(ast)`. Copy
+  `compilers/slack.js` as a starting point.
+
+Then wire it in. The key is the short name used everywhere (`discord`, `slack`).
+
+1. In `ui/preview.js`, add an entry to `OUTPUT_FORMATS` (used by `generateOutput()`).
+2. In `ui/toolbar.js`, add `['key', 'Label']` to `FM` (this creates the output chip).
+3. Add a menu item with `data-act="copy-key"` in `src/index.html` (Copy menu) and the matching entry in
+   `ACTIONS` in `ui/actions.js`: `'copy-key': copyAs('key', 'Label')`. `copyAs` copies what the Output
+   tab shows, so the two cannot differ.
+4. In `compilers/compatibility.js`, add the key to `FLAVORS`, give **every** rule an `output` signature
+   for it, and add a fallback wherever the format cannot show the feature. If it loses something no rule
+   covers yet (headings, images and dividers were added for Discord and Slack), add a rule.
+5. In `ui/compatibility.js`, add its name to `NAMES`.
+6. Add tests: compiler examples (`md(src, 'discord')` in `test/compilers.test.js`, or a file like
+   `test/slack.test.js`). `test/compatibility.test.js` tells you which rules still need an entry, and
+   `test/smoke.test.js` counts the chips.
+7. Describe it in `site/guide/markdown-flavors.md`, `README.md` and `CHANGELOG.md`.
 
 ## Add an export theme
 

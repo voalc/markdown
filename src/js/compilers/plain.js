@@ -6,7 +6,8 @@
 
 import { ALERT } from './alerts.js';
 
-function inlineToPlain(nodes) {
+/** Inline nodes -> text with no markup. Also used by compilers/slack.js for link labels and table cells. */
+export function inlineToPlain(nodes) {
   return nodes
     .map((node) => {
       const children = node.c ? inlineToPlain(node.c) : '';

@@ -84,3 +84,60 @@ test('HTML: mermaid fences get a placeholder only when asked', () => {
   assert.ok(!blocksToHtml(ast, { nomm: 1 }).includes('class="mmd"'));
   assert.ok(!blocksToHtml(ast, { inline: true }).includes('class="mmd"'));
 });
+
+test('Discord: spoilers use ||, strikethrough and bold are kept', () => {
+  assert.equal(md('a >!hi!< b', 'discord'), 'a ||hi|| b\n');
+  assert.equal(md('**b** *i* ~~s~~', 'discord'), '**b** *i* ~~s~~\n');
+});
+
+test("A Discord ||spoiler|| in the text is written in each flavor's own spoiler syntax", () => {
+  assert.equal(md('a ||hi|| b', 'discord'), 'a ||hi|| b\n');
+  assert.equal(md('a ||hi|| b', 'reddit'), 'a >!hi!< b\n');
+  assert.equal(md('a ||hi|| b', 'gfm'), 'a <details><summary>Spoiler</summary>hi</details> b\n');
+  assert.equal(md('a ||hi|| b', 'cm'), 'a **Spoiler:** hi b\n');
+  assert.ok(blocksToHtml(parse('||hi||'), { nomm: 1 }).includes('class="spoiler"'));
+});
+
+test('A Setext heading is written as an ATX heading in every flavor', () => {
+  for (const dialect of ['gfm', 'reddit', 'discord', 'cm']) {
+    assert.equal(md('Title\n=====\n\nSub\n---', dialect), '# Title\n\n## Sub\n');
+  }
+});
+
+test('Discord: headings stop at level 3', () => {
+  assert.equal(
+    md('# A\n\n### C\n\n#### D\n\n###### F', 'discord'),
+    '# A\n\n### C\n\n### D\n\n### F\n'
+  );
+});
+
+test('Discord: no link titles, images become a bare address, HTML and sub/superscript are plain', () => {
+  assert.equal(md('[x](https://a.b "T")', 'discord'), '[x](https://a.b)\n');
+  assert.equal(md('![alt](https://a.b/i.png)', 'discord'), 'https://a.b/i.png\n');
+  assert.equal(md('a <b>bold</b> b', 'discord'), 'a bold b\n');
+  assert.equal(md('x^2 and H<sub>2</sub>O', 'discord'), 'x2 and H2O\n');
+});
+
+test('Discord: a table becomes an aligned grid in a code block', () => {
+  assert.equal(
+    md('| a | b |\n|---|---|\n| 1 | 2 |', 'discord'),
+    '```\na   | b\n----|----\n1   | 2\n```\n'
+  );
+});
+
+test('Discord: a details block becomes one spoiler per paragraph', () => {
+  const src = '<details>\n<summary>S</summary>\n\nbody\n\n</details>';
+  assert.equal(md(src, 'discord'), '||body||\n');
+});
+
+test('Discord: alerts become labelled quotes, task boxes become characters, dividers become a line', () => {
+  assert.equal(md('> [!NOTE]\n> hi', 'discord'), '> **Note**\n>\n> hi\n');
+  assert.equal(md('- [x] a\n- [ ] b', 'discord'), '- ☑ a\n- ☐ b\n');
+  assert.equal(md('a\n\n---\n\nb', 'discord'), 'a\n\n────────────\n\nb\n');
+});
+
+test('Discord: a hard line break is a plain newline, code keeps its language', () => {
+  assert.equal(md('a\\\nb', 'discord'), 'a\nb\n');
+  assert.equal(md('a\\\nb', 'gfm'), 'a  \nb\n', 'the other dialects still use two spaces');
+  assert.equal(md('```js\nlet a\n```', 'discord'), '```js\nlet a\n```\n');
+});

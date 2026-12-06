@@ -5,10 +5,15 @@ import assert from 'node:assert/strict';
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { buildHtml } from '../scripts/build.mjs';
 
-test('the built page boots, renders the welcome text and has no script errors', async () => {
+/**
+ * Build the single file and boot it. Whatever the page copies to the clipboard is pushed onto
+ * `copied`, because jsdom has no clipboard of its own.
+ */
+async function bootApp() {
   const html = await buildHtml();
   assert.ok(!html.includes('build:'), 'build markers must be replaced');
   const errors = [];
+  const copied = [];
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', (e) => errors.push(e.message));
   const dom = new JSDOM(html, {
@@ -17,10 +22,18 @@ test('the built page boots, renders the welcome text and has no script errors', 
     virtualConsole,
     beforeParse(w) {
       w.matchMedia = () => ({ matches: false });
+      Object.defineProperty(w.navigator, 'clipboard', {
+        value: { writeText: async (text) => copied.push(text) },
+        configurable: true,
+      });
     },
   });
   await new Promise((r) => setTimeout(r, 100));
-  const d = dom.window.document;
+  return { d: dom.window.document, errors, copied };
+}
+
+test('the built page boots, renders the welcome text and has no script errors', async () => {
+  const { d, errors } = await bootApp();
   assert.deepEqual(errors, []);
   assert.ok(d.querySelector('#pv h2'), 'preview shows the welcome heading');
   // Search engines that run scripts read the rendered preview, so test material must not be in it.
@@ -29,7 +42,7 @@ test('the built page boots, renders the welcome text and has no script errors', 
     'no kitchen sink on load'
   );
   assert.ok(d.querySelectorAll('#tb button').length >= 15, 'toolbar is built');
-  assert.equal(d.querySelectorAll('.chip').length, 6, 'output format chips are built');
+  assert.equal(d.querySelectorAll('.chip').length, 8, 'output format chips are built');
   assert.match(d.getElementById('cnt').textContent, /chars/);
   assert.ok(d.getElementById('tgBar').hidden, 'table bar exists and starts hidden');
   assert.equal(d.querySelectorAll('#tgBar button').length, 5, 'table bar has its five buttons');
@@ -47,4 +60,25 @@ test('the built page boots, renders the welcome text and has no script errors', 
     'an alert is only adapted'
   );
   assert.ok(d.getElementById('compat').hidden, 'the note strip starts hidden, in Preview');
+});
+
+test('the Copy menu copies Discord and Slack text, the same as their Output chips show', async () => {
+  const { d, errors, copied } = await bootApp();
+  for (const flavor of ['discord', 'slack']) {
+    assert.ok(d.querySelector(`.chip[data-fmt=${flavor}]`), `a ${flavor} output chip exists`);
+    d.querySelector(`[data-act=copy-${flavor}]`).click();
+  }
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(errors, []);
+  assert.equal(copied.length, 2, 'both menu items copied something');
+  const [discord, slackText] = copied;
+  // The welcome text has headings: Discord keeps them, Slack turns each into a bold line.
+  assert.match(discord, /^## /m, 'Discord keeps # headings');
+  assert.doesNotMatch(slackText, /^#/m, 'Slack has no # headings');
+  assert.match(slackText, /^\*.+\*$/m, 'Slack headings are bold lines');
+
+  // The Output tab shows exactly what Copy puts on the clipboard.
+  d.querySelector('.chip[data-fmt=slack]').click();
+  d.querySelector('[data-p=output]').click();
+  assert.equal(d.getElementById('raw').textContent, slackText);
 });

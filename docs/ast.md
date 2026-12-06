@@ -11,7 +11,7 @@ the top of the document even when nested.
 | `t`       | Fields                                                | Notes                                         |
 | --------- | ----------------------------------------------------- | --------------------------------------------- |
 | `p`       | `c` inline nodes                                      | Paragraph                                     |
-| `h`       | `n` (1-6), `c` inline nodes                           | Heading                                       |
+| `h`       | `n` (1-6), `c` inline nodes                           | Heading, `#` style or underlined with `===` / `---` |
 | `hr`      |                                                       | Horizontal rule                               |
 | `code`    | `lang` string, `v` raw text                           | Fenced or indented; contents never parsed     |
 | `quote`   | `c` blocks                                            | `>` quote                                     |
@@ -32,7 +32,7 @@ the top of the document even when nested.
 | `del`     | `c`                                     | `~~x~~`                  |
 | `sup`     | `c`                                     | `^word`, `^(a b)`, `<sup>` |
 | `sub`     | `c`                                     | `<sub>`                  |
-| `spoiler` | `c`                                     | `>!x!<`                  |
+| `spoiler` | `c`                                     | `>!x!<` or `||x||`       |
 | `link`    | `url`, `title`, `c`                     | `[x](url "title")`       |
 | `img`     | `alt`, `url`, `title`                   | `![alt](url)`            |
 | `auto`    | `kind` (`url`, `r`, `u`), `url` or `name`, `slash` | `https://...`, `r/name`, `u/name` |

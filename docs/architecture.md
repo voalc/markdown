@@ -11,10 +11,12 @@ flowchart LR
   I --> A((AST))
   A --> H[compilers/html.js]
   A --> M[compilers/markdown.js]
+  A --> S[compilers/slack.js]
   A --> P[compilers/plain.js]
   H --> V[Live preview]
   H --> R[Rich-text clipboard]
-  M --> G[GFM / Reddit / CommonMark]
+  M --> G[GFM / Reddit / Discord / CommonMark]
+  S --> K[Slack mrkdwn]
   P --> X[Plain text]
   W[Pasted HTML] --> Q[importers/html-to-md.js] --> T
 ```
@@ -31,7 +33,8 @@ inside it.
 | `src/js/parser/block.js`     | Lines -> blocks (headings, lists, tables, quotes, code, details)    |
 | `src/js/parser/inline.js`    | Text -> inline nodes (bold, links, spoilers, superscripts, ...)     |
 | `src/js/compilers/html.js`   | AST -> HTML (preview, HTML tab, rich-text clipboard)                |
-| `src/js/compilers/markdown.js` | AST -> GFM / Reddit / CommonMark                                  |
+| `src/js/compilers/markdown.js` | AST -> GFM / Reddit / Discord / CommonMark                      |
+| `src/js/compilers/slack.js`  | AST -> Slack mrkdwn (its syntax differs too much for a dialect branch) |
 | `src/js/compilers/plain.js`  | AST -> plain text                                                   |
 | `src/js/compilers/compatibility.js` | Which features each flavor cannot show cleanly, and what they become |
 | `src/js/compilers/document.js` | AST -> complete themed HTML page (export HTML / PDF)              |
@@ -91,7 +94,7 @@ sequenceDiagram
 | ----------------------------------------- | ------------------------------------------------------------------------ |
 | AST instead of regex replacement          | Code blocks and escapes stay intact; one parser feeds every output       |
 | Text nodes carry an `esc` flag            | `\*` must survive conversion between dialects                            |
-| Compilers differ by small `dialect ===` branches | A new node type is handled in one place, not three               |
+| Compilers differ by small `dialect ===` branches | A new node type is handled in one place, not three. Slack mrkdwn is the exception: `*bold*`, `<url\|text>` and entity escaping touch every case, so it has its own compiler |
 | Rich text copy writes HTML **and** text   | Docs/Notion/Slack take HTML; plain editors take Markdown                 |
 | Mermaid loaded from a CDN on demand       | Keeps the single file small; the app works offline until a diagram is used |
 | execCommand for editing                   | Keeps native undo/redo; still the most reliable option for contenteditable |
@@ -118,7 +121,9 @@ changes the Markdown that is produced.
 The notes are promises about the compiler, so `test/compatibility.test.js` holds them to it. Each rule
 carries an example, and the test compiles it with the real compiler. A flavor handles a feature natively
 exactly when the feature is still there after compiling to that flavor and parsing the result back. A
-fallback that was invented, or a degradation nobody described, fails the build. Mermaid is the one marked
+fallback that was invented, or a degradation nobody described, fails the build. That round trip needs the
+app's parser to read the flavor, which it can for GitHub, Reddit and CommonMark but not for Discord
+(its tables and dividers are drawn as text the parser does not read back) or Slack (mrkdwn), so those two are held to each rule's `output` signature instead. Mermaid is the one marked
 exception: its text is the same everywhere, and only the place you paste it decides whether it is drawn.
 
 ## Drafts
@@ -158,6 +163,9 @@ without running it lives in separate files in `dist/`, which the Pages workflow 
   memory so `test/seo.test.js` can check them (snippet lengths, one h1, canonical URLs, every internal
   link resolving, every guide reachable from the index).
 - Guides cost the app nothing: they are not part of `dist/index.html`.
+- `npm run dev` serves the guides, `sitemap.xml` and `robots.txt` too: `scripts/dev.mjs` calls `buildSite()` on
+  every request, so editing a guide or `site/template.html` and refreshing is enough. Node loads the
+  parser and HTML compiler once, so restart the server after changing those.
 
 ## Table selection and the clipboard
 

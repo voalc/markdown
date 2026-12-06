@@ -1,11 +1,12 @@
 /**
- * Markdown compilers: AST -> Markdown text for three dialects.
+ * Markdown compilers: AST -> Markdown text for four dialects.
  *
  *   'gfm'    GitHub Flavored Markdown (keeps tables, task lists, alerts; uses <details>/<sup>)
  *   'reddit' Reddit Markdown (>!spoiler!<, ^(sup), 4-space code on old Reddit, no raw HTML)
  *   'cm'     Strict CommonMark (downgrades everything non-standard)
+ *   'discord' Discord chat (||spoiler||, headings up to level 3, no tables, HTML or sub/superscript)
  *
- * All three share one walker; differences are small `dialect === ...` branches so a new
+ * All four share one walker; differences are small `dialect === ...` branches so a new
  * node type only has to be handled in one place.  Text nodes carry an `esc` flag
  * (a character the author escaped) so `\*` survives a round trip.
  */
@@ -23,6 +24,9 @@ export const codeMd = (text) => {
   // A space keeps a leading or trailing backtick from merging with the fence.
   return fence + (/^`|`$/.test(text) ? ' ' + text + ' ' : text) + fence;
 };
+
+/** Discord and Slack have no horizontal rule (`---` would show as typed), so a line of box characters stands in. */
+export const DIVIDER_LINE = '─'.repeat(12);
 
 /** URLs containing spaces or parentheses must be wrapped in <...>. */
 export const urlMd = (url) => (/[\s()]/.test(url) ? `<${url}>` : url);
@@ -45,7 +49,8 @@ function inlineToMd(nodes, dialect, options) {
         case 'text':
           return node.esc ? '\\' + node.v : node.v;
         case 'br':
-          return '  \n';
+          // Discord shows every newline, so it needs no trailing spaces.
+          return dialect === 'discord' ? '\n' : '  \n';
         case 'code':
           return codeMd(node.v);
         case 'strong':
@@ -61,13 +66,17 @@ function inlineToMd(nodes, dialect, options) {
           return dialect === 'gfm' ? `<sub>${children}</sub>` : children;
         case 'spoiler':
           if (dialect === 'gfm') return `<details><summary>Spoiler</summary>${children}</details>`;
+          if (dialect === 'discord') return `||${children}||`;
           return dialect === 'reddit' ? `>!${children}!<` : `**Spoiler:** ${children}`;
         case 'link':
-          return `[${children}](${urlMd(node.url)}${titleMd(node.title)})`;
+          // Discord has no link titles; text after the address would break the link.
+          return `[${children}](${urlMd(node.url)}${dialect === 'discord' ? '' : titleMd(node.title)})`;
         case 'img':
+          // Discord does not draw Markdown images; a bare address is previewed as a picture instead.
+          if (dialect === 'discord') return node.url;
           return `![${node.alt}](${urlMd(node.url)}${titleMd(node.title)})`;
         case 'html':
-          return dialect === 'reddit' ? '' : node.raw;
+          return dialect === 'reddit' || dialect === 'discord' ? '' : node.raw;
         case 'auto': {
           if (node.kind === 'url') return dialect === 'cm' ? `<${node.url}>` : node.url;
           const label = (node.slash ? '/' : '') + node.kind + '/' + node.name;
@@ -110,15 +119,16 @@ function detailsToMd(node, dialect, options) {
     const summary = inlineToMd(node.sum, dialect, options);
     return `<details>\n<summary>${summary}</summary>\n\n${blocksToMd(node.c, dialect, options)}\n\n</details>`;
   }
-  if (dialect === 'reddit') {
-    // Reddit has no <details>, so each paragraph or heading becomes its own spoiler.
+  if (dialect === 'reddit' || dialect === 'discord') {
+    // Neither has <details>, so each paragraph or heading becomes its own spoiler.
+    const [open, close] = dialect === 'reddit' ? ['>!', '!<'] : ['||', '||'];
     return node.c
       .map((block) => {
         if (block.t !== 'p' && block.t !== 'h') return blockToMd(block, dialect, options);
         const oneLine = blockToMd(block, dialect, options)
           .replace(/^#+ /, '')
           .replace(/\s*\n+\s*/g, ' ');
-        return `>!${oneLine}!<`;
+        return open + oneLine + close;
       })
       .join('\n\n');
   }
@@ -127,12 +137,13 @@ function detailsToMd(node, dialect, options) {
   );
 }
 
-/** CommonMark has no tables, so draw one as an aligned plain-text grid inside a code block. */
-function tableAsAlignedText(node, options) {
-  const rows = [node.head, ...node.rows].map((row) =>
-    row.map((cell) => inlineToMd(cell, 'cm', options).replace(/\n/g, ' '))
-  );
-  const columnWidths = node.head.map((_, column) =>
+/**
+ * Rows of cell text -> an aligned plain-text grid inside a code block. For flavors with no tables
+ * (CommonMark, Discord, Slack); the first row is the header.
+ * @param {string[][]} rows
+ */
+export function alignedGrid(rows) {
+  const columnWidths = rows[0].map((_, column) =>
     Math.max(3, ...rows.map((row) => row[column].length))
   );
   const formatRow = (row) =>
@@ -145,10 +156,18 @@ function tableAsAlignedText(node, options) {
   return '```\n' + [formatRow(headRow), divider, ...bodyRows.map(formatRow)].join('\n') + '\n```';
 }
 
+function tableAsAlignedText(node, options) {
+  return alignedGrid(
+    [node.head, ...node.rows].map((row) =>
+      row.map((cell) => inlineToMd(cell, 'cm', options).replace(/\n/g, ' '))
+    )
+  );
+}
+
 const TABLE_DIVIDERS = { center: ':---:', left: ':---', right: '---:' };
 
 function tableToMd(node, dialect, options) {
-  if (dialect === 'cm') return tableAsAlignedText(node, options);
+  if (dialect === 'cm' || dialect === 'discord') return tableAsAlignedText(node, options);
   const cellText = (cell) => inlineToMd(cell, dialect, options).replace(/\|/g, '\\|');
   const dividers = node.al.map((align) => TABLE_DIVIDERS[align] || '---');
   return [node.head.map(cellText), dividers, ...node.rows.map((row) => row.map(cellText))]
@@ -188,9 +207,14 @@ function blockToMd(node, dialect, options) {
       }
       return inlineToMd(node.c, dialect, options);
     case 'h':
-      return '#'.repeat(node.n) + ' ' + inlineToMd(node.c, dialect, options);
+      // Discord draws headings only up to level 3; deeper ones would show their # characters.
+      return (
+        '#'.repeat(dialect === 'discord' ? Math.min(node.n, 3) : node.n) +
+        ' ' +
+        inlineToMd(node.c, dialect, options)
+      );
     case 'hr':
-      return '---';
+      return dialect === 'discord' ? DIVIDER_LINE : '---';
     case 'code':
       return codeBlockToMd(node, dialect, options);
     case 'quote':
@@ -210,7 +234,7 @@ function blockToMd(node, dialect, options) {
 /**
  * Compile an AST to Markdown.
  * @param {object[]} ast
- * @param {"gfm"|"reddit"|"cm"} dialect target dialect
+ * @param {"gfm"|"reddit"|"cm"|"discord"} dialect target dialect
  * @param {{strict?: boolean}} options strict = Reddit: indent code blocks by 4 spaces (old Reddit)
  * @returns {string}
  */
