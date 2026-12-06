@@ -75,7 +75,8 @@ src/
     utils/              entities.js (&amp; / &#x20; decoding), file-names.js (open / save / export file names)
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
-scripts/                build.mjs (bundler), dev.mjs (dev server), site.mjs (guides, sitemap), pwa.mjs (offline worker), site.config.mjs (site address)
+api/                    the converter as a library: convert(), analyze() (see api/README.md)
+scripts/                build.mjs (bundler), build-api.mjs (library bundle), dev.mjs (dev server), site.mjs (guides, sitemap), pwa.mjs (offline worker), site.config.mjs (site address)
 site/                   guide/ (guide pages as Markdown), template.html (their layout), sw.js (service worker source), public/ (copied as-is: share image, web app manifest, icons)
 test/                   node:test unit tests + smoke test
 docs/                   architecture, AST reference, how-to recipes

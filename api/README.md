@@ -1,0 +1,101 @@
+# Markdown Studio as a library
+
+Convert Markdown between GitHub, Reddit, Discord, Slack and CommonMark flavors, plain text and HTML,
+using the same parser and compilers as the [Markdown Studio editor](https://markdown.voalc.com/).
+One file, no dependencies, no DOM, no network: it runs in Node 20+, a worker, a build script or a
+test.
+
+```js
+import { convert } from '@voalc/markdown-studio';
+
+convert('Hello **world** >!spoiler!<', 'discord'); // 'Hello **world** ||spoiler||\n'
+convert('Hello **world**', 'slack'); // 'Hello *world*\n'
+convert('# Title', 'document', { theme: 'sepia' }); // a complete HTML page
+```
+
+> The package name above is a placeholder until it is published. Until then, run
+> `npm run build:api` in this repository and import `api/dist/markdown-studio.mjs`.
+
+## Functions
+
+### `convert(markdown, to, options?)` -> `string`
+
+Parses `markdown` (every supported flavor is read at once) and writes it as one format.
+
+| `to`       | Output                                                                  |
+| ---------- | ----------------------------------------------------------------------- |
+| `gfm`      | GitHub Flavored Markdown (tables, task lists, alerts, `<details>`)      |
+| `reddit`   | Reddit Markdown (`>!spoilers!<`, `^(superscript)`)                      |
+| `discord`  | Discord (`\|\|spoilers\|\|`, headings up to level 3, no tables)         |
+| `slack`    | Slack mrkdwn (for the Slack API, webhooks and Block Kit)                |
+| `cm`       | Strict CommonMark (everything non-standard is downgraded)               |
+| `txt`      | Plain text                                                              |
+| `html`     | An HTML fragment (no `<html>` wrapper)                                  |
+| `document` | A complete, themed, standalone HTML page                                |
+
+| Option      | Applies to | Meaning                                                      |
+| ----------- | ---------- | ------------------------------------------------------------ |
+| `strict`    | `reddit`   | Indent code blocks by 4 spaces (old Reddit)                  |
+| `theme`     | `document` | A theme id from `themes()`; default `github`                 |
+| `title`     | `document` | Page title; default: the first heading                       |
+| `forPrint`  | `document` | No script; spoilers shown and folds opened                   |
+| `maxLength` | all        | Longest accepted input in characters; default `200000`       |
+
+### `convertAll(markdown, to?, options?)` -> `{ [format]: string }`
+
+Several formats from one parse. `to` is a list of format ids; the default is every format except
+`document`.
+
+### `analyze(markdown)` -> `{ [flavor]: Note[] }`
+
+What would not survive intact in each flavor: features the text uses that a flavor must rewrite
+(`level: 'adapted'`) or cannot show (`level: 'lost'`), with a count and what it becomes. The same
+report the editor shows before you copy.
+
+```js
+analyze('| a |\n|---|\n| 1 |').discord;
+// [{ id: 'table', label: 'Tables', level: 'adapted', count: 1, fallback: '...' }]
+```
+
+### Also exported
+
+`parse(markdown)` returns the syntax tree (see [docs/ast.md](../docs/ast.md)). `formats()`,
+`themes()` and `flavors()` list what is available. `DEFAULT_MAX_LENGTH` and `ConversionError` are
+described below. Types ship in `index.d.ts`.
+
+## Errors
+
+Every problem the caller can cause throws a `ConversionError` with a `code` to switch on:
+
+| `code`              | Cause                                                              |
+| ------------------- | ------------------------------------------------------------------ |
+| `INVALID_INPUT`     | `markdown` is not a string, or `maxLength` is not positive         |
+| `INPUT_TOO_LARGE`   | The text is longer than `maxLength`                                |
+| `INPUT_TOO_COMPLEX` | Nested so deeply (thousands of levels) that it overflows the stack |
+| `UNKNOWN_FORMAT`    | `to` is not in `formats()`; the message lists the valid ones       |
+| `UNKNOWN_THEME`     | `theme` is not in `themes()`                                       |
+
+## Safety
+
+- **HTML output cannot run script.** Text is escaped, unknown raw tags are dropped, `javascript:`
+  links become `#` and event attributes are never written. The tests check this.
+- **Input size is capped** (200,000 characters by default). A cap bounds memory, not time.
+- **Untrusted input needs a timeout.** A few strange inputs make the parser slow in proportion to
+  the square of their length (for example tens of thousands of unclosed `[` or `>!` in a row: about
+  10 seconds at 80,000 characters). Ordinary documents are not affected, and a call cannot be
+  interrupted from inside JavaScript. If you convert text from strangers, run it in a worker or a
+  child process that you can stop, or lower `maxLength`.
+
+## Not included
+
+The editor's paste converter (HTML -> Markdown) needs a browser DOM and is not part of the
+library.
+
+## Building
+
+```bash
+npm run build:api   # writes api/dist/markdown-studio.mjs: one readable ES module
+```
+
+The library imports the editor's source directly, so the two can never disagree. A test builds the
+bundle, loads it with no DOM and checks every format against the source.

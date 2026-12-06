@@ -135,3 +135,25 @@ test('autolinks: r/ and u/ links, but never inside an existing URL', () => {
     ['r', 'u', 'url']
   );
 });
+
+test('two trailing spaces make a hard break; one space or none do not', () => {
+  assert.deepEqual(parse('a  \nb')[0].c, [
+    { t: 'text', v: 'a' },
+    { t: 'br' },
+    { t: 'text', v: 'b' },
+  ]);
+  assert.deepEqual(parse('a \nb')[0].c, [{ t: 'text', v: 'a\nb' }]);
+  assert.deepEqual(
+    parse('a      \nb')[0].c.map((n) => n.t),
+    ['text', 'br', 'text']
+  );
+  assert.deepEqual(parse('a\nb')[0].c, [{ t: 'text', v: 'a\nb' }]);
+});
+
+test('a long paragraph of short lines is parsed in linear time', () => {
+  const started = performance.now();
+  const text = 'word\n'.repeat(100_000);
+  assert.equal(parse(text)[0].t, 'p');
+  // Quadratic trailing-space handling took about 15 seconds here; linear takes milliseconds.
+  assert.ok(performance.now() - started < 3000, 'parsing 100,000 lines took too long');
+});

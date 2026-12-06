@@ -58,6 +58,7 @@ inside it.
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |
 | `src/styles/*`               | CSS, imported in order by `main.css`                                |
+| `api/index.js`               | The compilers as a library: validated `convert()`, `convertAll()`, `analyze()` |
 | `scripts/*`                  | Build, dev server, and the website builder (`site.mjs`, address in `site.config.mjs`) |
 | `site/guide/*.md`            | Guide pages, written in Markdown with a small front-matter block    |
 | `site/template.html`         | The layout every guide page is poured into                          |
@@ -143,6 +144,13 @@ bring the previous draft back into this one).
 | Titles are worked out, never stored        | One less thing to get out of step with the text                         |
 | A window that gains focus reloads storage  | Two windows cannot overwrite each other silently; unsaved changes in this window win |
 | Pure rules in `utils/`, storage passed in  | The rules and the storage format are unit tested in Node without a page |
+
+## The library
+
+`api/index.js` is a thin front door to the same parser and compilers: it checks the input (type, size),
+picks the compiler for the requested format and turns failures into a `ConversionError` with a `code`.
+It adds no conversion logic of its own, so the editor and the library cannot disagree.
+`scripts/build-api.mjs` bundles it into one dependency-free ES module. See [api/README.md](../api/README.md).
 
 ## Build
 

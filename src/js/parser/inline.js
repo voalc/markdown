@@ -20,6 +20,13 @@ const ASCII_PUNCTUATION = /[!-\/:-@\[-`{-~]/;
 const LINK_DESTINATION = /^\(\s*(<[^>]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"([^"]*)")?\s*\)/;
 const ENTITY = /^&(#[xX][0-9a-fA-F]+|#\d+|[A-Za-z][A-Za-z0-9]{1,31});/;
 
+/** How many spaces `text` ends with. */
+function trailingSpaces(text) {
+  let count = 0;
+  while (count < text.length && text[text.length - 1 - count] === ' ') count++;
+  return count;
+}
+
 /** Index of the next run of exactly `length` backticks at or after `from`, or -1. */
 function findBacktickRun(text, from, length) {
   const backticks = /`+/g;
@@ -299,12 +306,30 @@ const CONSTRUCTS = [
 export function parseInline(text, context) {
   context = context || {};
   const nodes = [];
-  let pendingText = ''; // plain characters not yet turned into a text node
-  const flushText = () => {
-    if (pendingText) {
-      nodes.push({ t: 'text', v: pendingText });
-      pendingText = '';
+  // Plain text not yet turned into a text node, kept as small pieces and joined once. Appending to
+  // one growing string and then inspecting its end at every newline makes the engine rebuild the
+  // whole string each time, which is quadratic on a long paragraph of short lines.
+  const pieces = [];
+  let trailingSpaceCount = 0; // spaces at the very end of the pieces
+  const addText = (piece) => {
+    if (!piece) return;
+    pieces.push(piece);
+    const spaces = trailingSpaces(piece);
+    trailingSpaceCount = spaces === piece.length ? trailingSpaceCount + spaces : spaces;
+  };
+  const dropTrailingSpaces = () => {
+    let left = trailingSpaceCount;
+    while (left > 0) {
+      const last = pieces.pop();
+      if (last.length > left) pieces.push(last.slice(0, last.length - left));
+      left -= Math.min(left, last.length);
     }
+    trailingSpaceCount = 0;
+  };
+  const flushText = () => {
+    if (pieces.length) nodes.push({ t: 'text', v: pieces.join('') });
+    pieces.length = 0;
+    trailingSpaceCount = 0;
   };
 
   let i = 0;
@@ -316,7 +341,7 @@ export function parseInline(text, context) {
     }
     if (result) {
       if (result.literal !== undefined) {
-        pendingText += result.literal;
+        addText(result.literal);
       } else {
         flushText();
         nodes.push(result.node);
@@ -324,16 +349,17 @@ export function parseInline(text, context) {
       i = result.next;
     } else if (text[i] === '\n') {
       // Two trailing spaces before a newline make a hard break; otherwise trailing spaces are dropped.
-      if (/ {2,}$/.test(pendingText)) {
-        pendingText = pendingText.replace(/ +$/, '');
+      const spaces = trailingSpaceCount;
+      dropTrailingSpaces();
+      if (spaces >= 2) {
         flushText();
         nodes.push({ t: 'br' });
       } else {
-        pendingText = pendingText.replace(/ +$/, '') + '\n';
+        addText('\n');
       }
       i++;
     } else {
-      pendingText += text[i];
+      addText(text[i]);
       i++;
     }
   }
