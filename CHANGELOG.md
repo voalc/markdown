@@ -35,6 +35,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The Markdown flavors guide now says CommonMark tables become an aligned grid inside a code block (it said plain text), and that every flavor writes fenced code blocks except Reddit's old-Reddit strict mode (it said "all three", from before Discord and Slack were added).
 - Underlined (Setext) headings (`Title` followed by a line of `===` or `---`) were read as a paragraph and a divider. They are now level 1 and level 2 headings in the preview and every output, as in CommonMark. A title wrapped over several lines becomes one line. A `---` after a blank line, a list or a code block is still a divider.
 - A long web address or other unbroken word in the preview no longer makes the preview scroll sideways on phones.
 - Copying one cell from a spreadsheet and pasting it no longer creates a one-cell table; it pastes the value as text.

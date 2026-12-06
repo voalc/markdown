@@ -15,7 +15,7 @@ This table shows what Markdown Studio writes for each flavor when your text uses
 
 | Feature | GitHub | Reddit | Discord | Slack | CommonMark |
 | --- | --- | --- | --- | --- | --- |
-| Tables | Pipe table | Pipe table | Aligned grid in a code block | Aligned grid in a code block | Aligned plain text |
+| Tables | Pipe table | Pipe table | Aligned grid in a code block | Aligned grid in a code block | Aligned grid in a code block |
 | Task lists | `[ ]` and `[x]` | ☐ and ☑ | ☐ and ☑ | ☐ and ☑ | ☐ and ☑ |
 | Strikethrough | `~~text~~` | `~~text~~` | `~~text~~` | `~text~` | Plain text, marker dropped |
 | Superscript | `<sup>` tag | `^(text)` | Plain text | Plain text | Plain text |
@@ -31,7 +31,7 @@ This table shows what Markdown Studio writes for each flavor when your text uses
 A few more differences:
 
 - **Collapsible sections.** A `<details>` block stays as it is on GitHub. Reddit has no equivalent, so each paragraph becomes its own spoiler. CommonMark gets a block quote.
-- **Code blocks.** All three use fenced code blocks, except in Reddit's old-Reddit strict mode, which uses four-space indentation.
+- **Code blocks.** Every flavor writes fenced code blocks (Slack drops the language name), except in Reddit's old-Reddit strict mode, which uses four-space indentation.
 - **Lists.** Reddit output indents continuation lines by four spaces so they stay inside the list item on old Reddit.
 - **Reddit names.** Mentions like `u/name` and `r/name` are plain text for Reddit, which links them itself, and become links to reddit.com for the other flavors.
 
