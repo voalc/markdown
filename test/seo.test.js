@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { buildHtml } from '../scripts/build.mjs';
-import { buildSite, parseFrontMatter } from '../scripts/site.mjs';
+import {
+  buildSite,
+  faqStructuredData,
+  guideSections,
+  parseFrontMatter,
+  readFaq,
+} from '../scripts/site.mjs';
 import { SITE_URL } from '../scripts/site.config.mjs';
 
 const dom = (html) => new JSDOM(html).window.document;
@@ -132,6 +138,85 @@ test('the sitemap lists the app and every page, and robots.txt points to it', ()
   const robots = site.get('robots.txt');
   assert.match(robots, new RegExp(`^Sitemap: ${SITE_URL}/sitemap\\.xml$`, 'm'));
   assert.doesNotMatch(robots, /^Disallow: \/\s*$/m, 'robots.txt must not block the whole site');
+});
+
+// ---------- the guide index: overview, groups, FAQ ----------
+
+const indexDoc = dom(site.get('guide/index.html'));
+
+test('the guide index opens with a getting-started overview, then guides by topic, then an FAQ', () => {
+  const ids = [...indexDoc.querySelectorAll('main h2')].map((h) => h.id);
+  assert.deepEqual(ids, ['getting-started', 'guides-by-topic', 'frequently-asked-questions']);
+  let paragraphs = 0;
+  for (let el = indexDoc.getElementById('getting-started').nextElementSibling; el;) {
+    if (el.tagName === 'H2') break;
+    if (el.tagName === 'P') paragraphs++;
+    el = el.nextElementSibling;
+  }
+  assert.ok(paragraphs >= 2, 'the overview should be a few paragraphs');
+});
+
+test('the guide index groups its links under h3 headings, and every guide is in a group', () => {
+  const lists = [...indexDoc.querySelectorAll('main ul.cards')];
+  assert.ok(lists.length >= 2, 'at least two groups');
+  for (const list of lists) {
+    assert.equal(list.previousElementSibling.tagName, 'H3', 'each list sits under a group heading');
+  }
+  assert.doesNotMatch(
+    [...indexDoc.querySelectorAll('main h3')].map((h) => h.textContent).join('|'),
+    /More guides/,
+    'a guide is missing its "group" front matter'
+  );
+});
+
+test('the FAQ on the guide index is also published as FAQPage structured data', () => {
+  const visible = [...indexDoc.querySelectorAll('#frequently-asked-questions ~ h3')].map(
+    (h) => h.textContent
+  );
+  assert.ok(visible.length >= 2, 'at least two questions');
+  const data = JSON.parse(indexDoc.querySelector('script[type="application/ld+json"]').textContent);
+  assert.equal(data['@type'], 'FAQPage');
+  assert.deepEqual(
+    data.mainEntity.map((item) => item.name),
+    visible
+  );
+  for (const item of data.mainEntity) assert.ok(item.acceptedAnswer.text.length > 40, item.name);
+});
+
+test('only the guide index carries FAQ structured data', () => {
+  for (const [file, html] of pages.filter(([file]) => file !== 'guide/index.html')) {
+    assert.doesNotMatch(html, /FAQPage/, file);
+  }
+});
+
+test('readFaq reads questions and answers, and stops at the next section', () => {
+  const faq = readFaq(
+    '# T\n\n## Frequently asked questions\n\n### Q one?\n\nAnswer **one**.\n\n### Q two?\n\nAnswer two.\n\n## Later\n\n### Not a question\n\nNope.\n'
+  );
+  assert.deepEqual(faq, [
+    { question: 'Q one?', answer: 'Answer one.' },
+    { question: 'Q two?', answer: 'Answer two.' },
+  ]);
+  assert.deepEqual(readFaq('# T\n\n## Other\n\n### Q?\n\nA.\n'), []);
+});
+
+test('FAQ structured data cannot close its script tag', () => {
+  const html = faqStructuredData([{ question: 'Q?', answer: 'a </script><b>' }]);
+  assert.equal(html.match(/<\/script>/g).length, 1, 'only the real closing tag');
+  assert.equal(faqStructuredData([]), '');
+});
+
+test('guide links are grouped by front matter; ungrouped guides come last, or alone', () => {
+  const guide = (slug, group) => ({ slug, meta: { title: slug, description: slug, group } });
+  const grouped = guideSections([
+    guide('a', 'One'),
+    guide('b'),
+    guide('c', 'Two'),
+    guide('d', 'One'),
+  ]);
+  const headings = [...grouped.matchAll(/<h3 id="([^"]+)">/g)].map((m) => m[1]);
+  assert.deepEqual(headings, ['one', 'two', 'more-guides']);
+  assert.equal(guideSections([guide('a'), guide('b')]).includes('<h3'), false);
 });
 
 test('a fork can publish under its own address', async () => {

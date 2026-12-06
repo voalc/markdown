@@ -14,6 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Guide index (`/guide/`) now has a short **Getting started** overview, the guides grouped by topic (each guide's front matter has a new `group` line, and the index shows the groups in order), and a **Frequently asked questions** section (privacy, flavors, offline use). The questions are also published as `FAQPage` structured data, generated from the same Markdown so the two cannot drift. The index title and description were rewritten to name what the guides cover.
 - Synchronized scrolling: scrolling the Markdown editor moves the live preview to the same place, and the other way round. On phones, switching between Edit and Preview keeps your place. AST blocks and list items now record their source `line`. (The rich-text editor is not synchronized.)
 - Basic on-page SEO for the app: a descriptive title and meta description, canonical link, Open Graph and Twitter card tags (with a 1200x630 share image), theme-color and structured data, plus a short text for visitors without JavaScript. The brand text is now the page's `<h1>` (it was a `<span>`); the page looks exactly the same.
 - Guide pages as separate files next to the app: how GitHub, Reddit and CommonMark differ, copying tables to and from Excel, pasting from Word and Docs, and exporting HTML or PDF. They are written in Markdown in `site/guide/`, rendered by the app's own parser, and linked from the About dialog. `sitemap.xml` and `robots.txt` are generated with them. None of this is part of `dist/index.html`.

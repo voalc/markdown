@@ -1,7 +1,8 @@
 ---
 title: "Markdown flavors compared: GitHub, Reddit, CommonMark"
 description: How GitHub, Reddit and CommonMark Markdown differ for tables, task lists, spoilers, superscripts and code, and how Markdown Studio converts between them.
-order: 1
+order: 3
+group: Exporting & Flavors
 ---
 
 # GitHub, Reddit and CommonMark: how Markdown flavors differ

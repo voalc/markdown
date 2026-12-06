@@ -2,6 +2,7 @@
 title: Copy and paste Markdown tables to and from Excel
 description: Select cells, rows or columns in a Markdown table, copy them to Excel or Google Sheets, or paste spreadsheet cells in and get a Markdown table.
 order: 2
+group: Importing & Formatting
 ---
 
 # Copy and paste Markdown tables to and from Excel

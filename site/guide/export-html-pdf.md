@@ -2,6 +2,7 @@
 title: Export Markdown as a themed HTML page or PDF
 description: Export your Markdown as a standalone HTML page or a PDF in one of six light and dark themes, with Mermaid diagrams included.
 order: 4
+group: Exporting & Flavors
 ---
 
 # Export Markdown as a themed HTML page or PDF

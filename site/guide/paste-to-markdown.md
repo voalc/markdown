@@ -1,7 +1,8 @@
 ---
 title: Paste from Word, Google Docs or a web page as Markdown
 description: Paste formatted text from Word, Google Docs or a web page into Markdown Studio and get clean Markdown back, with headings, lists, links and tables kept.
-order: 3
+order: 1
+group: Importing & Formatting
 ---
 
 # Paste from Word, Google Docs or a web page as Markdown

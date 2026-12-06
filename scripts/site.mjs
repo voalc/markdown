@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { parse } from '../src/js/parser/block.js';
 import { blocksToHtml, escapeHtml } from '../src/js/compilers/html.js';
+import { toPlain } from '../src/js/compilers/plain.js';
 import { SITE_URL } from './site.config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,11 +76,10 @@ async function readGuides() {
   return guides.sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
 }
 
-/** A list of links to the other guides, for the guide index page. */
-const guideCards = (guides) =>
+/** One list of links, in the shape the stylesheet's ".cards" rules expect. */
+const cardList = (guides) =>
   '<ul class="cards">' +
   guides
-    .filter((guide) => guide.slug !== 'index')
     .map(
       (guide) =>
         `<li><a href="${guideUrl(guide.slug)}"><b>${escapeHtml(guide.meta.title)}</b>` +
@@ -87,6 +87,80 @@ const guideCards = (guides) =>
     )
     .join('') +
   '</ul>';
+
+/** The token a guide index uses (on a line of its own) to say where the guide links go. */
+const GUIDES_TOKEN = '<p>{{guides}}</p>';
+
+/**
+ * The links to the other guides, for the guide index page. A guide's front matter "group"
+ * puts it under an h3 of that name, so the page keeps making sense as guides are added. The
+ * groups appear in the order of their first guide; guides without a group come last. When no
+ * guide has a group, a single plain list is written.
+ */
+export function guideSections(guides) {
+  const others = guides.filter((guide) => guide.slug !== 'index');
+  const groups = new Map();
+  for (const guide of others) {
+    const name = guide.meta.group || '';
+    groups.set(name, [...(groups.get(name) || []), guide]);
+  }
+  if (groups.size === 1 && groups.has('')) return cardList(others);
+  const named = [...groups].filter(([name]) => name);
+  const rest = groups.get('');
+  if (rest) named.push(['More guides', rest]);
+  return named
+    .map(
+      ([name, members]) =>
+        `<h3 id="${slugify(escapeHtml(name))}">${escapeHtml(name)}</h3>${cardList(members)}`
+    )
+    .join('');
+}
+
+/** Put the guide links where the index asked for them (see GUIDES_TOKEN), else at the end. */
+const withGuideLinks = (html, guides) =>
+  html.includes(GUIDES_TOKEN)
+    ? html.replace(GUIDES_TOKEN, () => guideSections(guides))
+    : html + guideSections(guides);
+
+/**
+ * Question and answer pairs from a "## Frequently asked questions" (or "## FAQ") section:
+ * every "### Question" under it, with the text up to the next heading as its answer. The same
+ * Markdown is shown on the page and turned into search-engine data, so the two cannot drift.
+ * @returns {{question: string, answer: string}[]}
+ */
+export function readFaq(markdown) {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+  const start = lines.findIndex((line) => /^## (FAQ|Frequently asked questions)\s*$/i.test(line));
+  if (start < 0) return [];
+  const after = lines.slice(start + 1);
+  const end = after.findIndex((line) => /^## /.test(line));
+  const section = (end < 0 ? after : after.slice(0, end)).join('\n');
+  return section
+    .split(/^### +/m)
+    .slice(1)
+    .map((part) => {
+      const [question, ...answer] = part.split('\n');
+      return { question: question.trim(), answer: toPlain(parse(answer.join('\n'))).trim() };
+    })
+    .filter((item) => item.question && item.answer);
+}
+
+/** schema.org FAQPage data for a <script> tag, or nothing when there are no questions. */
+export function faqStructuredData(faq) {
+  if (!faq.length) return '';
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faq.map(({ question, answer }) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  };
+  // "<" is escaped so no answer can ever close the script tag early.
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return `<script type="application/ld+json">${json}</script>`;
+}
 
 const sitemap = (urls) =>
   '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -115,7 +189,10 @@ export async function buildSite({ siteUrl = SITE_URL } = {}) {
         URL: url,
         SITE_URL: siteUrl,
         OG_TYPE: isIndex ? 'website' : 'article',
-        BODY: renderMarkdown(guide.body) + (isIndex ? guideCards(guides) : ''),
+        JSONLD: faqStructuredData(readFaq(guide.body)),
+        BODY: isIndex
+          ? withGuideLinks(renderMarkdown(guide.body), guides)
+          : renderMarkdown(guide.body),
       })
     );
   }

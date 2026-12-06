@@ -1,6 +1,6 @@
 ---
-title: Markdown Studio guides
-description: Short guides to Markdown Studio: how GitHub, Reddit and CommonMark differ, tables and Excel, pasting formatted text, and exporting HTML or PDF.
+title: "Markdown Studio guides: flavors, tables, paste, export"
+description: Guides to the free Markdown Studio editor: paste from Word or Excel, convert GitHub, Reddit and CommonMark flavors, and export themed HTML or PDF.
 order: 0
 ---
 
@@ -9,3 +9,29 @@ order: 0
 Markdown Studio is a free Markdown editor that keeps one document and writes it out in the flavor each place needs: rich text, GitHub Markdown, Reddit Markdown, CommonMark, or a themed HTML page or PDF. Nothing you type leaves your browser.
 
 These guides explain how it works and how to get the most out of it. [Open the editor](/) in another tab to follow along.
+
+## Getting started
+
+These guides are for anyone who writes Markdown in more than one place: developers keeping a README on GitHub, people posting on Reddit, writers moving text between Word, Google Docs, Notion and Slack, and anyone who has pasted a spreadsheet table into a document and ended up with a mess. You do not need to know Markdown first. The **Rich text** editor lets you format with a toolbar, and it edits the same document as the **Markdown** editor, so you can switch between them at any time.
+
+The workflow is the same every time. Write or paste your text into either editor. The live preview updates as you type, and the **Output** tab next to **Preview** shows exactly what each format will contain. When it looks right, open the **Copy** menu to copy it as rich text, plain text, GitHub Markdown, Reddit Markdown or CommonMark. To keep the document, use the **⋮** menu to save a `.md` file or export a themed HTML page or PDF.
+
+Not sure where to begin? If your text lives in another app, start with [pasting from Word, Google Docs or a web page](/guide/paste-to-markdown/). If it has to look right on a specific site, read [how Markdown flavors differ](/guide/markdown-flavors/). Every guide ends with a link back to the editor, so you can try each step on your own text.
+
+## Guides by topic
+
+{{guides}}
+
+## Frequently asked questions
+
+### Is Markdown Studio free, and is my text private?
+
+Yes to both. Markdown Studio is free and open source under the MIT license. Everything you type is processed in your browser and is never uploaded. The only network request the app can make is for Mermaid diagrams: the first time a diagram appears, the Mermaid library is downloaded from a CDN so it can be drawn. Your text is not sent with that request.
+
+### Which Markdown flavors does Markdown Studio support?
+
+You can copy your document as GitHub Markdown, Reddit Markdown (with an Old Reddit strict mode) or CommonMark. You can also copy it as rich text for Docs, Notion, Gmail and Slack, or as plain text. Each flavor treats tables, task lists, spoilers and superscripts differently. The guide [GitHub, Reddit and CommonMark: how Markdown flavors differ](/guide/markdown-flavors/) has the full comparison.
+
+### Can I use Markdown Studio offline?
+
+Yes. The editor is a single HTML file with no runtime dependencies. Build it from the [source code](https://github.com/voalc/markdown) with `npm run build` (you need Node.js 20 or newer), then open `dist/index.html` from your computer and it runs without a connection. Only Mermaid diagrams need the internet.

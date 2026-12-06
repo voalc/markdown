@@ -34,10 +34,14 @@ Guides are the pages under `/guide/` on the website. They are separate files, no
    title: Short page title, 60 characters at most
    description: One or two sentences for search results, 70 to 160 characters.
    order: 5
+   group: Importing & Formatting
    ---
    ```
 
    If a value contains a colon, wrap it in double quotes. `order` decides the position in the list.
+   `group` is the heading the guide is listed under on `/guide/`; reuse an existing group name or
+   start a new one. Groups appear in the order of their first guide, and a guide with no `group`
+   is listed last under "More guides" (the SEO test fails while that heading exists).
 2. Write the page in Markdown, starting with a single `# Heading`. Link to other pages with a path from
    the site root, such as `/guide/excel-tables/`, and to the app with `/`.
 3. Run `npm test`. `test/seo.test.js` fails if the title or description is the wrong length, the page has
