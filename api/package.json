@@ -1,6 +1,9 @@
 {
   "name": "@voalc/markdown-studio",
   "version": "2.0.0",
+    "publishConfig": {
+    "access": "public"
+  },
   "description": "Convert Markdown between GitHub, Reddit, Discord, Slack and CommonMark flavors, plain text and HTML, using the Markdown Studio parser. No dependencies.",
   "type": "module",
   "license": "MIT",
