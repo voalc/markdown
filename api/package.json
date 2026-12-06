@@ -1,0 +1,40 @@
+{
+  "name": "@voalc/markdown-studio",
+  "version": "0.1.0",
+  "description": "Convert Markdown between GitHub, Reddit, Discord, Slack and CommonMark flavors, plain text and HTML, using the Markdown Studio parser. No dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/markdown-studio.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./dist/markdown-studio.mjs"
+    }
+  },
+  "files": [
+    "dist",
+    "index.d.ts",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "keywords": [
+    "markdown",
+    "converter",
+    "github",
+    "reddit",
+    "discord",
+    "slack",
+    "commonmark"
+  ],
+  "homepage": "https://github.com/voalc/markdown/tree/main/api",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/voalc/markdown.git",
+    "directory": "api"
+  },
+  "bugs": "https://github.com/voalc/markdown/issues"
+}

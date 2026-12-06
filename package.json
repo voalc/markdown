@@ -18,10 +18,11 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
+    "build:api": "node scripts/build-api.mjs",
     "test": "node --test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm test && npm run build"
+    "check": "npm run format:check && npm test && npm run build && npm run build:api"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
