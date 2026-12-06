@@ -3,9 +3,9 @@
  *
  * How it works: the text is split into lines and consumed top to bottom. At each
  * line we ask "what block starts here?" in a fixed order (fence, details, rule,
- * heading, quote, table, indented code, list, paragraph). Containers (quote, list
- * item, <details>) strip their own prefix and call parseBlocks again - that is
- * what makes nesting work.
+ * heading, quote, table, indented code, list, paragraph). A paragraph followed by an `===` or
+ * `---` underline becomes a heading instead. Containers (quote, list item, <details>) strip their
+ * own prefix and call parseBlocks again - that is what makes nesting work.
  *
  * Every parseXxx helper below takes (lines, start) and returns [node, nextIndex]:
  * the finished block and the index of the first line that was NOT consumed.
@@ -24,6 +24,8 @@ const CODE_FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
 const LIST_ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])( +|$)/;
 const HORIZONTAL_RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const HEADING = /^ {0,3}(#{1,6})(?:\s+(.*?))?(?:\s+#+)?\s*$/;
+// "Title\n=====" (level 1) or "Title\n-----" (level 2): the underline turns the paragraph above it into a heading.
+const SETEXT_UNDERLINE = /^ {0,3}(=+|-+) *$/;
 const TABLE_DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 // ">!" starts a Reddit spoiler, not a quote.
 const QUOTE_LINE = /^ {0,3}>(?!!)/;
@@ -262,15 +264,26 @@ function parseList(lines, start, firstMatch, offset) {
 function parseParagraph(lines, start) {
   const paragraphLines = [lines[start]];
   let i = start + 1;
-  while (i < lines.length && !isBlank(lines[i]) && !interruptsParagraph(lines[i])) {
+  let headingLevel = 0;
+  while (i < lines.length && !isBlank(lines[i])) {
+    const underline = SETEXT_UNDERLINE.exec(lines[i]);
+    if (underline) {
+      // Checked before interruptsParagraph: "---" would otherwise end the paragraph as a divider.
+      headingLevel = underline[1][0] === '=' ? 1 : 2;
+      i++;
+      break;
+    }
+    if (interruptsParagraph(lines[i])) break;
     paragraphLines.push(lines[i]);
     i++;
   }
-  const text = paragraphLines
-    .map((line) => line.replace(/^\s+/, ''))
-    .join('\n')
-    .trimEnd();
-  return [{ t: 'p', c: parseInline(text) }, i];
+  const trimmedLines = paragraphLines.map((line) => line.replace(/^\s+/, ''));
+  if (headingLevel) {
+    // A heading is one line in every output, so a title wrapped over several lines becomes one.
+    const title = trimmedLines.map((line) => line.trim()).join(' ');
+    return [{ t: 'h', n: headingLevel, c: parseInline(title) }, i];
+  }
+  return [{ t: 'p', c: parseInline(trimmedLines.join('\n').trimEnd()) }, i];
 }
 
 /**

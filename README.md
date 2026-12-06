@@ -18,7 +18,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 
 ## Features
 
-- Live preview with GitHub-style alerts, tables, task lists, `<details>` and Mermaid diagrams
+- Live preview with GitHub-style alerts, tables, task lists, `<details>` and Mermaid diagrams; headings in `#` or underlined (Setext) style, and spoilers typed as `>!x!<` or `||x||`
 - Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
   **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option), **Discord Markdown**,
   **Slack mrkdwn** (for bots, webhooks and Block Kit) or **CommonMark**
@@ -47,12 +47,12 @@ You need [Node.js](https://nodejs.org) 20 or newer.
 git clone https://github.com/voalc/markdown.git
 cd markdown
 npm install
-npm run dev      # http://localhost:5173 - edit a file, refresh the browser
+npm run dev      # http://localhost:5173 (guides at /guide/) - edit a file, refresh the browser
 ```
 
 | Command                | What it does                                                    |
 | ---------------------- | --------------------------------------------------------------- |
-| `npm run dev`          | Serves `src/` with native ES modules (no build step)            |
+| `npm run dev`          | Serves `src/` with native ES modules and the guides at `/guide/` (no build step) |
 | `npm test`             | Runs the unit tests and a smoke test of the built page          |
 | `npm run build`        | Produces the single file `dist/index.html`, plus the guide pages, `sitemap.xml`, `robots.txt`, the web app manifest, its icons and the offline `sw.js` next to it |
 | `npm run format`       | Formats code with Prettier                                      |

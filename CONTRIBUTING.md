@@ -33,7 +33,7 @@ npm install
 git checkout -b fix-reddit-nested-list
 
 # 3. Run the app and make your change
-npm run dev            # http://localhost:5173
+npm run dev            # http://localhost:5173 (the guides are at /guide/)
 
 # 4. Check everything CI will check
 npm run format         # tidy code style

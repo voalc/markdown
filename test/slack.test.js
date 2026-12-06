@@ -89,3 +89,8 @@ test('Slack: a table is an aligned grid in a code block, aligned before & < > ar
     '```\na&lt;  | b\n----|----\n1   | 2\n```\n'
   );
 });
+
+test('Slack: Setext headings are bold lines and a Discord spoiler is shown openly', () => {
+  assert.equal(slack('Title\n=====\n\nSub\n---'), '*Title*\n\n*Sub*\n');
+  assert.equal(slack('a ||s|| b'), 'a *Spoiler:* s b\n');
+});

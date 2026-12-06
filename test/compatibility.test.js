@@ -42,9 +42,9 @@ for (const rule of RULES) {
 // A flavor handles a feature natively exactly when the feature is still there after compiling
 // to that flavor and reading the result back with the app's own parser. This catches a fallback
 // that was invented (the feature survives) and a degradation nobody wrote a note for (it does not).
-// Only for the flavors the parser can read: it does not know Discord's ||spoiler|| or Slack's
-// mrkdwn, so a round trip would call their native syntax "lost". Those two are held to their
-// `output` signatures above instead.
+// Only for the flavors the parser can read: it does not read back Discord's grid tables and
+// dividers or Slack's mrkdwn, so a round trip would call their native syntax "lost". Those two are
+// held to their `output` signatures above instead.
 const READABLE_FLAVORS = ['gfm', 'reddit', 'cm'];
 for (const rule of RULES.filter((rule) => !rule.textOnly)) {
   test(`${rule.id}: has a fallback exactly where the feature does not survive a round trip`, () => {

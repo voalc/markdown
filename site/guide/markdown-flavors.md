@@ -39,7 +39,7 @@ A few more differences:
 
 Discord reads most everyday Markdown: bold, italic, strikethrough, quotes, lists, links and fenced code. What differs:
 
-- Spoilers are written `||like this||`. A collapsible section becomes one spoiler per paragraph.
+- Spoilers are written `||like this||`. You can type them that way or as `>!like this!<`; the editor reads both. A collapsible section becomes one spoiler per paragraph.
 - Headings work up to level 3. Levels 4 to 6 would show their `#` characters, so they become level 3.
 - There are no tables, so a table becomes an aligned grid inside a code block.
 - Link titles are dropped, because text after the address would break the link. An image becomes its bare address, which Discord shows as a preview.

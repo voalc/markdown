@@ -90,6 +90,20 @@ test('Discord: spoilers use ||, strikethrough and bold are kept', () => {
   assert.equal(md('**b** *i* ~~s~~', 'discord'), '**b** *i* ~~s~~\n');
 });
 
+test("A Discord ||spoiler|| in the text is written in each flavor's own spoiler syntax", () => {
+  assert.equal(md('a ||hi|| b', 'discord'), 'a ||hi|| b\n');
+  assert.equal(md('a ||hi|| b', 'reddit'), 'a >!hi!< b\n');
+  assert.equal(md('a ||hi|| b', 'gfm'), 'a <details><summary>Spoiler</summary>hi</details> b\n');
+  assert.equal(md('a ||hi|| b', 'cm'), 'a **Spoiler:** hi b\n');
+  assert.ok(blocksToHtml(parse('||hi||'), { nomm: 1 }).includes('class="spoiler"'));
+});
+
+test('A Setext heading is written as an ATX heading in every flavor', () => {
+  for (const dialect of ['gfm', 'reddit', 'discord', 'cm']) {
+    assert.equal(md('Title\n=====\n\nSub\n---', dialect), '# Title\n\n## Sub\n');
+  }
+});
+
 test('Discord: headings stop at level 3', () => {
   assert.equal(
     md('# A\n\n### C\n\n#### D\n\n###### F', 'discord'),

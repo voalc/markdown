@@ -123,7 +123,7 @@ carries an example, and the test compiles it with the real compiler. A flavor ha
 exactly when the feature is still there after compiling to that flavor and parsing the result back. A
 fallback that was invented, or a degradation nobody described, fails the build. That round trip needs the
 app's parser to read the flavor, which it can for GitHub, Reddit and CommonMark but not for Discord
-(`||spoiler||`) or Slack (mrkdwn), so those two are held to each rule's `output` signature instead. Mermaid is the one marked
+(its tables and dividers are drawn as text the parser does not read back) or Slack (mrkdwn), so those two are held to each rule's `output` signature instead. Mermaid is the one marked
 exception: its text is the same everywhere, and only the place you paste it decides whether it is drawn.
 
 ## Drafts
@@ -163,6 +163,9 @@ without running it lives in separate files in `dist/`, which the Pages workflow 
   memory so `test/seo.test.js` can check them (snippet lengths, one h1, canonical URLs, every internal
   link resolving, every guide reachable from the index).
 - Guides cost the app nothing: they are not part of `dist/index.html`.
+- `npm run dev` serves the guides, `sitemap.xml` and `robots.txt` too: `scripts/dev.mjs` calls `buildSite()` on
+  every request, so editing a guide or `site/template.html` and refreshing is enough. Node loads the
+  parser and HTML compiler once, so restart the server after changing those.
 
 ## Table selection and the clipboard
 
