@@ -7,12 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- First visit now shows a short welcome text instead of the kitchen-sink test document, so the rendered page has no test content for search engines to index. **More -> Load sample text** still loads the kitchen sink, now a much fuller one (every heading level, nested and loose lists, tables with odd rows, five alert kinds, folded sections, long lines, unsafe HTML and links), kept in `src/js/kitchen-sink.js` and loaded only on request.
 - `npm run build` now also writes the guide pages, `sitemap.xml`, `robots.txt` and the share image into `dist/`, and empties `dist/` first so no stale files are published. `dist/index.html` is still the one self-contained app file.
 - Readability pass over the whole code base: descriptive names instead of abbreviations (for example `blocksToHtml`, `inlineToMd`, `dialect`, `options`), the block and inline parsers and the HTML importer split into small single-purpose functions, and the repeated Mermaid starter text shared. No behaviour changes.
 - Repository links, clone instructions and the package name now point to `voalc/markdown` (previously `amalbenny/markdown-converter`).
 
 ### Added
 
+- Synchronized scrolling: scrolling the Markdown editor moves the live preview to the same place, and the other way round. On phones, switching between Edit and Preview keeps your place. AST blocks and list items now record their source `line`. (The rich-text editor is not synchronized.)
 - Basic on-page SEO for the app: a descriptive title and meta description, canonical link, Open Graph and Twitter card tags (with a 1200x630 share image), theme-color and structured data, plus a short text for visitors without JavaScript. The brand text is now the page's `<h1>` (it was a `<span>`); the page looks exactly the same.
 - Guide pages as separate files next to the app: how GitHub, Reddit and CommonMark differ, copying tables to and from Excel, pasting from Word and Docs, and exporting HTML or PDF. They are written in Markdown in `site/guide/`, rendered by the app's own parser, and linked from the About dialog. `sitemap.xml` and `robots.txt` are generated with them. None of this is part of `dist/index.html`.
 - The site address is set in one place, `scripts/site.config.mjs`, and can be overridden with `SITE_URL` when building a fork.
@@ -26,6 +28,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A long web address or other unbroken word in the preview no longer makes the preview scroll sideways on phones.
 - Copying one cell from a spreadsheet and pasting it no longer creates a one-cell table; it pastes the value as text.
 - Typing an entity-like word such as `&constructor;` or `&toString;` crashed the parser, because entity names were looked up in a plain object that inherits those properties.
 

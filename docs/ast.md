@@ -5,6 +5,9 @@ Children are stored in `c`. Inline nodes live in `c` of paragraphs, headings and
 
 ## Block nodes
 
+Every block node and list item also has `line`: the 0-based source line it starts on, counted from
+the top of the document even when nested.
+
 | `t`       | Fields                                                | Notes                                         |
 | --------- | ----------------------------------------------------- | --------------------------------------------- |
 | `p`       | `c` inline nodes                                      | Paragraph                                     |
@@ -15,7 +18,7 @@ Children are stored in `c`. Inline nodes live in `c` of paragraphs, headings and
 | `alert`   | `k` (`note`, `tip`, `important`, `warning`, `caution`), `c` blocks | `> [!NOTE]` style             |
 | `details` | `sum` inline nodes, `c` blocks                        | `<details>` / spoiler block                   |
 | `table`   | `al` per column (`left`, `center`, `right`, `null`), `head` (cells), `rows` (cells) | A cell is an array of inline nodes |
-| `list`    | `ordered`, `start`, `loose`, `items`                  | Item = `{ task: null \| true \| false, c: blocks }` |
+| `list`    | `ordered`, `start`, `loose`, `items`                  | Item = `{ task: null \| true \| false, line, c: blocks }` |
 
 ## Inline nodes
 

@@ -13,7 +13,6 @@ import { openMenu, closeMenu } from './menus.js';
 import { formatSelection, FL } from './toolbar.js';
 import { openFile, saveFile, forgetOpenedFile } from './files.js';
 import { openExport } from './export.js';
-import { SAMPLE } from '../sample.js';
 
 /** Phones show one pane at a time; this is the width up to which that layout applies (see responsive.css). */
 const PHONE_MAX_WIDTH = 760;
@@ -34,9 +33,11 @@ const ACTIONS = {
   'open-file': openFile,
   'save-file': saveFile,
   export: openExport,
-  sample: () => {
+  // Loaded only on request: the kitchen sink is test material, not page content (see kitchen-sink.js).
+  sample: async () => {
+    const { KITCHEN_SINK } = await import('../kitchen-sink.js');
     forgetOpenedFile();
-    setText(SAMPLE);
+    setText(KITCHEN_SINK);
     if (state.pane !== 'edit' && innerWidth <= PHONE_MAX_WIDTH) setPane('edit');
   },
   clear: () => {
