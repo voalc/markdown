@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+Changes for 2.1.0 go here.
+
+## [2.0.0] - 2026-12-11
+
 ### Changed
 
 - `npm run dev` now serves the guides (`/guide/` and every guide under it), `sitemap.xml` and `robots.txt`, made fresh on every request with the same `buildSite()` the build uses, so a guide edit shows on refresh with no build. A guide address without its trailing slash is redirected to the one with it, as on the hosted site, and a guide with broken front matter shows the error on the page. A malformed address (such as a bad `%` escape) is now a 404 instead of an unhandled error. `scripts/dev.mjs` exports `createDevServer()` and only listens when run directly; `test/dev-server.test.js` covers it.
@@ -36,6 +40,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Removed a duplicated word ("the  the") in the welcome text's link to the Markdown Studio Guide, in `src/js/sample.js`. Thanks to [@spacehubglobal](https://github.com/spacehubglobal) for the fix ([#10](https://github.com/voalc/markdown/pull/10), commit `a8db710`).
 - A long paragraph of short lines no longer takes quadratic time to parse: 100,000 lines took about 13 seconds and now take about 150 milliseconds. The cost was rebuilding the growing paragraph text at every line break.
 - The Markdown flavors guide now says CommonMark tables become an aligned grid inside a code block (it said plain text), and that every flavor writes fenced code blocks except Reddit's old-Reddit strict mode (it said "all three", from before Discord and Slack were added).
 - Underlined (Setext) headings (`Title` followed by a line of `===` or `---`) were read as a paragraph and a divider. They are now level 1 and level 2 headings in the preview and every output, as in CommonMark. A title wrapped over several lines becomes one line. A `---` after a blank line, a list or a code block is still a divider.
