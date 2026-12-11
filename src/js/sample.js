@@ -16,7 +16,7 @@ export const WELCOME = [
   '',
   '> [!TIP]',
   '> Nothing you type leaves your browser. Choose **More Options ( ⋮ ), Load sample text** for a document that uses every supported syntax.',
-  'More tips are available in the  the [Markdown Studio Guide](https://markdown.voalc.com/guide/).',
+  'More tips are available in the [Markdown Studio Guide](https://markdown.voalc.com/guide/).',
 ].join('\n');
 
 /** Starter diagram inserted by the toolbar's Mermaid button (both editors use it). */
