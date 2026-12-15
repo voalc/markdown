@@ -55,6 +55,9 @@ inside it.
 | `src/js/ui/drafts.js`        | The open draft, autosave, switching, closing, opening files into drafts |
 | `src/js/ui/draft-tabs.js`    | The tab strip: drawing, rename box, mouse and keyboard             |
 | `src/js/pwa.js`              | Registers the service worker (production build over https only)     |
+| `src/js/utils/safe-url.js`   | Which link and image addresses could run script (no page needed)    |
+| `src/js/utils/share-link.js` | Text <-> `#pre=` share payload, with size limits (no page needed)   |
+| `src/js/ui/share.js`         | Asking before opening a share link on load, and **Copy share link** |
 | `src/js/ui/*`                | Screen behaviour; one module per area                               |
 | `src/js/main.js`             | Boot sequence                                                       |
 | `src/styles/*`               | CSS, imported in order by `main.css`                                |

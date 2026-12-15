@@ -15,6 +15,7 @@ import { initTableBar } from './ui/table-bar.js';
 import { initActions } from './ui/actions.js';
 import { initFiles } from './ui/files.js';
 import { initDrafts } from './ui/drafts.js';
+import { openSharedLink } from './ui/share.js';
 import { initExport } from './ui/export.js';
 import { initScrollSync } from './ui/scroll-sync.js';
 import { registerServiceWorker } from './pwa.js';
@@ -35,4 +36,4 @@ initScrollSync();
 registerServiceWorker();
 
 initDrafts(WELCOME); // puts the open draft in the editor
-syncView();
+openSharedLink().finally(syncView); // a #pre= link adds its draft before the first view

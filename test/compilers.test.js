@@ -78,6 +78,80 @@ test('HTML: escapes text, blocks javascript: URLs and script tags', () => {
   assert.ok(!blocksToHtml(parse('<script>alert(1)</script>'), {}).includes('<script'));
 });
 
+/**
+ * Read every href/src value the way a browser would: decode the attribute's entities once,
+ * then apply the URL parser's clean-up (drop leading C0 controls and spaces, and tabs and
+ * line breaks anywhere). What is left is the scheme the browser would act on.
+ */
+const browserUrls = (html) =>
+  [...html.matchAll(/(?:href|src)="([^"]*)"/g)].map(([, value]) =>
+    value
+      .replace(/&#(x[0-9a-f]+|\d+);/gi, (_, n) =>
+        String.fromCodePoint(n[0].toLowerCase() === 'x' ? parseInt(n.slice(1), 16) : +n)
+      )
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/^[\x00-\x20]+/, '')
+      .replace(/[\t\n\r]/g, '')
+  );
+
+test('HTML: script URLs hidden by tabs, line breaks or control characters are blocked', () => {
+  const sources = [
+    '[a](<java\tscript:alert(1)>)',
+    '[a](<java\nscript:alert(1)>)',
+    '[a](<java\rscript:alert(1)>)',
+    '[a](\u0001javascript:alert(1))',
+    '[a](\u0000javascript:alert(1))',
+    '[a](\u001fjavascript:alert(1))',
+    '[a](<vb\tscript:msgbox(1)>)',
+    '[a](\u0001vbscript:msgbox(1))',
+    '[a](<JaVa\tScRiPt:alert(1)>)',
+    '![a](<java\tscript:alert(1)>)',
+    '[a](<da\tta:text/html,x>)',
+  ];
+  for (const src of sources) {
+    const html = blocksToHtml(parse(src), {});
+    assert.match(html, /(?:href|src)="#"/, JSON.stringify(src));
+    for (const url of browserUrls(html))
+      assert.doesNotMatch(url, /^(javascript|vbscript|data):/i, JSON.stringify(src));
+  }
+});
+
+test('HTML: entity-encoded script URLs stay inert text', () => {
+  const sources = [
+    '[a](&#106;avascript:alert(1))',
+    '[a](&#x6A;avascript:alert(1))',
+    '[a](java&#9;script:alert(1))',
+    '[a](java&#x0A;script:alert(1))',
+    '[a](javascript&colon;alert(1))',
+    '[a](&#1;javascript:alert(1))',
+  ];
+  for (const src of sources)
+    for (const url of browserUrls(blocksToHtml(parse(src), {})))
+      assert.doesNotMatch(url, /^(javascript|vbscript|data):/i, JSON.stringify(src));
+});
+
+test('HTML: ordinary link and image addresses are left alone', () => {
+  const kept = [
+    'https://a.b/c?d=1&e=2#f',
+    'http://a.b',
+    'mailto:x@y.z',
+    'tel:+911234',
+    './rel/page.md',
+    '/abs',
+    '#top',
+    'javascript-guide.html',
+  ];
+  for (const url of kept)
+    assert.equal(
+      blocksToHtml(parse(`[a](${url})`), {}),
+      `<p><a href="${url.replace(/&/g, '&amp;')}">a</a></p>`
+    );
+  assert.match(blocksToHtml(parse('![a](data:image/png;base64,AAAA)'), {}), /src="data:image\/png/);
+});
+
 test('HTML: mermaid fences get a placeholder only when asked', () => {
   const ast = parse('```mermaid\ngraph TD\n```');
   assert.match(blocksToHtml(ast, {}), /class="mmd"/);

@@ -152,6 +152,7 @@
   <button class="mi pl" data-act="open-file"><span class="ic"><svg class="i"><use href="#i-open"/></svg></span><span class="t"><b>Open file…</b><small>Load a .md or .txt file · Ctrl+O</small></span></button>
   <button class="mi pl" data-act="save-file"><span class="ic"><svg class="i"><use href="#i-save"/></svg></span><span class="t"><b>Save as .md</b><small>Download the editor text · Ctrl+S</small></span></button>
   <button class="mi pl" data-act="export"><span class="ic"><svg class="i"><use href="#i-export"/></svg></span><span class="t"><b>Export as HTML or PDF…</b><small>Pick a theme, then download or print</small></span></button>
+  <button class="mi pl" data-act="share-link"><span class="ic"><svg class="i"><use href="#i-link"/></svg></span><span class="t"><b>Copy share link</b><small>The document travels inside the link</small></span></button>
   <div class="mdiv"></div>
   <button class="mi pl" data-act="new-draft"><span class="ic"><svg class="i"><use href="#i-plus"/></svg></span><span class="t"><b>New draft</b><small>Another document in its own tab</small></span></button>
   <button class="mi pl" data-act="rename-draft"><span class="ic"><svg class="i"><use href="#i-edit"/></svg></span><span class="t"><b>Rename draft…</b><small>Double-click a tab, or F2 on it</small></span></button>
@@ -175,6 +176,7 @@
   <button class="btn pri" data-act="close">Close</button>
 </div>
 <div class="dlg" id="mLink" role="dialog" aria-modal="true" aria-label="Link"><b id="lkTitle">Insert link</b><input id="lkUrl" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off"><button class="btn pri" id="lkOk">Add link</button><button class="btn dng" id="lkRm" hidden>Remove link</button></div>
+<div class="dlg" id="mShare" role="dialog" aria-modal="true" aria-label="Shared document"><b>Open shared document?</b><p>This link holds a Markdown document of <span id="shCount"></span> characters. It opens in a new draft, and your other drafts stay as they are. Open it only if you trust who sent it: pictures in it load from other sites.</p><button class="btn pri" id="shOk">Open in new draft</button><button class="btn" id="shNo">Don't open</button></div>
 <div class="dlg wide" id="mExport" role="dialog" aria-modal="true" aria-label="Export">
   <b>Export document</b>
   <div class="themes" id="exThemes" role="radiogroup" aria-label="Theme"></div>

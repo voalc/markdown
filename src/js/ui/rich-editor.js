@@ -19,6 +19,7 @@ import { toast } from './clipboard.js';
 import { openMenu, closeMenu } from './menus.js';
 import { insertText } from './markdown-editor.js';
 import { MERMAID_TEMPLATE } from '../sample.js';
+import { isUnsafeUrl } from '../utils/safe-url.js';
 
 // While the link dialog is open the editor loses focus, so we remember what to act on.
 let savedSelection = null; // selection range to restore (for inserting a new link)
@@ -26,9 +27,6 @@ let linkBeingEdited = null; // existing <a> being edited (null when inserting a 
 
 /** What an empty editable div needs to stay editable on every browser. */
 const EMPTY_EDITOR_HTML = '<p><br></p>';
-
-/** Links with these schemes could run script, so they are never created or followed. */
-const UNSAFE_URL_SCHEME = /^\s*(javascript|vbscript|data):/i;
 
 /** Run a browser editing command on the current selection. */
 const exec = (command, value) => document.execCommand(command, false, value);
@@ -136,7 +134,7 @@ function showLinkPopover() {
   const href = link.getAttribute('href');
   const popover = $('lkPop');
   const addressLink = $('lkPopUrl');
-  addressLink.href = UNSAFE_URL_SCHEME.test(href) ? '#' : href;
+  addressLink.href = isUnsafeUrl(href) ? '#' : href;
   addressLink.textContent = href;
   popover.hidden = false;
   // Place it just under the link, kept inside the window.
@@ -197,7 +195,7 @@ export function richLink() {
 function confirmLinkDialog() {
   let url = $('lkUrl').value.trim();
   closeMenu();
-  if (!url || UNSAFE_URL_SCHEME.test(url)) return;
+  if (!url || isUnsafeUrl(url)) return;
   if (!/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url; // "example.com" -> https://example.com
   rt.focus();
   if (linkBeingEdited && rt.contains(linkBeingEdited)) {

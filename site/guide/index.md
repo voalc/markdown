@@ -16,7 +16,7 @@ These guides are for anyone who writes Markdown in more than one place: develope
 
 The workflow is the same every time. Write or paste your text into either editor. The live preview updates as you type, and the **Output** tab next to **Preview** shows exactly what each format will contain. When it looks right, open the **Copy** menu to copy it as rich text, plain text, GitHub Markdown, Reddit Markdown or CommonMark. To keep the document, use the **⋮** menu to save a `.md` file or export a themed HTML page or PDF.
 
-Not sure where to begin? If your text lives in another app, start with [pasting from Word, Google Docs or a web page](/guide/paste-to-markdown/). If it has to look right on a specific site, read [how Markdown flavors differ](/guide/markdown-flavors/). Every guide ends with a link back to the editor, so you can try each step on your own text.
+Not sure where to begin? If your text lives in another app, start with [pasting from Word, Google Docs or a web page](/guide/paste-to-markdown/). If it has to look right on a specific site, read [how Markdown flavors differ](/guide/markdown-flavors/). Every guide ends with a link back to the editor, so you can try each step on your own text. To send someone a document, see [sharing it as a link](/guide/share-links/).
 
 ## Guides by topic
 

@@ -3,11 +3,25 @@
 import { $ } from './dom.js';
 
 let openMenuElement = null;
+const closeCallbacks = new Map(); // menu id -> function to run once, when that menu closes
+
+/**
+ * Run `callback` once when the menu or dialog closes, however it closes (button, scrim, Escape).
+ * @param {string} id
+ * @param {() => void} callback
+ */
+export const whenClosed = (id, callback) => closeCallbacks.set(id, callback);
 
 export function closeMenu() {
-  if (openMenuElement) openMenuElement.classList.remove('on');
+  const closing = openMenuElement;
+  if (closing) closing.classList.remove('on');
   openMenuElement = null;
   $('scrim').classList.remove('on');
+  const callback = closing && closeCallbacks.get(closing.id);
+  if (callback) {
+    closeCallbacks.delete(closing.id);
+    callback();
+  }
 }
 /**
  * Open a menu/dialog by element id (closes it if already open).

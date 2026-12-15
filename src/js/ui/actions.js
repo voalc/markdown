@@ -14,6 +14,7 @@ import { formatSelection, FL } from './toolbar.js';
 import { openFile, saveFile } from './files.js';
 import { newDraft, openInNewDraft, renameDraftInTabs, closeDraft } from './drafts.js';
 import { openExport } from './export.js';
+import { copyShareLink } from './share.js';
 import { changeSuffix } from './compatibility.js';
 
 /** Phones show one pane at a time; this is the width up to which that layout applies (see responsive.css). */
@@ -45,6 +46,7 @@ const ACTIONS = {
   'open-file': openFile,
   'save-file': saveFile,
   export: openExport,
+  'share-link': copyShareLink,
   // Loaded only on request: the kitchen sink is test material, not page content (see kitchen-sink.js).
   sample: async () => {
     const { KITCHEN_SINK } = await import('../kitchen-sink.js');
