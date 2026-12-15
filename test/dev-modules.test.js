@@ -7,12 +7,14 @@ import { JSDOM } from 'jsdom';
 
 test('src/js/main.js boots as native ES modules', async () => {
   const html = await readFile(new URL('../src/index.html', import.meta.url), 'utf8');
-  const { window } = new JSDOM(html);
+  const { window } = new JSDOM(html, { url: 'https://example.test/' });
   window.matchMedia = () => ({ matches: false });
   Object.assign(globalThis, {
     window,
     document: window.document,
     DOMParser: window.DOMParser,
+    location: window.location,
+    history: window.history,
     matchMedia: window.matchMedia,
     addEventListener: window.addEventListener.bind(window),
   });

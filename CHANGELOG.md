@@ -5,7 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-Changes for 2.1.0 go here.
+### Added
+
+- **Share links.** **More -> Copy share link** puts the open document inside a link (after `#pre=`, so it is not sent to the server). Opening the link asks first, then adds the document as a new draft and leaves your other drafts alone. A link over 2,000 characters is still copied, with a warning that some apps cut long links. New guide: *Share a Markdown document as a link*.
+
+### Security
+
+- Hardened link URL sanitization in the preview, HTML output and the rich-text editor.
 
 ## [2.0.0] - 2026-12-11
 

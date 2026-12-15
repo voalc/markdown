@@ -15,6 +15,7 @@ test('link under the caret can be edited and removed', async () => {
     window,
     document: window.document,
     DOMParser: window.DOMParser,
+    location: { hash: '' },
     matchMedia: window.matchMedia,
     addEventListener: window.addEventListener.bind(window),
     getSelection: window.getSelection.bind(window),
@@ -49,6 +50,15 @@ test('link under the caret can be edited and removed', async () => {
   $('lkUrl').value = 'new.example';
   $('lkOk').click();
   assert.deepEqual(calls.at(-1), ['createLink', false, 'https://new.example']);
+
+  const before = calls.length;
+  for (const url of ['java\tscript:alert(1)', '\u0001javascript:alert(1)', 'da\tta:text/html,x']) {
+    select(a.firstChild, 2);
+    richLink();
+    $('lkUrl').value = url;
+    $('lkOk').click();
+  }
+  assert.equal(calls.length, before, 'disguised script addresses never become links');
 
   select(a.firstChild, 2);
   richLink();

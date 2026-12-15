@@ -7,6 +7,7 @@
  * scripts from pasted content.
  */
 
+import { isUnsafeUrl } from '../utils/safe-url.js';
 import { ALERT } from './alerts.js';
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
@@ -14,16 +15,8 @@ const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 /** Escape the characters that are special in HTML text and attribute values. */
 export const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (ch) => HTML_ESCAPES[ch]);
 
-/**
- * Replace URLs that could run script with "#". Images may use data: URLs; links may not.
- * @param {string} url
- * @param {boolean} [isImage]
- */
-const safeUrl = (url, isImage) => {
-  const runsScript = /^\s*(javascript|vbscript):/i.test(url);
-  const isDataLink = !isImage && /^\s*data:/i.test(url);
-  return runsScript || isDataLink ? '#' : url;
-};
+/** Replace URLs that could run script with "#". Images may use data: URLs; links may not. */
+const safeUrl = (url, isImage) => (isUnsafeUrl(url, isImage) ? '#' : url);
 
 /** Raw HTML tags from the source that we let through (everything else is dropped). */
 const ALLOWED_RAW_TAGS = new Set([

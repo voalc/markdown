@@ -12,18 +12,24 @@ import { toMd } from '../compilers/markdown.js';
 import { changeSuffix } from './compatibility.js';
 
 const TOAST_DURATION_MS = 1900;
+const LONG_TOAST_DURATION_MS = 7000;
 let toastTimer;
 
 /**
  * Show a short confirmation message.
+ * @param {string} message
+ * @param {boolean} [long] keep it on screen longer, for a message that needs reading
  */
-export function toast(message) {
+export function toast(message, long = false) {
   const toastElement = $('toast');
   toastElement.innerHTML = ICON('check') + '<span></span>';
   toastElement.lastChild.textContent = message; // textContent: the message is never parsed as HTML
   toastElement.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastElement.classList.remove('show'), TOAST_DURATION_MS);
+  toastTimer = setTimeout(
+    () => toastElement.classList.remove('show'),
+    long ? LONG_TOAST_DURATION_MS : TOAST_DURATION_MS
+  );
 }
 
 /**
