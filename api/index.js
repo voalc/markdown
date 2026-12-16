@@ -1,7 +1,7 @@
 /**
  * Markdown Studio as a library: convert Markdown between the flavors the editor supports.
  *
- *   import { convert } from 'markdown-studio';
+ *   import { convert } from '@voalc/markdown-studio';
  *   convert('**bold** >!spoiler!<', 'discord');   // '**bold** ||spoiler||\n'
  *
  * This file is a thin, validated front door to the same parser and compilers the editor uses

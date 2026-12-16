@@ -15,6 +15,7 @@ example you found, or a one-line bug fix are all real contributions.
 | Fix pasted-text conversion           | `src/js/importers/html-to-md.js`                                    |
 | Change how the app looks             | `src/styles/` (colours live in `base.css`)                          |
 | Add a button, menu item or icon      | `src/js/ui/` and `src/index.html`                                   |
+| Change the npm library               | `api/` (see [api/README.md](api/README.md))                         |
 | Change install or offline behaviour  | `site/sw.js`, `scripts/pwa.mjs` (see [docs/recipes.md](docs/recipes.md)) |
 
 Looking for a first task? Issues labelled **good first issue** are small and well described. If you

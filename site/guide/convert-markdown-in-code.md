@@ -1,6 +1,6 @@
 ---
 title: Convert Markdown in code with the Markdown Studio library
-description: Convert Markdown to GitHub, Reddit, Discord, Slack, CommonMark, plain text or HTML from JavaScript with the editor's own parser. One file, no dependencies.
+description: Convert Markdown to GitHub, Reddit, Discord, Slack, CommonMark, plain text or HTML from JavaScript with the editor's own parser. Install it from npm.
 order: 6
 group: For Developers
 ---
@@ -9,25 +9,28 @@ group: For Developers
 
 The editor's converter is also a library. If a bot posts to Slack and Discord, a script builds release notes, or a site needs the same text in several formats, you can call the same parser and compilers from JavaScript instead of pasting by hand. It is one file with no dependencies, and it runs anywhere modern JavaScript does: Node.js 20 or newer, a worker or a build step.
 
-## Get the file
+## Install the library
 
-The library lives in the `api/` folder of the [source code](https://github.com/voalc/markdown). Build it once and copy the result into your project:
+Install it from npm:
 
 ```bash
-git clone https://github.com/voalc/markdown.git
-cd markdown
-npm install
-npm run build:api
+npm i @voalc/markdown-studio
 ```
 
-That writes `api/dist/markdown-studio.mjs`, a single readable ES module. Copy it next to your code and import it. The [library's own README](https://github.com/voalc/markdown/tree/main/api) lists every function and option.
+It is an ES module with TypeScript types. Import what you need by the package name:
+
+```js
+import { convert } from '@voalc/markdown-studio';
+```
+
+In CommonJS code, use `await import('@voalc/markdown-studio')` inside an async function. The [library's own README](https://github.com/voalc/markdown/tree/main/api) lists every function and option, with examples for browsers, files and chat webhooks.
 
 ## Convert Markdown
 
 Pass the text and the format you want. Every flavor is read at once, so the same input can contain GitHub tables, Reddit spoilers and Discord spoilers together.
 
 ```js
-import { convert } from './markdown-studio.mjs';
+import { convert } from '@voalc/markdown-studio';
 
 const text = 'Hello **world** >!the butler did it!<';
 
@@ -56,7 +59,7 @@ The second argument picks the format:
 `convertAll` parses the text once and returns every format you ask for, which is faster than calling `convert` repeatedly:
 
 ```js
-import { convertAll } from './markdown-studio.mjs';
+import { convertAll } from '@voalc/markdown-studio';
 
 const { discord, slack } = convertAll(text, ['discord', 'slack']);
 ```
@@ -66,7 +69,7 @@ const { discord, slack } = convertAll(text, ['discord', 'slack']);
 Some features do not exist everywhere: Slack has no spoilers, and Discord has no tables. `analyze` lists what would change or disappear in each flavor, the same report the editor shows before you copy:
 
 ```js
-import { analyze } from './markdown-studio.mjs';
+import { analyze } from '@voalc/markdown-studio';
 
 analyze(text).slack;
 // [{ id: 'spoiler', label: 'Spoiler', level: 'lost', count: 1,
@@ -80,7 +83,7 @@ A `level` of `adapted` means the feature is written another way, and `lost` mean
 The `document` format returns a standalone page with the editor's export themes. Pass a `theme` and a `title`, and call `themes()` for the list of theme ids:
 
 ```js
-import { convert, themes } from './markdown-studio.mjs';
+import { convert, themes } from '@voalc/markdown-studio';
 
 const page = convert(text, 'document', { theme: themes()[0].id, title: 'Release notes' });
 ```

@@ -1,0 +1,48 @@
+# Publishes @voalc/markdown-studio to npm when a push to main changes what the package contains.
+# Uses npm trusted publishing (no token); one-time setup is in docs/recipes.md.
+name: Publish library to npm
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - 'src/js/parser/**'
+      - 'src/js/compilers/**'
+      - 'src/js/utils/**'
+      - 'scripts/build-api.mjs'
+      - 'scripts/release-api.mjs'
+      - '.github/workflows/publish-api.yml'
+      - 'package-lock.json'
+      - 'LICENSE'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # lets npm verify this workflow
+
+# One release at a time, and never stop one half way.
+concurrency:
+  group: publish-api
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'voalc/markdown' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # trusted publishing needs npm 11.5.1 or newer
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:api
+      - id: release
+        run: node scripts/release-api.mjs
+      - name: Publish
+        if: steps.release.outputs.publish == 'true'
+        run: |
+          npm run build:api
+          npm publish ./api

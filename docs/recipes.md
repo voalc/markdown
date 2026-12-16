@@ -119,6 +119,25 @@ changing a variable to adding a new colour.
 2. Find the branch for that dialect in `compilers/markdown.js` (`dialect === 'reddit'`, ...).
 3. Fix, run `npm test`, and mention the platform behaviour in a comment (links to docs help).
 
+## Publish the library to npm
+
+`.github/workflows/publish-api.yml` runs on every push to `main` that touches the library's sources.
+It runs the tests, builds the package and compares it, file by file, with the latest version on npm
+(`scripts/release-api.mjs`). Nothing is published when they match.
+
+When they differ, the version is:
+
+- the `version` in `api/package.json`, if it is higher than the one on npm;
+- otherwise the npm version with the patch number raised by one.
+
+For a new feature or a breaking change, raise the minor or major number in `api/package.json` in the
+same pull request. The workflow does not commit back to the repository, so after automatic releases
+the number in `api/package.json` is behind npm. That is expected.
+
+One-time setup (package owner): on npmjs.com, open the package's **Settings -> Trusted Publisher**,
+choose **GitHub Actions** and enter organisation `voalc`, repository `markdown` and workflow
+`publish-api.yml`. No token or secret is needed.
+
 ## Cut a release (maintainers)
 
 1. Update `version` in `package.json` and move the `[Unreleased]` notes in `CHANGELOG.md`.

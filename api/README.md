@@ -5,12 +5,100 @@ using the same parser and compilers as the [Markdown Studio editor](https://mark
 One file, no dependencies, no DOM, no network: it runs in Node 20+, a worker, a build script or a
 test.
 
+## Install
+
+```bash
+npm i @voalc/markdown-studio
+```
+
+It needs Node.js 20 or newer (or any modern bundler, browser or worker). TypeScript types are
+included.
+
+## Quick start
+
 ```js
 import { convert } from '@voalc/markdown-studio';
 
 convert('Hello **world** >!spoiler!<', 'discord'); // 'Hello **world** ||spoiler||\n'
 convert('Hello **world**', 'slack'); // 'Hello *world*\n'
 convert('# Title', 'document', { theme: 'sepia' }); // a complete HTML page
+```
+
+## How to load it
+
+The package is an ES module.
+
+```js
+// ES modules and TypeScript
+import { convert, analyze } from '@voalc/markdown-studio';
+
+// CommonJS: a dynamic import works on every supported Node version
+const { convert } = await import('@voalc/markdown-studio'); // inside an async function
+```
+
+In a browser without a build step, load it from a CDN that serves npm packages:
+
+```html
+<script type="module">
+  import { convert } from 'https://cdn.jsdelivr.net/npm/@voalc/markdown-studio@2/dist/markdown-studio.mjs';
+  document.querySelector('#out').innerHTML = convert('# Hello', 'html');
+</script>
+<div id="out"></div>
+```
+
+## Examples
+
+### Convert a file
+
+```js
+import { readFile, writeFile } from 'node:fs/promises';
+import { convert } from '@voalc/markdown-studio';
+
+const source = await readFile('notes.md', 'utf8');
+await writeFile('notes.html', convert(source, 'document', { theme: 'sepia', title: 'Notes' }));
+```
+
+### Post to Slack and Discord
+
+Each service gets its own format from the same text. The webhook addresses are yours.
+
+```js
+import { convertAll } from '@voalc/markdown-studio';
+
+const { slack, discord } = convertAll('**Build passed** on `main`', ['slack', 'discord']);
+const post = (url, body) =>
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+await post(process.env.SLACK_WEBHOOK_URL, { text: slack });
+await post(process.env.DISCORD_WEBHOOK_URL, { content: discord }); // Discord allows 2,000 characters
+```
+
+### Warn before something is lost
+
+```js
+import { analyze } from '@voalc/markdown-studio';
+
+const lost = analyze('Ending: >!the butler did it!<').slack.filter((note) => note.level === 'lost');
+for (const note of lost) console.warn(`${note.label}: ${note.fallback}`);
+```
+
+### Handle bad input
+
+```js
+import { convert, ConversionError } from '@voalc/markdown-studio';
+
+function toDiscord(text) {
+  try {
+    return convert(text, 'discord', { maxLength: 4000 });
+  } catch (error) {
+    if (error instanceof ConversionError && error.code === 'INPUT_TOO_LARGE') return null;
+    throw error;
+  }
+}
 ```
 
 ## Functions
@@ -88,7 +176,15 @@ Every problem the caller can cause throws a `ConversionError` with a `code` to s
 The editor's paste converter (HTML -> Markdown) needs a browser DOM and is not part of the
 library.
 
+## Versions
+
+New versions are published from the `main` branch of the
+[repository](https://github.com/voalc/markdown) whenever the package contents change. Automatic
+releases are patch versions; larger changes get a new minor or major number, set by a maintainer.
+
 ## Building
+
+To build the bundle yourself:
 
 ```bash
 npm run build:api   # writes api/dist/markdown-studio.mjs: one readable ES module
