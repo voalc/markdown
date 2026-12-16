@@ -10,6 +10,25 @@ each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown, Disco
 <!--- Update to new link after uploading v2.0 --->
 **Guides:** [https://markdown.voalc.com/guide/](https://markdown.voalc.com/guide/) (flavor differences, Excel tables, pasting, export)
 
+## Use it as a library (npm)
+
+The converter behind the editor is also a package, with no runtime dependencies and TypeScript types:
+
+```bash
+npm i @voalc/markdown-studio
+```
+
+```js
+import { convert } from '@voalc/markdown-studio';
+
+convert('Hello **world** >!the butler did it!<', 'discord'); // 'Hello **world** ||the butler did it||\n'
+convert('Hello **world**', 'slack'); // 'Hello *world*\n'
+```
+
+It writes GitHub, Reddit, Discord, Slack and CommonMark Markdown, plain text, HTML fragments and
+complete themed HTML pages. Every function, option and error is described in
+[api/README.md](api/README.md).
+
 ## Why does this exist?
 
 GitHub, Reddit, Discord, Slack and CommonMark each treat spoilers, superscripts, tables, task lists and code blocks differently.
@@ -55,6 +74,7 @@ npm run dev      # http://localhost:5173 (guides at /guide/) - edit a file, refr
 | `npm run dev`          | Serves `src/` with native ES modules and the guides at `/guide/` (no build step) |
 | `npm test`             | Runs the unit tests and a smoke test of the built page          |
 | `npm run build`        | Produces the single file `dist/index.html`, plus the guide pages, `sitemap.xml`, `robots.txt`, the web app manifest, its icons and the offline `sw.js` next to it |
+| `npm run build:api`    | Bundles the library into `api/dist/`                            |
 | `npm run format`       | Formats code with Prettier                                      |
 | `npm run check`        | Everything CI runs: format check, tests, build                  |
 
@@ -76,7 +96,7 @@ src/
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
 api/                    the converter as a library: convert(), analyze() (see api/README.md)
-scripts/                build.mjs (bundler), build-api.mjs (library bundle), dev.mjs (dev server), site.mjs (guides, sitemap), pwa.mjs (offline worker), site.config.mjs (site address)
+scripts/                build.mjs (bundler), build-api.mjs (library bundle), release-api.mjs (npm version check), dev.mjs (dev server), site.mjs (guides, sitemap), pwa.mjs (offline worker), site.config.mjs (site address)
 site/                   guide/ (guide pages as Markdown), template.html (their layout), sw.js (service worker source), public/ (copied as-is: share image, web app manifest, icons)
 test/                   node:test unit tests + smoke test
 docs/                   architecture, AST reference, how-to recipes
@@ -94,6 +114,8 @@ New here? Read [docs/architecture.md](docs/architecture.md) (10 minutes) and the
   `SITE_URL=https://your.address npm run build` (set it in the workflow's `npm run build` step).
 - **Release file:** push a tag such as `v1.0.0` and a workflow attaches `markdown-studio.html` to a
   GitHub Release.
+- **npm library:** when a push to `main` changes what the package contains, a workflow publishes a new
+  version of `@voalc/markdown-studio` (see [docs/recipes.md](docs/recipes.md#publish-the-library-to-npm)).
 
 ## Contributing
 
