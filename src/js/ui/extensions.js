@@ -78,12 +78,20 @@ function row({ id, title, about }, onChange) {
 /** Show where the file comes from, and download it only if the user agrees. */
 function askToDownload(entry, box) {
   box.checked = false;
-  const ask = el('div');
+  const label = box.closest('label');
+  // A second press takes the question back instead of asking it twice.
+  const open = label.nextElementSibling;
+  if (open?.classList.contains('ext-ask')) {
+    open.remove();
+    return;
+  }
+  const ask = el('div', '', 'ext-ask');
   const yes = el('button', 'Download and turn on', 'btn pri');
   yes.onclick = async () => {
     yes.disabled = true;
     try {
       const { text, extension } = await downloadManifest(entry);
+      if (!ask.isConnected) return; // taken back while it was downloading
       turnOn(entry.id, extension, text);
       box.checked = true;
       ask.remove();
@@ -99,7 +107,7 @@ function askToDownload(entry, box) {
     ),
     yes
   );
-  box.closest('label').after(ask);
+  label.after(ask);
 }
 
 function draw() {

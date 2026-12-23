@@ -328,6 +328,10 @@ a.mi {
   font-size: 14px;
   margin: 12px 0;
 }
+/* The download address has no spaces to wrap at. */
+.ext-ask p {
+  overflow-wrap: anywhere;
+}
 .dlg .btn.pri {
   width: 100%;
   margin-top: 10px;
