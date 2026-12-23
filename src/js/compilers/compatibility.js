@@ -62,8 +62,8 @@ export const RULES = [
     label: 'Collapsible section',
     uses: (node) => node.t === 'details',
     fallbacks: {
-      reddit: adapted('Each paragraph becomes a spoiler; lists, code and tables stay visible.'),
-      discord: adapted('Each paragraph becomes a spoiler; lists, code and tables stay visible.'),
+      reddit: adapted('Summary in bold, text in spoilers; lists, code and tables stay visible.'),
+      discord: adapted('Summary in bold, text in spoilers; lists, code and tables stay visible.'),
       slack: lost('Becomes a quote headed by the summary. It no longer collapses.'),
       cm: lost('Becomes a quote headed by the summary. It no longer collapses.'),
     },

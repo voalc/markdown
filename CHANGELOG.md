@@ -5,6 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Text tables line up when cells hold Korean, Chinese, Japanese, full-width or emoji characters.
+- Reddit and Discord keep the summary of a `<details>` section, as a bold line, and hide the words
+  of HTML blocks inside it.
+- A Reddit or Discord link whose label was only HTML shows its address instead of disappearing.
+
 ## [3.1.1] - 2026-12-23
 
 ### Added

@@ -29,6 +29,7 @@ import {
   htmlTreeToText,
   hasUnsafe,
 } from './html-nodes.js';
+import { textWidth, padToWidth } from './text-width.js';
 
 /** Length of the longest run of backticks in `text` (0 if there are none). */
 export const longestBacktickRun = (text) =>
@@ -112,6 +113,9 @@ function inlineToMd(nodes, dialect, options) {
               ? `[${children}]`
               : `[${children}][${node.rk === 'collapsed' ? '' : node.ref}]`;
           }
+          // With its HTML removed a label can end up empty, which would make the link invisible.
+          if ((dialect === 'reddit' || dialect === 'discord') && !children.trim())
+            return urlMd(node.url);
           // Discord has no link titles; text after the address would break the link.
           return `[${children}](${urlMd(node.url)}${dialect === 'discord' ? '' : titleMd(node.title)})`;
         case 'img':
@@ -209,15 +213,23 @@ function detailsToMd(node, dialect, options) {
   if (dialect === 'reddit' || dialect === 'discord') {
     // Neither has <details>, so each paragraph or heading becomes its own spoiler.
     const [open, close] = dialect === 'reddit' ? ['>!', '!<'] : ['||', '||'];
-    return node.c
-      .map((block) => {
-        if (block.t !== 'p' && block.t !== 'h') return blockToMd(block, dialect, options);
-        const oneLine = blockToMd(block, dialect, options)
-          .replace(/^#+ /, '')
-          .replace(/\s*\n+\s*/g, ' ');
-        return open + oneLine + close;
-      })
-      .join('\n\n');
+    const hide = (text) => open + text.replace(/\s*\n+\s*/g, ' ') + close;
+    const body = node.c.map((block) => {
+      const text = blockToMd(block, dialect, options);
+      if (block.t === 'p') return hide(text);
+      if (block.t === 'h') return hide(text.replace(/^#+ /, ''));
+      // An HTML block is only words by now, so it can be hidden like paragraphs.
+      if (block.t === 'htmlblock')
+        return text
+          .split(/\n\s*\n/)
+          .filter(Boolean)
+          .map(hide)
+          .join('\n\n');
+      return text;
+    });
+    // The summary is the visible heading of the section, so it is never hidden.
+    const summary = inlineToMd(node.sum, dialect, options).trim();
+    return [summary && `**${summary}**`, ...body].filter(Boolean).join('\n\n');
   }
   return blockquote(
     `**${inlineToMd(node.sum, dialect, options)}**\n\n${blocksToMd(node.c, dialect, options)}`
@@ -231,11 +243,11 @@ function detailsToMd(node, dialect, options) {
  */
 export function alignedGrid(rows) {
   const columnWidths = rows[0].map((_, column) =>
-    Math.max(3, ...rows.map((row) => row[column].length))
+    Math.max(3, ...rows.map((row) => textWidth(row[column])))
   );
   const formatRow = (row) =>
     row
-      .map((cell, column) => cell.padEnd(columnWidths[column]))
+      .map((cell, column) => padToWidth(cell, columnWidths[column]))
       .join(' | ')
       .trimEnd();
   const divider = columnWidths.map((width) => '-'.repeat(width)).join('-|-');

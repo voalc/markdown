@@ -26,7 +26,7 @@ test('Reddit: spoilers and superscripts use Reddit syntax', () => {
 
 test('Reddit: details block becomes a spoiler', () => {
   const src = '<details>\n<summary>S</summary>\n\nbody\n\n</details>';
-  assert.equal(md(src, 'reddit'), '>!body!<\n');
+  assert.equal(md(src, 'reddit'), '**S**\n\n>!body!<\n');
 });
 
 test('Reddit strict mode indents code by 4 spaces and drops the language', () => {
@@ -204,7 +204,7 @@ test('Discord: a table becomes an aligned grid in a code block', () => {
 
 test('Discord: a details block becomes one spoiler per paragraph', () => {
   const src = '<details>\n<summary>S</summary>\n\nbody\n\n</details>';
-  assert.equal(md(src, 'discord'), '||body||\n');
+  assert.equal(md(src, 'discord'), '**S**\n\n||body||\n');
 });
 
 test('Discord: alerts become labelled quotes, task boxes become characters, dividers become a line', () => {
