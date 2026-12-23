@@ -5,6 +5,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Guides for 2.x at `/guide/v2/`, with a version switcher on every guide page.
+
+### Changed
+
+- The library guide covers the command-line tool, extensions, warnings and upgrading from 2.x.
+
+### Fixed
+
+- The library guide showed the 2.x form of `analyze()` and described HTML output as 2.x did.
+
 ## [3.1.0] - 2026-12-23
 
 ### Added

@@ -120,21 +120,50 @@ test('every internal link in the guides goes somewhere that exists', () => {
   }
 });
 
-test('the guide index links to every guide, so each one can be found', () => {
-  const links = [...dom(site.get('guide/index.html')).querySelectorAll('.cards a')].map((a) =>
-    a.getAttribute('href')
-  );
-  for (const [file] of pages.filter(([file]) => file !== 'guide/index.html')) {
+/** "guide/v2/x/index.html" is in version "v2"; the latest guides are version "". */
+const versionOf = (file) => /^guide\/(v\d+)\//.exec(file)?.[1] ?? '';
+const isLatest = ([file]) => versionOf(file) === '';
+
+test('each version has an index that links to every guide of that version', () => {
+  for (const [file] of pages) {
+    const version = versionOf(file);
+    const index = ['guide', version, 'index.html'].filter(Boolean).join('/');
+    if (file === index) continue;
+    const links = [...dom(site.get(index)).querySelectorAll('.cards a')].map((a) =>
+      a.getAttribute('href')
+    );
     assert.ok(links.includes('/' + file.replace(/index\.html$/, '')), `${file} is not linked`);
   }
 });
 
-test('the sitemap lists the app and every page, and robots.txt points to it', () => {
+test('every guide page offers every version and marks the one shown', () => {
+  for (const [file, html] of pages) {
+    const links = [...dom(html).querySelectorAll('.versions a')];
+    assert.deepEqual(
+      links.map((a) => versionOf(a.getAttribute('href').slice(1))),
+      ['', 'v2'],
+      file
+    );
+    const current = links.filter((a) => a.hasAttribute('aria-current'));
+    assert.equal(current.length, 1, file);
+    assert.equal(versionOf(current[0].getAttribute('href').slice(1)), versionOf(file), file);
+  }
+});
+
+test('old versions are kept out of search results', () => {
+  for (const [file, html] of pages) {
+    const robots = dom(html).querySelector('meta[name=robots]');
+    assert.equal(robots?.content, versionOf(file) ? 'noindex, follow' : undefined, file);
+  }
+});
+
+test('the sitemap lists the app and every latest page, and robots.txt points to it', () => {
   const urls = [...site.get('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
   assert.ok(urls.includes(SITE_URL + '/'), 'the app itself is listed');
-  for (const [file] of pages)
+  const latest = pages.filter(isLatest);
+  for (const [file] of latest)
     assert.ok(urls.includes(`${SITE_URL}/${file.replace(/index\.html$/, '')}`), file);
-  assert.equal(urls.length, pages.length + 1);
+  assert.equal(urls.length, latest.length + 1);
   const robots = site.get('robots.txt');
   assert.match(robots, new RegExp(`^Sitemap: ${SITE_URL}/sitemap\\.xml$`, 'm'));
   assert.doesNotMatch(robots, /^Disallow: \/\s*$/m, 'robots.txt must not block the whole site');

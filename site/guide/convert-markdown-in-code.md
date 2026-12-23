@@ -25,6 +25,10 @@ import { convert } from '@voalc/markdown-studio';
 
 In CommonJS code, use `await import('@voalc/markdown-studio')` inside an async function. The [library's own README](https://github.com/voalc/markdown/tree/main/api) lists every function and option, with examples for browsers, files and chat webhooks.
 
+## Upgrading from 2.x
+
+In 3.x, `parse()` returns `{ t: 'doc', c: [...] }` instead of a list of blocks, list items are in `c` instead of `items`, and `analyze()` returns `{ flavors, warnings }`. HTML output also keeps more tags and attributes. Still on 2.x? Read the [2.x version of this guide](/guide/v2/convert-markdown-in-code/).
+
 ## Convert Markdown
 
 Pass the text and the format you want. Every flavor is read at once, so the same input can contain GitHub tables, Reddit spoilers and Discord spoilers together.
@@ -71,12 +75,44 @@ Some features do not exist everywhere: Slack has no spoilers, and Discord has no
 ```js
 import { analyze } from '@voalc/markdown-studio';
 
-analyze(text).slack;
+analyze(text).flavors.slack;
 // [{ id: 'spoiler', label: 'Spoiler', level: 'lost', count: 1,
 //    fallback: 'Shown openly, after a bold "Spoiler:" label.' }]
 ```
 
 A `level` of `adapted` means the feature is written another way, and `lost` means it cannot be shown at all. Use the report to warn an author before a spoiler is shown openly in a chat message.
+
+`analyze` also returns `warnings`: the unsafe HTML that every output filters out. To get the converted text and those warnings in one call, use `convertDetailed`:
+
+```js
+import { convertDetailed } from '@voalc/markdown-studio';
+
+const { output, warnings } = convertDetailed('<script>x</script>', 'html');
+```
+
+## Use it from the command line
+
+Version 3.1.0 and later can convert a file without any code:
+
+```bash
+npx @voalc/markdown-studio slack release.md
+npx @voalc/markdown-studio reddit post.md --strict -o post.reddit.md
+git log -1 --format=%B | npx @voalc/markdown-studio discord --warnings
+```
+
+The first argument is a format from the table above. Without a file, or with `-`, the text is read from stdin. `-o` writes to a file, `--strict` indents code for Old Reddit, `--warnings` prints what is adapted, lost or filtered out to stderr, and `--help` and `--version` do what they say. The command loads no extensions and cannot switch off the safety policy.
+
+## Add extensions
+
+Pass `extensions` to add syntax, such as `==highlight==` or front matter:
+
+```js
+import { convert, highlight } from '@voalc/markdown-studio';
+
+convert('==important==', 'html', { extensions: [highlight()] }); // <p><mark>important</mark></p>
+```
+
+See [extensions](/guide/extensions/) for custom syntax written in JSON.
 
 ## Make a complete HTML page
 
@@ -88,11 +124,11 @@ import { convert, themes } from '@voalc/markdown-studio';
 const page = convert(text, 'document', { theme: themes()[0].id, title: 'Release notes' });
 ```
 
-The HTML formats cannot run script from the input: text is escaped, unknown tags are dropped and `javascript:` links are neutralised.
+The HTML formats run no script from the input unless an extension allows it: tags such as `<script>` and `<iframe>`, `on*` attributes and `javascript:` addresses are filtered out. Other tags and attributes, including `style` and forms, are kept, so sanitize or sandbox HTML made from strangers' text.
 
 ## Handle errors
 
-Problems with the input throw a `ConversionError` with a `code` you can check: `INVALID_INPUT`, `INPUT_TOO_LARGE`, `INPUT_TOO_COMPLEX`, `UNKNOWN_FORMAT` or `UNKNOWN_THEME`. Text longer than 200,000 characters is refused by default; raise it with the `maxLength` option.
+Problems with the input throw a `ConversionError` with a `code` you can check: `INVALID_INPUT`, `INPUT_TOO_LARGE`, `INPUT_TOO_COMPLEX`, `UNKNOWN_FORMAT`, `UNKNOWN_THEME`, `INVALID_EXTENSION` or `EXTENSION_FAILED`. Text longer than 200,000 characters is refused by default; raise it with the `maxLength` option.
 
 ## Convert text from strangers safely
 

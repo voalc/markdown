@@ -17,7 +17,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    @@JSONLD@@
+    @@ROBOTS@@ @@JSONLD@@
     <link
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E"
@@ -197,6 +197,18 @@
         color: var(--mu);
         font-size: 0.9rem;
       }
+      .versions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+        padding-top: 4px;
+        color: var(--mu);
+        font-size: 0.9rem;
+      }
+      .versions a[aria-current] {
+        color: var(--fg);
+        font-weight: 700;
+      }
     </style>
   </head>
   <body>
@@ -208,7 +220,7 @@
         <a class="cta" href="/">Open the editor</a>
       </nav>
     </header>
-    <main>@@BODY@@</main>
+    <main>@@VERSIONS@@@@BODY@@</main>
     <footer>
       Markdown Studio is free and open source (<a
         href="https://github.com/voalc/markdown/blob/main/LICENSE"
