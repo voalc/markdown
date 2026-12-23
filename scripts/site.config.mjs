@@ -5,3 +5,4 @@
  * Forks: build with your own address, for example  SITE_URL=https://example.com npm run build
  */
 export const SITE_URL = (process.env.SITE_URL || 'https://markdown.voalc.com').replace(/\/+$/, '');
+export const ORG = process.env.ORG || 'Voalc';

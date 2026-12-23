@@ -10,7 +10,7 @@ import {
   parseFrontMatter,
   readFaq,
 } from '../scripts/site.mjs';
-import { SITE_URL } from '../scripts/site.config.mjs';
+import { SITE_URL, ORG } from '../scripts/site.config.mjs';
 
 const dom = (html) => new JSDOM(html).window.document;
 const meta = (doc, selector) => doc.querySelector(selector)?.getAttribute('content');
@@ -52,7 +52,7 @@ test('the app page has exactly one h1, and phones do not hide it with display:no
   const html = await buildHtml();
   const doc = dom(html);
   assert.equal(doc.querySelectorAll('h1').length, 1);
-  assert.equal(doc.querySelector('h1').textContent, 'Markdown Studio');
+  assert.equal(doc.querySelector('h1').textContent, `${ORG} Markdown Studio`);
   assert.doesNotMatch(
     html,
     /\.title\{[^}]*display:none/,

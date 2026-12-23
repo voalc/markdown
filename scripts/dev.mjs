@@ -14,7 +14,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { SITE_URL } from './site.config.mjs';
+import { SITE_URL, ORG } from './site.config.mjs';
 import { buildSite } from './site.mjs';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -83,7 +83,8 @@ export function createDevServer() {
         return readFile(fallback);
       });
       // The page has the site address as a token; fill it in like the build does.
-      if (rel === 'index.html') body = body.toString().replaceAll('@@SITE_URL@@', SITE_URL);
+      if (rel === 'index.html')
+        body = body.toString().replaceAll('@@SITE_URL@@', SITE_URL).replaceAll('@@ORG@@', ORG);
       send(res, 200, types[path.extname(file)] || 'application/octet-stream', body);
     } catch {
       send(res, 404, types['.txt'], 'Not found');

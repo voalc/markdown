@@ -15,7 +15,7 @@ import path from 'node:path';
 import { parse } from '../src/js/parser/block.js';
 import { blocksToHtml, escapeHtml } from '../src/js/compilers/html.js';
 import { toPlain } from '../src/js/compilers/plain.js';
-import { SITE_URL } from './site.config.mjs';
+import { SITE_URL, ORG } from './site.config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => path.join(root, ...p);
@@ -229,6 +229,7 @@ export async function buildSite({ siteUrl = SITE_URL } = {}) {
           DESCRIPTION: escapeHtml(guide.meta.description),
           URL: siteUrl + guideUrl(guide.slug, id),
           SITE_URL: siteUrl,
+          ORG: escapeHtml(ORG),
           OG_TYPE: isIndex ? 'website' : 'article',
           // Old versions stay readable but should not compete with the latest in search.
           ROBOTS: id ? '<meta name="robots" content="noindex, follow" />' : '',

@@ -24,7 +24,7 @@ import { build } from 'esbuild';
 import { readFile, writeFile, mkdir, rm, cp } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { SITE_URL } from './site.config.mjs';
+import { SITE_URL, ORG } from './site.config.mjs';
 import { buildSite } from './site.mjs';
 import { buildServiceWorker } from './pwa.mjs';
 
@@ -72,7 +72,9 @@ export async function buildHtml() {
     template
       .replace(/<!-- build:css -->[\s\S]*?<!-- endbuild -->/, '@@CSS@@')
       .replace(/<!-- build:js -->[\s\S]*?<!-- endbuild -->/, '@@JS@@')
-  ).replaceAll('@@SITE_URL@@', SITE_URL); // before the bundles go in, so only the template is touched
+  )
+    .replaceAll('@@SITE_URL@@', SITE_URL)
+    .replaceAll('@@ORG@@', ORG); // before the bundles go in, so only the template is touched
   return page
     .replace('@@CSS@@', () => `<style>${css}</style>`)
     .replace('@@JS@@', () => `<script>${safeJs}</script>`);
