@@ -20,6 +20,11 @@ The website can download extensions, and only those listed in `src/js/extensions
 The library never uses the network. Extensions you pass to it in JavaScript are your own code and
 are **not sandboxed**; `rawHtml()` and `allow` switch off parts of the safety policy.
 
+## Third-party code
+
+The Mermaid library is the one script loaded from another site (jsDelivr). Its version is fixed and
+the browser checks it against an integrity hash.
+
 **Reporting:** please use GitHub's private
 [security advisory form](https://github.com/voalc/markdown/security/advisories/new)
 instead of a public issue. Include the input text that triggers the problem and your browser.

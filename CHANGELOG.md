@@ -16,6 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Security
 
+- The Mermaid library from the CDN is now checked against an integrity hash.
 - Slack and plain-text output, and link definitions in Markdown output, no longer carry `javascript:` and other unsafe addresses.
 - Hardened link URL sanitization in the preview, HTML output and the rich-text editor.
 
