@@ -10,6 +10,8 @@ run a script) and unsafe URLs.
 The website can download extensions, and only those listed in `src/js/extensions/approved.js`.
 
 - Each is pinned to a full commit and a SHA-256 checksum, checked on download and on every load.
+- A new version reaches the website only when a maintainer pins it and deploys; you are then
+  asked again.
 - Nothing is downloaded until you agree. The repository host then sees your IP address; your
   drafts are not sent. The file is kept in this browser.
 - A downloaded extension is JSON data, not code. It cannot read drafts, run scripts, or show HTML

@@ -20,6 +20,7 @@
     "build": "node scripts/build.mjs",
     "build:api": "node scripts/build-api.mjs",
     "test": "node --test",
+    "extension": "node scripts/extension.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm test && npm run build && npm run build:api"

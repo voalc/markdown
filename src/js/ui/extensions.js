@@ -107,7 +107,9 @@ function draw() {
     row(item, (box) => (box.checked ? turnOn(item.id, item.make(), true) : turnOff(item.id)))
   );
   const remote = APPROVED.map((entry) =>
-    row(entry, (box) => (box.checked ? askToDownload(entry, box) : turnOff(entry.id)))
+    row({ ...entry, about: `${entry.about} (version ${entry.version})` }, (box) =>
+      box.checked ? askToDownload(entry, box) : turnOff(entry.id)
+    )
   );
   if (!remote.length) remote.push(el('p', 'No repository extensions have been approved yet.'));
   $('extList').replaceChildren(...builtIn, ...remote);
@@ -132,6 +134,8 @@ export async function initExtensions() {
       active.set(entry.id, await verifyManifest(entry, saved[entry.id]));
     } catch {
       delete saved[entry.id]; // the approved version changed: the user is asked again
+      save();
+      toast(`${entry.title} has a new version. Turn it on again in Extensions.`, true);
     }
   }
   if (active.size) apply();
