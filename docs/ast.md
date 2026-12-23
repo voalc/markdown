@@ -42,6 +42,14 @@ sets it; the website never does). The rules live in one pure module, `utils/html
 `compilers/warnings.js` turns the labels into warnings: `{ code: 'tag-stripped' | 'attr-stripped', tag,
 attr?, line, message }`.
 
+## The rich-text editor
+
+The editor turns its HTML back into Markdown, so `blocksToHtml(ast, { editor: true })` adds markers
+(`compilers/html-editor.js`): elements written as HTML are written back as HTML, and what is never
+shown (comments, link definitions, unsafe HTML) travels as inert text. Pasted HTML is still flattened.
+A document that was not edited is given back exactly. After an edit the whole document is converted,
+so it follows the editor's Markdown style (`**`, `-`, `---`, inline links).
+
 ## Block nodes
 
 Every block node and list item also has `line`: the 0-based source line it starts on, counted from

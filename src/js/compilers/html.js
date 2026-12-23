@@ -14,6 +14,7 @@ import { ALERT } from './alerts.js';
 import { blocksOf } from './ast.js';
 import { visibility, escapeSource, escapeAttributeSource } from './html-nodes.js';
 import { VOID_TAGS } from '../parser/html.js';
+import { BLOCK_START, hiddenSource, hiddenElement, unsafeAttributeMarker } from './html-editor.js';
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
@@ -56,6 +57,10 @@ const lineAttr = (options, line) =>
 
 const titleAttr = (title) => (title ? ` title="${escapeHtml(title)}"` : '');
 
+/** The editor keeps an unsafe address out of the link but must give it back. */
+const hiddenUrl = (node, options) =>
+  options.editor && node.unsafe ? ` data-md-url="${escapeHtml(node.url)}"` : '';
+
 /** Text shown for an auto link such as r/name (the reddit URL is built elsewhere). */
 const autoLinkLabel = (node) =>
   node.kind === 'url' || node.kind === 'email'
@@ -67,7 +72,7 @@ const SAFE_ATTRIBUTE_NAME = /^[A-Za-z_:][-A-Za-z0-9_:.]*$/;
 
 /** The attributes of an element as ` name="value"` text, without the ones labelled unsafe. */
 function attributesToHtml(attrs, options) {
-  return (attrs || [])
+  const written = (attrs || [])
     .filter(
       (attribute) => SAFE_ATTRIBUTE_NAME.test(attribute.n) && (options.allowUnsafe || !attribute.u)
     )
@@ -77,6 +82,7 @@ function attributesToHtml(attrs, options) {
         : ` ${attribute.n}="${escapeAttributeSource(attribute.v)}"`
     )
     .join('');
+  return options.editor ? written + unsafeAttributeMarker(attrs) : written;
 }
 
 // Tags opened by the source and not closed yet, innermost last. A `<div>` can be opened in one HTML
@@ -109,18 +115,22 @@ const inlineFramed = (nodes, options) => withFrame(() => inlineToHtml(nodes, opt
 /** An HTML element from the source. `topLevel`: an element of an HTML block, which gets the data-line. */
 function elementToHtml(node, options, topLevel) {
   const mode = visibility(node, options);
-  if (mode === 'drop') return '';
-  if (mode === 'unwrap') return node.c ? inlineToHtml(node.c, options) : '';
+  if (mode !== 'show') {
+    const inner = mode === 'unwrap' && node.c ? inlineToHtml(node.c, options) : '';
+    return options.editor ? hiddenElement(node, mode, inner) : inner;
+  }
   if (node.close) {
     const index = openTags.lastIndexOf(node.n);
-    if (index < 0) return ''; // a closing tag that closes nothing
+    // A closing tag that closes nothing is not drawn, but the editor must give it back.
+    if (index < 0) return options.editor ? hiddenSource(node.o) : '';
     return openTags
       .splice(index)
       .reverse()
       .map((name) => `</${name}>`)
       .join('');
   }
-  const open = `<${node.n}${topLevel ? lineAttr(options, node.line) : ''}${attributesToHtml(node.a, options)}>`;
+  const marker = options.editor ? ' data-md-html' : '';
+  const open = `<${node.n}${topLevel ? lineAttr(options, node.line) : ''}${attributesToHtml(node.a, options)}${marker}>`;
   if (VOID_TAGS.has(node.n)) return open;
   if (node.v) return open + `</${node.n}>`;
   if (node.x !== undefined)
@@ -144,7 +154,8 @@ export function inlineToHtml(nodes, options, topLevel) {
         case 'htext':
           return escapeSource(node.v); // as written, so entities such as &copy; stay entities
         case 'comment':
-          return ''; // comments are never shown
+          // Comments are never shown.
+          return options.editor ? hiddenSource(node.raw, topLevel) : '';
         case 'br':
           return '<br>';
         case 'code':
@@ -162,9 +173,9 @@ export function inlineToHtml(nodes, options, topLevel) {
         case 'spoiler':
           return `<span class="spoiler"${styleAttr(options, 'spoiler')}>${children}</span>`;
         case 'link':
-          return `<a href="${escapeHtml(urlFor(node.url))}"${titleAttr(node.title)}>${children}</a>`;
+          return `<a href="${escapeHtml(urlFor(node.url))}"${titleAttr(node.title)}${hiddenUrl(node, options)}>${children}</a>`;
         case 'img':
-          return `<img src="${escapeHtml(urlFor(node.url, true))}" alt="${escapeHtml(node.alt)}"${titleAttr(node.title)}>`;
+          return `<img src="${escapeHtml(urlFor(node.url, true))}" alt="${escapeHtml(node.alt)}"${titleAttr(node.title)}${hiddenUrl(node, options)}>`;
         case 'el':
           return elementToHtml(node, options, topLevel);
         case 'auto': {
@@ -243,7 +254,7 @@ function listToHtml(node, options) {
 /**
  * Compile block nodes to HTML.
  * @param {object|object[]} blocks a `doc` node or an array of block nodes
- * @param {{allowUnsafe?: boolean, lines?: boolean, inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options lines = add data-line source line numbers (live preview only); inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export
+ * @param {{editor?: boolean, allowUnsafe?: boolean, lines?: boolean, inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options lines = add data-line source line numbers (live preview only); inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export; editor = markers for the rich-text editor (compilers/html-editor.js)
  * @param {boolean} [tight] render paragraphs without <p> (tight list items)
  */
 export function blocksToHtml(blocks, options, tight) {
@@ -281,7 +292,10 @@ function blockToHtml(node, options, tight) {
     case 'list':
       return listToHtml(node, options);
     case 'htmlblock':
-      return inlineToHtml(node.c, options, true);
+      return (options.editor ? BLOCK_START : '') + inlineToHtml(node.c, options, true);
+    case 'def':
+      // A link definition draws nothing.
+      return options.editor ? hiddenSource(node.raw, true) : '';
   }
-  return ''; // def (a link definition) draws nothing
+  return '';
 }

@@ -12,6 +12,7 @@
  */
 
 import { codeMd, urlMd, longestBacktickRun, blockquote } from '../compilers/markdown.js';
+import { isKept, keptBlock, openTag, closeTag, KEPT_BLOCK_TAGS } from './html-keep.js';
 
 const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
@@ -50,10 +51,16 @@ const BLOCK_TAGS = new Set([
 const NESTED_BLOCK_SELECTOR =
   'p,div,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,table,hr,section,article,details';
 /** Tags next to which we never insert a separating space. */
-const NO_SPACE_TAGS = /^(br|sup|sub|code|kbd|samp)$/;
+const NO_SPACE_TAGS = /^(br|sup|sub|code|kbd|samp|template)$/;
 
 const tagOf = (element) => element.tagName.toLowerCase();
 const styleOf = (element) => (element.getAttribute('style') || '').toLowerCase();
+
+/** The ` "title"` part of a Markdown link or image, or ''. A title with a quote cannot be written. */
+function titleOf(element) {
+  const title = element.getAttribute('title') || '';
+  return title && !/["\r\n]/.test(title) ? ` "${title}"` : '';
+}
 
 /** Backslash-escape characters that Markdown would otherwise treat as syntax. */
 export const escapeMarkdown = (text) => text.replace(/([\\`*_\[\]<>~|^])/g, '\\$1');
@@ -108,6 +115,9 @@ function inlineNodeToMd(node, active) {
     return escapeMarkdown(node.nodeValue.replace(/[\s\u00a0]+/g, ' '));
   if (node.nodeType !== ELEMENT_NODE) return '';
   const tag = tagOf(node);
+  // Editor only (see compilers/html-editor.js): hidden source, and elements written as HTML.
+  if (tag === 'template') return node.getAttribute('data-md-raw') || '';
+  if (isKept(node)) return openTag(node) + inlineNodesToMd(node.childNodes, {}) + closeTag(node);
   const style = styleOf(node);
   if (/display:\s*none/.test(style)) return '';
   switch (tag) {
@@ -124,16 +134,18 @@ function inlineNodeToMd(node, active) {
     case 'samp':
       return codeMd(node.textContent);
     case 'img': {
-      const src = node.getAttribute('src') || '';
+      const src = node.getAttribute('data-md-url') || node.getAttribute('src') || '';
       if (!src || /^data:/i.test(src)) return '';
       const alt = (node.getAttribute('alt') || '').replace(/[\[\]]/g, '');
-      return `![${alt}](${urlMd(src)})`;
+      return `![${alt}](${urlMd(src)}${titleOf(node)})`;
     }
     case 'a': {
       const text = inlineNodesToMd(node.childNodes, active);
-      const href = node.getAttribute('href') || '';
-      if (!href || /^\s*javascript:/i.test(href) || !text.trim()) return text;
-      return `[${text.trim()}](${urlMd(href)})`;
+      // data-md-url: the address the editor hid. Only editor content still carries it here.
+      const hidden = node.getAttribute('data-md-url');
+      const href = hidden || node.getAttribute('href') || '';
+      if (!href || (!hidden && /^\s*javascript:/i.test(href)) || !text.trim()) return text;
+      return `[${text.trim()}](${urlMd(href)}${titleOf(node)})`;
     }
     case 'sup':
       return `<sup>${inlineNodesToMd(node.childNodes, active)}</sup>`;
@@ -167,6 +179,8 @@ function isBlockElement(element) {
   const tag = tagOf(element);
   const isBlockStyledSpan =
     tag === 'span' && /display:\s*(block|flex|grid|table|list-item)/.test(styleOf(element));
+  if (element.hasAttribute('data-md-break') || element.hasAttribute('data-md-block')) return true;
+  if (isKept(element) && KEPT_BLOCK_TAGS.has(tag)) return true;
   return BLOCK_TAGS.has(tag) || isBlockStyledSpan || !!element.querySelector(NESTED_BLOCK_SELECTOR);
 }
 
@@ -231,15 +245,18 @@ function preToMd(element) {
   return fence + (language ? language[1] : '') + '\n' + code + '\n' + fence;
 }
 
+/** A Markdown fold. Its attributes (`open`, `class`...) are kept. */
 function detailsToMd(element) {
   const summaryElement = element.querySelector(':scope > summary');
   const summary = summaryElement ? inlineContentOf(summaryElement).trim() : 'Details';
   if (summaryElement) summaryElement.remove();
-  return `<details>\n<summary>${summary}</summary>\n\n${blocksToMd(element)}\n\n</details>`;
+  return `${openTag(element)}\n<summary>${summary}</summary>\n\n${blocksToMd(element)}\n\n</details>`;
 }
 
 function blockToMd(element) {
   const tag = tagOf(element);
+  if (tag === 'template') return element.getAttribute('data-md-raw') || '';
+  if (isKept(element)) return keptBlock(element, blocksToMd);
   if (/^h[1-6]$/.test(tag)) return headingToMd(element, tag);
   if (tag === 'p') {
     const text = inlineContentOf(element).trim();
@@ -265,7 +282,7 @@ function listToMd(list) {
     .filter((child) => child.tagName === 'LI')
     .map((item) => {
       const marker = isOrdered ? number++ + '.' : '-';
-      const checkbox = item.querySelector('input[type=checkbox]');
+      const checkbox = item.querySelector('input[type=checkbox]:not([data-md-html])');
       const taskBox = checkbox ? (checkbox.checked ? '[x] ' : '[ ] ') : '';
       const lines = (blocksToMd(item, '\n') || '').split('\n');
       const [first, ...rest] = lines;
@@ -275,6 +292,12 @@ function listToMd(list) {
       ].join('\n');
     })
     .join('\n');
+}
+
+/** The delimiter cell for a column, from the header cell's alignment. */
+function dividerFor(cell) {
+  const match = cell && /text-align:\s*(left|center|right)/.exec(styleOf(cell));
+  return match ? { left: ':---', center: ':---:', right: '---:' }[match[1]] : '---';
 }
 
 function tableToMd(table) {
@@ -295,9 +318,9 @@ function tableToMd(table) {
   const formatRow = (cells) =>
     '| ' + Array.from({ length: columnCount }, (_, i) => cells[i] || '').join(' | ') + ' |';
   const [headRow, ...bodyRows] = rows;
-  return [formatRow(headRow), '|' + ' --- |'.repeat(columnCount), ...bodyRows.map(formatRow)].join(
-    '\n'
-  );
+  const head = table.querySelector('tr');
+  const dividers = Array.from({ length: columnCount }, (_, i) => dividerFor(head.children[i]));
+  return [formatRow(headRow), formatRow(dividers), ...bodyRows.map(formatRow)].join('\n');
 }
 
 /** If none of these appear, pasted HTML is just plain text in a wrapper and we leave it alone. */
@@ -314,6 +337,12 @@ function isSingleCellPaste(body) {
   );
 }
 
+function removeEditorMarkers(element) {
+  [...element.attributes]
+    .filter((attribute) => attribute.name.startsWith('data-md-'))
+    .forEach((attribute) => element.removeAttribute(attribute.name));
+}
+
 /**
  * Convert HTML (clipboard or editor content) to Markdown.
  * @param {string} html
@@ -321,7 +350,11 @@ function isSingleCellPaste(body) {
  * @returns {string|null} null when the HTML is effectively plain text
  */
 export function htmlToMd(html, force) {
-  const body = new DOMParser().parseFromString(html, 'text/html').body;
+  // "<body>" first, or a leading <template> marker would be moved into <head> and lost.
+  const source = force ? '<body>' + html : html;
+  const body = new DOMParser().parseFromString(source, 'text/html').body;
+  // Pasted HTML is always flattened, even when it was copied out of this editor.
+  if (!force) body.querySelectorAll('*').forEach(removeEditorMarkers);
   if (!force && !body.querySelector(FORMATTING_SELECTOR)) return null;
   if (!force && isSingleCellPaste(body)) return null; // pasted as plain text instead
   return blocksToMd(body)

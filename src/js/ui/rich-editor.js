@@ -32,17 +32,30 @@ const EMPTY_EDITOR_HTML = '<p><br></p>';
 const exec = (command, value) => document.execCommand(command, false, value);
 
 /** Markdown -> editor HTML (mermaid blocks stay plain code, and checkboxes become clickable). */
-const markdownToEditorHtml = (markdown) => blocksToHtml(parse(markdown), { nomm: 1 });
+const markdownToEditorHtml = (markdown) => blocksToHtml(parse(markdown), { nomm: 1, editor: true });
+
+// The Markdown last drawn in the editor, and how the editor looked then. While nothing has been
+// changed, that Markdown is given back exactly: converting would rewrite markers and spacing.
+let renderedSource = '';
+let renderedHtml = null;
 
 function renderRich(markdown) {
   rt.innerHTML = markdownToEditorHtml(markdown) || EMPTY_EDITOR_HTML;
-  rt.querySelectorAll('input[type=checkbox]').forEach((checkbox) => (checkbox.disabled = false));
+  // Markers alone (a document that is one comment) would leave nowhere to type.
+  if (!rt.querySelector(':not(template)')) rt.insertAdjacentHTML('beforeend', EMPTY_EDITOR_HTML);
+  // Task boxes become clickable; a disabled <input> written as HTML stays as written.
+  rt.querySelectorAll('input[type=checkbox]:not([data-md-html])').forEach(
+    (checkbox) => (checkbox.disabled = false)
+  );
+  renderedSource = markdown;
+  renderedHtml = rt.innerHTML;
 }
 
 /**
  * Current WYSIWYG content as Markdown.
  */
 export const richToMd = () => {
+  if (rt.innerHTML === renderedHtml) return renderedSource;
   try {
     return htmlToMd(rt.innerHTML, true) || '';
   } catch {
