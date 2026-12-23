@@ -25,8 +25,14 @@ convert('Hello **world** >!the butler did it!<', 'discord'); // 'Hello **world**
 convert('Hello **world**', 'slack'); // 'Hello *world*\n'
 ```
 
+Or convert a file from the command line:
+
+```bash
+npx @voalc/markdown-studio slack release.md
+```
+
 It writes GitHub, Reddit, Discord, Slack and CommonMark Markdown, plain text, HTML fragments and
-complete themed HTML pages. Every function, option and error is described in
+complete themed HTML pages. Every command flag, function, option and error is described in
 [api/README.md](api/README.md).
 
 ## Why does this exist?
@@ -99,6 +105,7 @@ src/
     ui/                 one small module per screen area (editor, menus, clipboard, ...)
     main.js             entry point: what runs on page load
 api/                    the converter as a library: convert(), analyze() (see api/README.md)
+  cli/                  the markdown-studio command, built on the library
 scripts/                build.mjs (bundler), build-api.mjs (library bundle), release-api.mjs (npm version check), dev.mjs (dev server), site.mjs (guides, sitemap), pwa.mjs (offline worker), site.config.mjs (site address)
 site/                   guide/ (guide pages as Markdown), template.html (their layout), sw.js (service worker source), public/ (copied as-is: share image, web app manifest, icons)
 test/                   node:test unit tests + smoke test
