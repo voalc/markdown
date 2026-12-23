@@ -51,6 +51,8 @@ function inlineToSlack(nodes, insideBold = false) {
     .map((node) => {
       const children = node.c ? inlineToSlack(node.c, insideBold || node.t === 'strong') : '';
       switch (node.t) {
+        case 'raw':
+          return node.v;
         case 'text':
           return escapeSlack(node.v);
         case 'br':
@@ -68,8 +70,9 @@ function inlineToSlack(nodes, insideBold = false) {
           return bold('Spoiler:') + ' ' + children;
         case 'link':
           // The label is plain text: Slack does not draw formatting inside a link label.
-          return slackLink(node.url, inlineToPlain(node.c));
+          return node.unsafe ? children : slackLink(node.url, inlineToPlain(node.c));
         case 'img':
+          if (node.unsafe) return escapeSlack(node.alt);
           return slackLink(node.url, node.alt);
         case 'auto':
           if (node.kind === 'email') return slackLink('mailto:' + node.url, node.url);
@@ -122,6 +125,8 @@ function blocksToSlack(blocks, tight) {
   return blocks
     .map((node) => {
       switch (node.t) {
+        case 'raw':
+          return node.v;
         case 'p':
           return inlineToSlack(node.c);
         case 'h':

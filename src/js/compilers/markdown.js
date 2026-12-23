@@ -21,6 +21,7 @@
 
 import { ALERT } from './alerts.js';
 import { blocksOf } from './ast.js';
+import { isUnsafeUrl } from '../utils/safe-url.js';
 import {
   visibility,
   openTagSource,
@@ -75,6 +76,8 @@ function inlineToMd(nodes, dialect, options) {
     .map((node) => {
       const children = node.c ? inlineToMd(node.c, dialect, options) : '';
       switch (node.t) {
+        case 'raw': // an extension's own output for this format
+          return node.v;
         case 'text':
           if (dialect === 'gfm' && node.src) return node.src; // the entity as written
           return node.esc ? '\\' + node.v : node.v;
@@ -305,6 +308,8 @@ function htmlBlockToMd(node, dialect, options) {
 
 function blockToMd(node, dialect, options) {
   switch (node.t) {
+    case 'raw':
+      return node.v;
     case 'p':
       if (dialect === 'gfm' && node.c.length === 1 && node.c[0].t === 'spoiler') {
         const spoilerText = inlineToMd(node.c[0].c, dialect, options);
@@ -320,6 +325,8 @@ function blockToMd(node, dialect, options) {
     case 'htmlblock':
       return htmlBlockToMd(node, dialect, options);
     case 'def':
+      // A definition with an unsafe address is as hidden as the links that use it.
+      if (isUnsafeUrl(node.url) && !options.allowUnsafe) return '';
       return dialect === 'gfm' ? node.raw : '';
     case 'code':
       return codeBlockToMd(node, dialect, options);

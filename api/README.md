@@ -82,7 +82,7 @@ await post(process.env.DISCORD_WEBHOOK_URL, { content: discord }); // Discord al
 ```js
 import { analyze } from '@voalc/markdown-studio';
 
-const lost = analyze('Ending: >!the butler did it!<').slack.filter((note) => note.level === 'lost');
+const lost = analyze('Ending: >!the butler did it!<').flavors.slack.filter((note) => note.level === 'lost');
 for (const note of lost) console.warn(`${note.label}: ${note.fallback}`);
 ```
 
@@ -131,14 +131,14 @@ Parses `markdown` (every supported flavor is read at once) and writes it as one 
 Several formats from one parse. `to` is a list of format ids; the default is every format except
 `document`.
 
-### `analyze(markdown)` -> `{ [flavor]: Note[] }`
+### `analyze(markdown, options?)` -> `{ flavors, warnings }`
 
 What would not survive intact in each flavor: features the text uses that a flavor must rewrite
 (`level: 'adapted'`) or cannot show (`level: 'lost'`), with a count and what it becomes. The same
-report the editor shows before you copy.
+report the editor shows before you copy. `warnings` lists the unsafe HTML that is hidden.
 
 ```js
-analyze('| a |\n|---|\n| 1 |').discord;
+analyze('| a |\n|---|\n| 1 |').flavors.discord;
 // [{ id: 'table', label: 'Tables', level: 'adapted', count: 1, fallback: '...' }]
 ```
 
@@ -147,6 +147,59 @@ analyze('| a |\n|---|\n| 1 |').discord;
 `parse(markdown)` returns the syntax tree (see [docs/ast.md](../docs/ast.md)). `formats()`,
 `themes()` and `flavors()` list what is available. `DEFAULT_MAX_LENGTH` and `ConversionError` are
 described below. Types ship in `index.d.ts`.
+
+## Extensions
+
+Extensions add syntax or change how it is written. Pass them per call, or once to
+`createProcessor()`.
+
+```js
+import { createProcessor, frontMatter, highlight } from '@voalc/markdown-studio';
+
+const processor = createProcessor({ extensions: [frontMatter(), highlight()] });
+const source = '---\ntitle: Notes\n---\n\nThis is ==important==.';
+
+processor.convert(source, 'html'); // '<p>This is <mark>important</mark>.</p>'
+processor.parse(source).c[0].data; // { title: 'Notes' }
+```
+
+| Bundled         | What it does                                                                     |
+| --------------- | -------------------------------------------------------------------------------- |
+| `frontMatter()` | Reads the `---` block at the top. GitHub output keeps it; other outputs omit it. |
+| `highlight()`   | `==text==` becomes `<mark>` in HTML, stays as written for GitHub, else plain.    |
+| `rawHtml()`     | Turns the safety policy off. Read the warning below first.                       |
+
+> **`rawHtml()` is dangerous.** Every output, HTML included, can then carry scripts, iframes, event
+> handlers and `javascript:` addresses that **run external code** wherever it is opened. Use it only
+> on text you wrote or fully trust. It prints a console warning, and each item kept is reported as an
+> `unsafe-kept` warning.
+
+Your own extension is a plain object. Extensions are JavaScript you run yourself and are not
+sandboxed, so use only code you trust.
+
+```js
+const mention = {
+  name: 'mention',
+  inline: [
+    {
+      match(text, i) {
+        const found = /^@(\w+)/.exec(text.slice(i));
+        return found && { node: { t: 'mention', who: found[1] }, next: i + found[0].length };
+      },
+    },
+  ],
+  render: {
+    mention: {
+      html: (node, { escape }) => `<b>@${escape(node.who)}</b>`,
+      gfm: (node) => `@${node.who}`,
+      txt: (node) => node.who,
+    },
+  },
+};
+```
+
+Give a renderer for every format you care about: a format without one writes the node's children,
+or nothing. Escape text you put into HTML.
 
 ## Errors
 

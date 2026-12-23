@@ -104,7 +104,12 @@ export function findMermaidCodes(blocks, found = new Set()) {
  */
 export function toHtmlDocument(ast, options = {}) {
   const theme = getTheme(options.theme);
-  let body = blocksToHtml(ast, { nomm: 1, diagrams: options.diagrams, alertColors: theme.alerts });
+  let body = blocksToHtml(ast, {
+    nomm: 1,
+    diagrams: options.diagrams,
+    alertColors: theme.alerts,
+    allowUnsafe: options.allowUnsafe,
+  });
   if (options.forPrint) body = body.replace(/<details>/g, '<details open>');
   const title = options.title || documentTitle(ast) || 'Document';
   const needsScript = body.includes('class="spoiler"') || body.includes('<details');

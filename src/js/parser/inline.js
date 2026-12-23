@@ -69,7 +69,7 @@ function findClosingBracket(text, start) {
  * The marker must not follow whitespace, and a longer run of the same character is not a match.
  * @param {boolean} [wordBoundary] for "_": the marker must not be followed by a word character
  */
-function findClosingMarker(text, from, marker, wordBoundary) {
+export function findClosingMarker(text, from, marker, wordBoundary) {
   for (let i = from; i < text.length; i++) {
     const char = text[i];
     if (char === '\\') {
@@ -361,10 +361,23 @@ const CONSTRUCTS = [
   tryRedditLink,
 ];
 
+function tryExtensions(text, i, context) {
+  const helpers = {
+    parseInline: (inner) => parseInline(inner, context),
+    findClosingMarker,
+  };
+  for (const rule of context.ext.inline) {
+    const result = rule.match(text, i, helpers);
+    if (result) return result;
+  }
+  return null;
+}
+
 /**
  * Parse inline Markdown into inline nodes.
  * @param {string} text
- * @param {{link?: boolean}} [context] link=true while inside link text (no nested links/autolinks)
+ * @param {{link?: boolean, ext?: {inline: object[]}}} [context] link=true while inside link text (no
+ *   nested links/autolinks); ext = rules added by extensions
  */
 export function parseInline(text, context) {
   context = context || {};
@@ -398,9 +411,10 @@ export function parseInline(text, context) {
   let i = 0;
   while (i < text.length) {
     let result = null;
-    for (const tryConstruct of CONSTRUCTS) {
-      result = tryConstruct(text, i, context);
-      if (result) break;
+    for (let k = 0; k < CONSTRUCTS.length && !result; k++) {
+      // Extension rules go after escapes and code spans, so code is never re-interpreted.
+      if (k === 2 && context.ext) result = tryExtensions(text, i, context);
+      result ||= CONSTRUCTS[k](text, i, context);
     }
     if (result) {
       if (result.literal !== undefined) {

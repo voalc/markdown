@@ -154,6 +154,8 @@ export function inlineToHtml(nodes, options, topLevel) {
     .map((node) => {
       const children = node.c && node.t !== 'el' ? inlineToHtml(node.c, options) : '';
       switch (node.t) {
+        case 'raw':
+          return node.v;
         case 'text':
           return escapeHtml(node.v);
         case 'htext':
@@ -276,6 +278,8 @@ export function blocksToHtml(blocks, options, tight) {
 function blockToHtml(node, options, tight) {
   const line = lineAttr(options, node.line);
   switch (node.t) {
+    case 'raw':
+      return node.v;
     case 'p':
       return tight
         ? inlineFramed(node.c, options)

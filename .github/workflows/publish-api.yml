@@ -10,6 +10,7 @@ on:
       - 'src/js/parser/**'
       - 'src/js/compilers/**'
       - 'src/js/utils/**'
+      - 'src/js/extensions/**'
       - 'scripts/build-api.mjs'
       - 'scripts/release-api.mjs'
       - '.github/workflows/publish-api.yml'

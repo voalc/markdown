@@ -358,12 +358,12 @@ export const RULES = [
 export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'cm'];
 
 /** How many times each rule's feature appears in the document: { alert: 2, table: 1, ... }. */
-export function countFeatures(ast) {
+export function countFeatures(ast, rules = RULES) {
   const counts = {};
   const visit = (value) => {
     if (Array.isArray(value)) return value.forEach(visit);
     if (!value || typeof value !== 'object') return; // text, numbers: nothing to find
-    for (const rule of RULES) if (rule.uses(value)) counts[rule.id] = (counts[rule.id] || 0) + 1;
+    for (const rule of rules) if (rule.uses(value)) counts[rule.id] = (counts[rule.id] || 0) + 1;
     Object.values(value).forEach(visit); // block children, list items, table cells, summaries
   };
   visit(ast);
@@ -383,13 +383,24 @@ export function countFeatures(ast) {
  * Features the document uses that do not carry over cleanly, for each flavor.
  * Things that go wrong come first, then things that merely change shape.
  * @param {object[]} ast
+ * @param {{type: string, label: string, fallbacks: object}[]} [notes] from extensions
  * @returns {Record<Flavor, Note[]>}
  */
-export function analyzeCompatibility(ast) {
-  const counts = countFeatures(ast);
+export function analyzeCompatibility(ast, notes = []) {
+  const rules = [
+    ...RULES,
+    ...notes.map(({ type, label, fallbacks }) => ({
+      id: type,
+      label,
+      fallbacks,
+      uses: (node) => node.t === type,
+    })),
+  ];
+  const counts = countFeatures(ast, rules);
   const byFlavor = {};
   for (const flavor of FLAVORS) {
-    byFlavor[flavor] = RULES.filter((rule) => counts[rule.id] && rule.fallbacks[flavor])
+    byFlavor[flavor] = rules
+      .filter((rule) => counts[rule.id] && rule.fallbacks[flavor])
       .map((rule) => ({
         id: rule.id,
         label: rule.label,

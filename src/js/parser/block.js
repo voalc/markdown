@@ -153,6 +153,22 @@ function parseIndentedCode(lines, start) {
   return [{ t: 'code', lang: '', v: body.join('\n'), ind: 1 }, i - trailing];
 }
 
+/** What an extension's block rule is told. */
+const blockHelpers = (line, ctx) => ({ line, parseInline: (text) => parseInline(text, ctx) });
+
+function tryExtensions(lines, i, line, ctx) {
+  for (const rule of ctx.ext?.block ?? []) {
+    const result = rule.match(lines, i, blockHelpers(line, ctx));
+    if (result) return result;
+  }
+  return null;
+}
+
+const interruptedByExtension = (lines, i, ctx) =>
+  (ctx.ext?.block ?? []).some(
+    (rule) => rule.interrupts && rule.match(lines, i, blockHelpers(undefined, ctx))
+  );
+
 function parseParagraph(lines, start, ctx) {
   const paragraphLines = [lines[start]];
   let i = start + 1;
@@ -165,7 +181,7 @@ function parseParagraph(lines, start, ctx) {
       i++;
       break;
     }
-    if (interruptsParagraph(lines[i])) break;
+    if (interruptsParagraph(lines[i]) || interruptedByExtension(lines, i, ctx)) break;
     paragraphLines.push(lines[i]);
     i++;
   }
@@ -201,7 +217,10 @@ export function parseBlocks(lines, offset = 0, ctx = { defs: new Map() }) {
     let node;
     let kind;
     const start = i;
-    if ((match = CODE_FENCE.exec(line))) {
+    if ((match = tryExtensions(lines, i, offset + i, ctx))) {
+      node = match.node;
+      i = match.next;
+    } else if ((match = CODE_FENCE.exec(line))) {
       [node, i] = parseFencedCode(lines, i, match);
     } else if (DETAILS_START.test(line)) {
       [node, i] = parseDetails(lines, i, offset, ctx, parseBlocks, parseInline);
@@ -238,13 +257,14 @@ export function parseBlocks(lines, offset = 0, ctx = { defs: new Map() }) {
 /**
  * Parse Markdown into an AST: `{ t: 'doc', c: [blocks] }`. Entry point of the pipeline; node shapes are in docs/ast.md.
  * @param {string} src
+ * @param {{block: object[], inline: object[]}} [ext] parse rules from extensions (extensions/host.js)
  * @returns {{t: 'doc', c: object[]}}
  */
-export function parse(src) {
+export function parse(src, ext) {
   const lines = src
     .replace(/\r\n?/g, '\n')
     .split('\n')
     .map((line) => line.replace(/^\t+/, (tabs) => '    '.repeat(tabs.length)));
   // Definitions can come after the links that use them, so they are collected before parsing.
-  return { t: 'doc', c: parseBlocks(lines, 0, { defs: collectDefinitions(lines) }) };
+  return { t: 'doc', c: parseBlocks(lines, 0, { defs: collectDefinitions(lines), ext }) };
 }

@@ -14,6 +14,8 @@ export function inlineToPlain(nodes) {
     .map((node) => {
       const children = node.c ? inlineToPlain(node.c) : '';
       switch (node.t) {
+        case 'raw':
+          return node.v;
         case 'text':
           return node.v;
         case 'br':
@@ -22,7 +24,9 @@ export function inlineToPlain(nodes) {
           return node.v;
         case 'link':
           // Show the URL unless the link text already is the URL.
-          return node.url && children !== node.url ? `${children} (${node.url})` : children;
+          return !node.unsafe && node.url && children !== node.url
+            ? `${children} (${node.url})`
+            : children;
         case 'img':
           return node.alt;
         case 'comment':
@@ -67,6 +71,8 @@ function blocksToPlain(blocks, tight) {
   return blocks
     .map((node) => {
       switch (node.t) {
+        case 'raw':
+          return node.v;
         case 'p':
         case 'h':
           return inlineToPlain(node.c);
