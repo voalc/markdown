@@ -6,12 +6,16 @@
  *   - a strip above the Output text for the flavor being shown: one line naming the features,
  *     and a click away, what each one becomes;
  *   - the Copy toast, which says how many features changed.
+ * The strip also lists unsafe HTML that is hidden from every output (script, iframe, `on*`
+ * handlers, `javascript:` addresses; see utils/html-policy.js), with its line, in every view. The
+ * text itself is never changed: the website has no way to turn the hiding off.
  * Nothing here changes the Markdown that is produced.
  */
 
 import { $ } from './dom.js';
 import { state } from './state.js';
 import { analyzeCompatibility, FLAVORS } from '../compilers/compatibility.js';
+import { collectWarnings } from '../compilers/warnings.js';
 
 /** How each flavor is named in this UI (the chips say "GFM", the menu says "GitHub Markdown"). */
 const NAMES = {
@@ -67,21 +71,43 @@ function noteRow(note) {
   return row;
 }
 
-/** The strip above the Output text. Hidden in Preview and for formats that are not a flavor. */
-function showStrip(notes) {
+/** At most this many hidden-HTML lines are listed; the summary still counts them all. */
+const MAX_WARNING_ROWS = 12;
+
+function warningRow(warning) {
+  const row = el('li');
+  row.append(el('span', 'tag lost', 'Hidden'));
+  row.append(el('span', '', `Line ${warning.line + 1}: ${warning.message}`));
+  return row;
+}
+
+/** "3 unsafe HTML items hidden" */
+const hiddenText = (count) => `${count} unsafe HTML ${count === 1 ? 'item' : 'items'} hidden`;
+
+/**
+ * The strip above the text. For a flavor in the Output tab it names the features that change; in
+ * every view it also lists the unsafe HTML that is hidden, so the author can see why a tag is missing.
+ */
+function showStrip(notes, warnings) {
   const strip = $('compat');
   const flavor = state.ofmt;
-  const visible = state.rv === 'output' && FLAVORS.includes(flavor) && notes.length > 0;
-  strip.hidden = !visible;
-  if (!visible) return;
-  const count = el('span', 'cn', notes.length);
-  count.classList.toggle('lost', hasLost(notes));
-  $('compatSum').replaceChildren(
-    count,
-    el('span', 'ct', `${changeText(notes.length)} for ${NAMES[flavor]}`),
-    el('span', 'cl', notes.map((note) => note.label).join(', '))
+  const flavorView = state.rv === 'output' && FLAVORS.includes(flavor);
+  const shownNotes = flavorView ? notes : [];
+  strip.hidden = shownNotes.length === 0 && warnings.length === 0;
+  if (strip.hidden) return;
+  const count = el('span', 'cn', shownNotes.length || warnings.length);
+  count.classList.toggle('lost', shownNotes.length ? hasLost(shownNotes) : true);
+  const title = shownNotes.length
+    ? `${changeText(shownNotes.length)} for ${NAMES[flavor]}`
+    : hiddenText(warnings.length);
+  const labels = shownNotes.length
+    ? shownNotes.map((note) => note.label).join(', ')
+    : [...new Set(warnings.map((warning) => `<${warning.tag}>`))].join(', ');
+  $('compatSum').replaceChildren(count, el('span', 'ct', title), el('span', 'cl', labels));
+  $('compatList').replaceChildren(
+    ...shownNotes.map(noteRow),
+    ...warnings.slice(0, MAX_WARNING_ROWS).map(warningRow)
   );
-  $('compatList').replaceChildren(...notes.map(noteRow));
 }
 
 /** Refresh the counts, tooltips and strip for the document that was just parsed. */
@@ -91,7 +117,7 @@ export function showCompatibility(ast) {
     setBadge(document.querySelector(`.chip[data-fmt="${flavor}"]`), flavor, byFlavor[flavor]);
     setBadge(document.querySelector(`[data-act="copy-${flavor}"]`), flavor, byFlavor[flavor]);
   }
-  showStrip(byFlavor[state.ofmt] || []);
+  showStrip(byFlavor[state.ofmt] || [], collectWarnings(ast));
 }
 
 /** Text to add to the "Copied ..." toast, or '' when nothing changes for that flavor. */
