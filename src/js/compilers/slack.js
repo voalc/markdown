@@ -22,6 +22,8 @@
 import { ALERT } from './alerts.js';
 import { alignedGrid, blockquote, DIVIDER_LINE } from './markdown.js';
 import { inlineToPlain } from './plain.js';
+import { blocksOf } from './ast.js';
+import { visibility, htmlTreeToText } from './html-nodes.js';
 
 /** Slack reads & < > as control characters, so text must carry them as entities. */
 const escapeSlack = (text) =>
@@ -70,13 +72,20 @@ function inlineToSlack(nodes, insideBold = false) {
         case 'img':
           return slackLink(node.url, node.alt);
         case 'auto':
+          if (node.kind === 'email') return slackLink('mailto:' + node.url, node.url);
           if (node.kind === 'url') return slackLink(node.url);
           return slackLink(
             `https://www.reddit.com/${node.kind}/${node.name}`,
             (node.slash ? '/' : '') + node.kind + '/' + node.name
           );
-        case 'html':
+        case 'comment':
           return '';
+        case 'el': {
+          // Slack ignores HTML: the tag goes, its words stay (unsafe code tags go with their contents).
+          const mode = visibility(node);
+          if (mode === 'drop') return '';
+          return node.v && node.n === 'br' ? '\n' : children;
+        }
         default:
           // sup, sub: the words stay, the raising and lowering is lost.
           return children;
@@ -86,7 +95,7 @@ function inlineToSlack(nodes, insideBold = false) {
 }
 
 function listToSlack(node) {
-  const items = node.items.map((item, index) => {
+  const items = node.c.map((item, index) => {
     const marker = node.ordered ? node.start + index + '.' : '•';
     const checkbox = item.task === null ? '' : item.task ? '☑ ' : '☐ ';
     const [first, ...rest] = blocksToSlack(item.c, !node.loose).split('\n');
@@ -136,15 +145,18 @@ function blocksToSlack(blocks, tight) {
           return tableToSlack(node);
         case 'list':
           return listToSlack(node);
+        case 'htmlblock':
+          return escapeSlack(htmlTreeToText(node.c));
       }
       return '';
     })
+    .filter((text, index) => text !== '' || !['htmlblock', 'def'].includes(blocks[index].t))
     .join(tight ? '\n' : '\n\n');
 }
 
 /**
  * Compile an AST to Slack mrkdwn.
- * @param {object[]} ast
+ * @param {object|object[]} ast a `doc` node (from parse) or an array of blocks
  * @returns {string}
  */
-export const toSlack = (ast) => blocksToSlack(ast, false) + '\n';
+export const toSlack = (ast) => blocksToSlack(blocksOf(ast), false) + '\n';

@@ -5,6 +5,8 @@
  */
 
 import { ALERT } from './alerts.js';
+import { blocksOf } from './ast.js';
+import { visibility, htmlTreeToText } from './html-nodes.js';
 
 /** Inline nodes -> text with no markup. Also used by compilers/slack.js for link labels and table cells. */
 export function inlineToPlain(nodes) {
@@ -23,10 +25,14 @@ export function inlineToPlain(nodes) {
           return node.url && children !== node.url ? `${children} (${node.url})` : children;
         case 'img':
           return node.alt;
-        case 'html':
-          return node.tag === 'br' ? '\n' : '';
+        case 'comment':
+          return '';
+        case 'el':
+          // No HTML in plain text: the tag goes, its words stay (code tags such as script go whole).
+          if (visibility(node) === 'drop') return '';
+          return node.v && node.n === 'br' ? '\n' : children;
         case 'auto':
-          return node.kind === 'url'
+          return node.kind === 'url' || node.kind === 'email'
             ? node.url
             : (node.slash ? '/' : '') + node.kind + '/' + node.name;
         default:
@@ -38,7 +44,7 @@ export function inlineToPlain(nodes) {
 }
 
 function listToPlain(node) {
-  const items = node.items.map((item, index) => {
+  const items = node.c.map((item, index) => {
     const marker = node.ordered ? node.start + index + '.' : '•';
     const checkbox = item.task === null ? '' : item.task ? '☑ ' : '☐ ';
     const [first, ...rest] = blocksToPlain(item.c, !node.loose).split('\n');
@@ -78,18 +84,21 @@ function blocksToPlain(blocks, tight) {
           return tableToPlain(node);
         case 'list':
           return listToPlain(node);
+        case 'htmlblock':
+          return htmlTreeToText(node.c);
       }
       return '';
     })
+    .filter((text, index) => text !== '' || !['htmlblock', 'def'].includes(blocks[index].t))
     .join(tight ? '\n' : '\n\n');
 }
 
 /**
  * Compile an AST to plain text (no formatting).
- * @param {object[]} ast
+ * @param {object|object[]} ast a `doc` node (from parse) or an array of blocks
  * @returns {string}
  */
 export const toPlain = (ast) =>
-  blocksToPlain(ast, false)
+  blocksToPlain(blocksOf(ast), false)
     .replace(/\n{3,}/g, '\n\n')
     .trim() + '\n';

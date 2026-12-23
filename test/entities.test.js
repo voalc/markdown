@@ -40,10 +40,11 @@ test('common named and numeric entities decode without a browser', () => {
   }
 });
 
-test('entities become the same character in GFM, Reddit and CommonMark', () => {
-  for (const dialect of ['gfm', 'reddit', 'cm']) {
+test('entities become the same character in Reddit and CommonMark; GFM keeps them as typed', () => {
+  for (const dialect of ['reddit', 'cm']) {
     assert.equal(md('&alpha; &le; &frac12; &rArr; &hearts;', dialect), 'α ≤ ½ ⇒ ♥\n');
   }
+  assert.equal(md('&alpha; &le;', 'gfm'), '&alpha; &le;\n');
 });
 
 test('unknown or invalid entities stay as typed', () => {

@@ -2,13 +2,18 @@
  * HTML compiler: AST -> HTML string.
  *
  * Used for the live preview, the "HTML" output tab and the rich-text clipboard.
- * Safety: we build HTML from the AST (never from raw input), escape all text, drop
- * unknown raw tags and neutralise javascript: URLs, so the preview cannot run
- * scripts from pasted content.
+ * Safety: we build HTML from the AST (never from raw input) and escape all text. HTML tags and
+ * attributes from the source are written back unless utils/html-policy.js labelled them unsafe
+ * (script, iframe, `on*` handlers, `javascript:` addresses...); those are left out, and so are
+ * the contents of script and style. Only `options.allowUnsafe`, which an extension may set and the
+ * website never does, keeps them.
  */
 
 import { isUnsafeUrl } from '../utils/safe-url.js';
 import { ALERT } from './alerts.js';
+import { blocksOf } from './ast.js';
+import { visibility, escapeSource, escapeAttributeSource } from './html-nodes.js';
+import { VOID_TAGS } from '../parser/html.js';
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
@@ -17,22 +22,6 @@ export const escapeHtml = (text) => String(text).replace(/[&<>"]/g, (ch) => HTML
 
 /** Replace URLs that could run script with "#". Images may use data: URLs; links may not. */
 const safeUrl = (url, isImage) => (isUnsafeUrl(url, isImage) ? '#' : url);
-
-/** Raw HTML tags from the source that we let through (everything else is dropped). */
-const ALLOWED_RAW_TAGS = new Set([
-  'b',
-  'i',
-  'u',
-  's',
-  'em',
-  'strong',
-  'kbd',
-  'mark',
-  'small',
-  'del',
-  'ins',
-  'br',
-]);
 
 /**
  * Inline styles, used only when copying rich text (options.inline) because pasted HTML
@@ -69,18 +58,93 @@ const titleAttr = (title) => (title ? ` title="${escapeHtml(title)}"` : '');
 
 /** Text shown for an auto link such as r/name (the reddit URL is built elsewhere). */
 const autoLinkLabel = (node) =>
-  node.kind === 'url' ? node.url : (node.slash ? '/' : '') + node.kind + '/' + node.name;
+  node.kind === 'url' || node.kind === 'email'
+    ? node.url
+    : (node.slash ? '/' : '') + node.kind + '/' + node.name;
+
+/** Attribute names are written only when they are plain names, whatever the source held. */
+const SAFE_ATTRIBUTE_NAME = /^[A-Za-z_:][-A-Za-z0-9_:.]*$/;
+
+/** The attributes of an element as ` name="value"` text, without the ones labelled unsafe. */
+function attributesToHtml(attrs, options) {
+  return (attrs || [])
+    .filter(
+      (attribute) => SAFE_ATTRIBUTE_NAME.test(attribute.n) && (options.allowUnsafe || !attribute.u)
+    )
+    .map((attribute) =>
+      attribute.v === null
+        ? ` ${attribute.n}`
+        : ` ${attribute.n}="${escapeAttributeSource(attribute.v)}"`
+    )
+    .join('');
+}
+
+// Tags opened by the source and not closed yet, innermost last. A `<div>` can be opened in one HTML
+// block and closed in another (Markdown in between), so the list lives across blocks. Each container
+// (document, quote, list item, paragraph...) works on its own list and closes what is left, so the
+// output is always balanced.
+let openTags = [];
+
+/** Run `render` with a fresh list of open tags, and close whatever it left open. */
+function withFrame(render) {
+  const saved = openTags;
+  openTags = [];
+  try {
+    const out = render();
+    return (
+      out +
+      openTags
+        .reverse()
+        .map((name) => `</${name}>`)
+        .join('')
+    );
+  } finally {
+    openTags = saved;
+  }
+}
+
+/** Inline nodes drawn on their own: a tag left open in the text ends with the text. */
+const inlineFramed = (nodes, options) => withFrame(() => inlineToHtml(nodes, options));
+
+/** An HTML element from the source. `topLevel`: an element of an HTML block, which gets the data-line. */
+function elementToHtml(node, options, topLevel) {
+  const mode = visibility(node, options);
+  if (mode === 'drop') return '';
+  if (mode === 'unwrap') return node.c ? inlineToHtml(node.c, options) : '';
+  if (node.close) {
+    const index = openTags.lastIndexOf(node.n);
+    if (index < 0) return ''; // a closing tag that closes nothing
+    return openTags
+      .splice(index)
+      .reverse()
+      .map((name) => `</${name}>`)
+      .join('');
+  }
+  const open = `<${node.n}${topLevel ? lineAttr(options, node.line) : ''}${attributesToHtml(node.a, options)}>`;
+  if (VOID_TAGS.has(node.n)) return open;
+  if (node.v) return open + `</${node.n}>`;
+  if (node.x !== undefined)
+    return open + withFrame(() => inlineToHtml(node.c || [], options)) + `</${node.n}>`;
+  openTags.push(node.n);
+  return open + (node.c ? inlineToHtml(node.c, options) : '');
+}
 
 /**
  * Compile inline nodes to HTML (same options as blocksToHtml).
+ * @param {boolean} [topLevel] the nodes are the top of an HTML block (adds data-line)
  */
-export function inlineToHtml(nodes, options) {
+export function inlineToHtml(nodes, options, topLevel) {
+  const urlFor = (url, isImage) => (options.allowUnsafe ? url : safeUrl(url, isImage));
   return nodes
     .map((node) => {
-      const children = node.c ? inlineToHtml(node.c, options) : '';
+      const children = node.c && node.t !== 'el' ? inlineToHtml(node.c, options) : '';
       switch (node.t) {
         case 'text':
           return escapeHtml(node.v);
+        case 'htext':
+          return escapeSource(node.v); // as written, so entities such as &copy; stay entities
+        case 'comment':
+          return ''; // comments are never shown
         case 'br':
           return '<br>';
         case 'code':
@@ -98,15 +162,18 @@ export function inlineToHtml(nodes, options) {
         case 'spoiler':
           return `<span class="spoiler"${styleAttr(options, 'spoiler')}>${children}</span>`;
         case 'link':
-          return `<a href="${escapeHtml(safeUrl(node.url))}"${titleAttr(node.title)}>${children}</a>`;
+          return `<a href="${escapeHtml(urlFor(node.url))}"${titleAttr(node.title)}>${children}</a>`;
         case 'img':
-          return `<img src="${escapeHtml(safeUrl(node.url, true))}" alt="${escapeHtml(node.alt)}"${titleAttr(node.title)}>`;
-        case 'html':
-          if (!ALLOWED_RAW_TAGS.has(node.tag)) return '';
-          return node.close ? `</${node.tag}>` : `<${node.tag}>`;
+          return `<img src="${escapeHtml(urlFor(node.url, true))}" alt="${escapeHtml(node.alt)}"${titleAttr(node.title)}>`;
+        case 'el':
+          return elementToHtml(node, options, topLevel);
         case 'auto': {
           const href =
-            node.kind === 'url' ? node.url : `https://www.reddit.com/${node.kind}/${node.name}`;
+            node.kind === 'email'
+              ? `mailto:${node.url}`
+              : node.kind === 'url'
+                ? node.url
+                : `https://www.reddit.com/${node.kind}/${node.name}`;
           return `<a href="${escapeHtml(href)}">${escapeHtml(autoLinkLabel(node))}</a>`;
         }
       }
@@ -142,7 +209,7 @@ function alertToHtml(node, options) {
 function tableToHtml(node, options) {
   const cell = (tag, inlineNodes, column) => {
     const align = node.al[column] ? `text-align:${node.al[column]};` : '';
-    return `<${tag}${styleAttr(options, tag, align)}>${inlineToHtml(inlineNodes, options)}</${tag}>`;
+    return `<${tag}${styleAttr(options, tag, align)}>${inlineFramed(inlineNodes, options)}</${tag}>`;
   };
   const headCells = node.head.map((c, column) => cell('th', c, column)).join('');
   // Rows are one source line each, after the header and the delimiter row.
@@ -160,7 +227,7 @@ function tableToHtml(node, options) {
 function listToHtml(node, options) {
   const tag = node.ordered ? 'ol' : 'ul';
   const startAttr = node.ordered && node.start !== 1 ? ` start="${node.start}"` : '';
-  const items = node.items
+  const items = node.c
     .map((item) => {
       const isTask = item.task !== null;
       const liStyle = isTask ? ' style="list-style:none"' : '';
@@ -175,37 +242,46 @@ function listToHtml(node, options) {
 
 /**
  * Compile block nodes to HTML.
- * @param {object[]} blocks block nodes
- * @param {{lines?: boolean, inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options lines = add data-line source line numbers (live preview only); inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export
+ * @param {object|object[]} blocks a `doc` node or an array of block nodes
+ * @param {{allowUnsafe?: boolean, lines?: boolean, inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options lines = add data-line source line numbers (live preview only); inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export
  * @param {boolean} [tight] render paragraphs without <p> (tight list items)
  */
 export function blocksToHtml(blocks, options, tight) {
-  return blocks
-    .map((node) => {
-      const line = lineAttr(options, node.line);
-      switch (node.t) {
-        case 'p':
-          return tight
-            ? inlineToHtml(node.c, options)
-            : `<p${line}>${inlineToHtml(node.c, options)}</p>`;
-        case 'h':
-          return `<h${node.n}${line}>${inlineToHtml(node.c, options)}</h${node.n}>`;
-        case 'hr':
-          return `<hr${line}${styleAttr(options, 'hr')}>`;
-        case 'code':
-          return codeBlockToHtml(node, options);
-        case 'quote':
-          return `<blockquote${line}${styleAttr(options, 'quote')}>${blocksToHtml(node.c, options)}</blockquote>`;
-        case 'alert':
-          return alertToHtml(node, options);
-        case 'details':
-          return `<details${line}><summary>${inlineToHtml(node.sum, options)}</summary>${blocksToHtml(node.c, options)}</details>`;
-        case 'table':
-          return tableToHtml(node, options);
-        case 'list':
-          return listToHtml(node, options);
-      }
-      return '';
-    })
-    .join('\n');
+  const list = blocksOf(blocks);
+  return withFrame(() =>
+    list
+      .map((node) => blockToHtml(node, options, tight))
+      // Hidden HTML and link definitions draw nothing, and leave no blank line behind.
+      .filter((html, index) => html !== '' || !['htmlblock', 'def'].includes(list[index].t))
+      .join('\n')
+  );
+}
+
+function blockToHtml(node, options, tight) {
+  const line = lineAttr(options, node.line);
+  switch (node.t) {
+    case 'p':
+      return tight
+        ? inlineFramed(node.c, options)
+        : `<p${line}>${inlineFramed(node.c, options)}</p>`;
+    case 'h':
+      return `<h${node.n}${line}>${inlineFramed(node.c, options)}</h${node.n}>`;
+    case 'hr':
+      return `<hr${line}${styleAttr(options, 'hr')}>`;
+    case 'code':
+      return codeBlockToHtml(node, options);
+    case 'quote':
+      return `<blockquote${line}${styleAttr(options, 'quote')}>${blocksToHtml(node.c, options)}</blockquote>`;
+    case 'alert':
+      return alertToHtml(node, options);
+    case 'details':
+      return `<details${line}${attributesToHtml(node.a, options)}><summary>${inlineFramed(node.sum, options)}</summary>${blocksToHtml(node.c, options)}</details>`;
+    case 'table':
+      return tableToHtml(node, options);
+    case 'list':
+      return listToHtml(node, options);
+    case 'htmlblock':
+      return inlineToHtml(node.c, options, true);
+  }
+  return ''; // def (a link definition) draws nothing
 }

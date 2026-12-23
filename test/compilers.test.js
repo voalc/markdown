@@ -13,7 +13,9 @@ test('GFM: spoiler -> <details>, superscript -> <sup>', () => {
 test('GFM keeps task lists, alerts, tables and fenced code', () => {
   assert.equal(md('- [x] a\n- [ ] b', 'gfm'), '- [x] a\n- [ ] b\n');
   assert.equal(md('> [!NOTE]\n> hi', 'gfm'), '> [!NOTE]\n> hi\n');
-  assert.match(md('| a | b |\n|---|---|\n| 1 | 2 |', 'gfm'), /\| --- \| --- \|/);
+  // GFM keeps the delimiter row as written; the other dialects write their own.
+  assert.equal(md('| a | b |\n|---|---|\n| 1 | 2 |', 'gfm'), '| a | b |\n|---|---|\n| 1 | 2 |\n');
+  assert.match(md('| a | b |\n|---|---|\n| 1 | 2 |', 'reddit'), /\| --- \| --- \|/);
   assert.equal(md('```js\nlet a\n```', 'gfm'), '```js\nlet a\n```\n');
 });
 
@@ -57,8 +59,9 @@ test('r/ and u/ links: bare on Reddit, real links elsewhere', () => {
   assert.equal(md('r/rust', 'gfm'), '[r/rust](https://www.reddit.com/r/rust)\n');
 });
 
-test('entities are decoded in every output', () => {
-  for (const t of ['gfm', 'reddit', 'cm']) assert.equal(md('A&#x20;B &copy;', t), 'A B \u00a9\n');
+test('entities are decoded in every output, except GFM, which writes them as typed', () => {
+  for (const t of ['reddit', 'cm']) assert.equal(md('A&#x20;B &copy;', t), 'A B \u00a9\n');
+  assert.equal(md('A&#x20;B &copy;', 'gfm'), 'A&#x20;B &copy;\n');
 });
 
 test('escaped characters survive a round trip', () => {

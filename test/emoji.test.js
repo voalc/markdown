@@ -8,10 +8,13 @@ import { toPlain } from '../src/js/compilers/plain.js';
 import { EMOJI } from '../src/js/utils/emoji.js';
 import { md } from './helpers.js';
 
+/** The blocks of a parsed document: parse() returns a `doc` node, and these tests read its children. */
+const blocks = (source) => parse(source).c;
+
 const HEART = '\u2764\uFE0F'; // U+FE0F makes browsers draw the colourful emoji, not a text symbol
 
 test('a shortcode becomes the emoji itself, as a plain text node', () => {
-  assert.deepEqual(parse(':heart:')[0].c, [{ t: 'text', v: HEART }]);
+  assert.deepEqual(blocks(':heart:')[0].c, [{ t: 'text', v: HEART }]);
 });
 
 test('shortcodes become emoji in GFM, Reddit and CommonMark', () => {
@@ -25,7 +28,7 @@ test('shortcodes become emoji in GFM, Reddit and CommonMark', () => {
 });
 
 test('shortcodes become emoji in plain text and HTML', () => {
-  const ast = parse('**Done** :white_check_mark: :rocket:');
+  const ast = blocks('**Done** :white_check_mark: :rocket:');
   assert.equal(toPlain(ast), 'Done ✅ 🚀\n');
   assert.equal(blocksToHtml(ast, {}), '<p><strong>Done</strong> ✅ 🚀</p>');
 });
@@ -54,7 +57,7 @@ test('shortcodes are left alone in code, when escaped and inside URLs', () => {
   assert.equal(md('`:heart:`', 'gfm'), '`:heart:`\n');
   assert.equal(md('```\n:heart:\n```', 'gfm'), '```\n:heart:\n```\n');
   assert.equal(md('\\:heart:', 'gfm'), '\\:heart:\n');
-  assert.equal(parse('see https://a.b/:heart:')[0].c.filter((n) => n.t === 'auto').length, 1);
+  assert.equal(blocks('see https://a.b/:heart:')[0].c.filter((n) => n.t === 'auto').length, 1);
 });
 
 test('the table is well formed', () => {

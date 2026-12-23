@@ -5,6 +5,7 @@
  */
 
 import { blocksToHtml, escapeHtml } from './html.js';
+import { blocksOf } from './ast.js';
 import { getTheme, MONO } from './themes.js';
 import { documentTitle } from '../utils/file-names.js';
 
@@ -85,10 +86,9 @@ thead{display:table-header-group}
 
 /** Every Mermaid diagram source in the document, so the caller can draw them before exporting. */
 export function findMermaidCodes(blocks, found = new Set()) {
-  for (const block of blocks) {
+  for (const block of blocksOf(blocks)) {
     if (block.t === 'code' && block.lang === 'mermaid') found.add(block.v);
-    if (block.c) findMermaidCodes(block.c, found); // quote, alert, details
-    if (block.items) block.items.forEach((item) => findMermaidCodes(item.c, found)); // list
+    if (block.c) findMermaidCodes(block.c, found); // quote, alert, details, list (its items hold blocks)
   }
   return [...found];
 }

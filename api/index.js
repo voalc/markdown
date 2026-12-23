@@ -19,10 +19,13 @@ import { toPlain } from '../src/js/compilers/plain.js';
 import { blocksToHtml } from '../src/js/compilers/html.js';
 import { toHtmlDocument } from '../src/js/compilers/document.js';
 import { analyzeCompatibility, FLAVORS } from '../src/js/compilers/compatibility.js';
+import { collectWarnings } from '../src/js/compilers/warnings.js';
 import { THEMES } from '../src/js/compilers/themes.js';
 import { stripByteOrderMark } from '../src/js/utils/file-names.js';
 
 export { parse };
+
+/** @typedef {{code: 'tag-stripped'|'attr-stripped', tag: string, attr?: string, line: number, message: string}} Warning */
 
 /** Longest input accepted by default, in characters. Override with the `maxLength` option. */
 export const DEFAULT_MAX_LENGTH = 200_000;
@@ -111,17 +114,44 @@ function checkOptions(options) {
  * @param {string} [options.title] `document` only: the page title (default: the first heading)
  * @param {boolean} [options.forPrint] `document` only: no script; spoilers and folds are shown
  * @param {number} [options.maxLength] longest accepted input in characters (default 200,000)
+ * @param {(warning: Warning) => void} [options.onWarning] called once for each unsafe tag or attribute that is hidden
  * @returns {string}
  * @throws {ConversionError}
  */
 export function convert(markdown, to, options = {}) {
+  return convertDetailed(markdown, to, options).output;
+}
+
+/**
+ * Like convert(), and also says what was left out. Unsafe HTML (script, iframe, `on*` handlers,
+ * `javascript:` addresses...) is never deleted from your text, but it is hidden from every output;
+ * each hidden tag or attribute is one warning.
+ * @param {string} markdown
+ * @param {string} to
+ * @param {object} [options] same as convert()
+ * @returns {{output: string, warnings: Warning[]}}
+ * @throws {ConversionError}
+ */
+export function convertDetailed(markdown, to, options = {}) {
   if (!Object.hasOwn(OUTPUTS, to)) {
     const valid = Object.keys(OUTPUTS).join(', ');
     throw new ConversionError('UNKNOWN_FORMAT', `unknown format "${to}" (use ${valid})`);
   }
   checkOptions(options);
   const text = readInput(markdown, options);
-  return guarded(() => OUTPUTS[to].run(parse(text), options));
+  return guarded(() => {
+    const ast = parse(text);
+    const warnings = reportWarnings(ast, options);
+    return { output: OUTPUTS[to].run(ast, options), warnings };
+  });
+}
+
+/** Collect the document's warnings and hand each to `options.onWarning`, if given. */
+function reportWarnings(ast, options) {
+  const warnings = collectWarnings(ast);
+  if (typeof options.onWarning === 'function')
+    warnings.forEach((warning) => options.onWarning(warning));
+  return warnings;
 }
 
 /**
@@ -144,21 +174,26 @@ export function convertAll(markdown, to, options = {}) {
   const text = readInput(markdown, options);
   return guarded(() => {
     const ast = parse(text);
+    reportWarnings(ast, options); // once for the document, not once per format
     return Object.fromEntries(wanted.map((id) => [id, OUTPUTS[id].run(ast, options)]));
   });
 }
 
 /**
- * What would not survive intact in each chat or Markdown flavor: features the text uses that a
- * flavor has to change (`adapted`) or cannot show at all (`lost`), worst first.
+ * What would not survive intact: for each chat or Markdown flavor, the features the text uses that
+ * the flavor has to change (`adapted`) or cannot show at all (`lost`), worst first, and the
+ * `warnings` for unsafe HTML that every output hides.
  * @param {string} markdown
  * @param {{maxLength?: number}} [options]
- * @returns {Record<'gfm'|'reddit'|'discord'|'slack'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>}
+ * @returns {{flavors: Record<'gfm'|'reddit'|'discord'|'slack'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>, warnings: Warning[]}}
  * @throws {ConversionError}
  */
 export function analyze(markdown, options = {}) {
   const text = readInput(markdown, options);
-  return guarded(() => analyzeCompatibility(parse(text)));
+  return guarded(() => {
+    const ast = parse(text);
+    return { flavors: analyzeCompatibility(ast), warnings: collectWarnings(ast) };
+  });
 }
 
 /** The flavors analyze() reports on. */
