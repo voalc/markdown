@@ -38,6 +38,8 @@ An extension for the website is a single JSON file. It is data, not code: it can
 }
 ```
 
+[Example Repo](https://github.com/amalbenny/md-studio-ext-sample)
+
 | Field | Rule |
 | --- | --- |
 | `format` | Always `1`. |
