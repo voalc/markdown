@@ -27,6 +27,7 @@ const notes = analyze(text).flavors.slack; // was analyze(text).slack
 ### Added
 
 - Any HTML tag and attribute is read, previewed and kept, including HTML blocks and comments. Filtered unsafe parts are listed on the website and reported by the library (`convertDetailed()`, `onWarning`, `analyze().warnings`).
+- JSON extensions can set what each flavor writes (`as`) and define new output formats (`dialects`).
 - A guide: *Markdown extensions in Markdown Studio*. `npm run extension -- validate|pin|verify` maintains the approved list.
 - The library is documented as the npm package `@voalc/markdown-studio` (`npm i @voalc/markdown-studio`) in the README, the library README and the guide, with usage examples.
 - A workflow publishes a new library version to npm when a push to `main` changes the package contents.

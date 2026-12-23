@@ -6,8 +6,9 @@
 import { $ } from './dom.js';
 import { toast } from './clipboard.js';
 import { openMenu } from './menus.js';
-import { update } from './preview.js';
-import { setExtensions } from './pipeline.js';
+import { syncView } from './preview.js';
+import { showDialects } from './toolbar.js';
+import { setExtensions, dialects } from './pipeline.js';
 import { frontMatter } from '../extensions/front-matter.js';
 import { highlight } from '../extensions/highlight.js';
 import { APPROVED } from '../extensions/approved.js';
@@ -38,7 +39,8 @@ function save() {
 
 function apply() {
   setExtensions([...active.values()]);
-  update();
+  showDialects(dialects());
+  syncView();
 }
 
 function turnOff(id) {

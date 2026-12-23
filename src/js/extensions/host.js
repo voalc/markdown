@@ -9,6 +9,7 @@
  *   postParse(ast, ctx) -> ast|undefined change the finished tree
  *   render: { type: { html, gfm, ... } } render(node, helpers) -> string, per output format
  *   notes: [{ type, label, fallbacks }]  what analyze() says about the extension's nodes
+ *   dialects: [{ name, label, base, styles }]  extra output formats (dialect.js)
  *   allow: { tags, attributes }          show these although the HTML policy filters them out
  *   allowUnsafe: true                    show everything the HTML policy filters out
  *
@@ -82,6 +83,7 @@ export function compileExtensions(extensions = []) {
     inline: [],
     render: new Map(),
     notes: [],
+    dialects: new Map(),
     tags: new Set(),
     attributes: new Set(),
     allowUnsafe: false,
@@ -107,11 +109,18 @@ export function compileExtensions(extensions = []) {
       for (const rule of extension[key] ?? [])
         host[key].push(guardedRule(name, `${key} rule`, rule));
     }
+    for (const dialect of extension.dialects ?? []) {
+      if (host.dialects.has(dialect.name))
+        throw invalid(`"${name}": dialect "${dialect.name}" is already taken`);
+      host.dialects.set(dialect.name, dialect);
+    }
     for (const [type, targets] of Object.entries(extension.render ?? {})) {
       if (CORE_TYPES.has(type)) throw invalid(`"${name}": "${type}" is a built-in node type`);
       if (host.render.has(type)) throw invalid(`"${name}": node type "${type}" is already taken`);
       for (const [target, render] of Object.entries(targets)) {
-        if (!TARGETS.includes(target) || typeof render !== 'function')
+        const known =
+          TARGETS.includes(target) || extension.dialects?.some((d) => d.name === target);
+        if (!known || typeof render !== 'function')
           throw invalid(`"${name}": render.${type}.${target} is not a renderer for a known format`);
       }
       host.render.set(type, { name, targets });
@@ -164,12 +173,9 @@ export function keptWarnings(host, warnings) {
   });
 }
 
-/** One extension node as the compilers' `raw` node, or its children when it has no renderer. */
-function renderNode(host, node, target) {
-  const { name, targets } = host.render.get(node.t);
-  const render = targets[target];
-  if (!render) return node.c ?? [];
-  const helpers = {
+/** What a renderer gets: the format, escaping, and the node's children written in that format. */
+function helpersFor(host, node, target) {
+  return {
     target,
     escape: escapeHtml,
     /** The node's children in this output format. */
@@ -190,6 +196,24 @@ function renderNode(host, node, target) {
       return compiled.replace(/\n+$/, '');
     },
   };
+}
+
+/** A built-in node written with a dialect's own markers. */
+function styleNode(host, node, { base, styles }) {
+  const { open, close } = styles.get(node.t);
+  const { children } = helpersFor(host, node, base);
+  const url = node.url ?? '';
+  const fill = (text) => text.replace(/\{url\}/g, () => url);
+  return [{ t: 'raw', v: fill(open) + children() + fill(close), line: node.line, gap: node.gap }];
+}
+
+/** One extension node as the compilers' `raw` node, or its children when it has no renderer. */
+function renderNode(host, node, target) {
+  const { name, targets } = host.render.get(node.t);
+  const base = host.dialects.get(target)?.base ?? target;
+  const render = targets[target] ?? targets[base];
+  if (!render) return node.c ?? [];
+  const helpers = helpersFor(host, node, base);
   const out = run(name, `render.${node.t}.${target}`, () => {
     const text = render(node, helpers);
     if (typeof text !== 'string') throw new Error('a renderer must return a string');
@@ -200,14 +224,25 @@ function renderNode(host, node, target) {
 
 /** A copy of the tree ready for one output format. The parsed tree itself is not changed. */
 export function lower(host, ast, target) {
-  if (!host.render.size && !host.allowUnsafe && !host.tags.size && !host.attributes.size)
+  const dialect = host.dialects.get(target);
+  if (
+    !dialect &&
+    !host.render.size &&
+    !host.allowUnsafe &&
+    !host.tags.size &&
+    !host.attributes.size
+  )
     return ast;
   const walk = (value) => {
     if (Array.isArray(value))
       return value.flatMap((item) => {
         if (!item || typeof item !== 'object' || Array.isArray(item)) return [walk(item)];
         const copy = walk(item);
-        return host.render.has(copy.t) ? renderNode(host, copy, target) : [copy];
+        if (host.render.has(copy.t)) return renderNode(host, copy, target);
+        // An unsafe link is left to the compiler, which hides its address.
+        return dialect?.styles.has(copy.t) && !copy.unsafe
+          ? styleNode(host, copy, dialect)
+          : [copy];
       });
     if (!value || typeof value !== 'object') return value;
     const copy = {};

@@ -55,3 +55,26 @@ export function initToolbar() {
   ).join('');
   $('tb').addEventListener('pointerdown', (e) => e.preventDefault());
 }
+
+/** A chip and a Copy menu item for each dialect the switched-on extensions add. */
+export function showDialects(list) {
+  document.querySelectorAll('.dialect').forEach((node) => node.remove());
+  for (const { name, label } of list) {
+    const chip = document.createElement('button');
+    chip.className = 'chip dialect';
+    chip.dataset.fmt = name;
+    chip.textContent = label;
+    $('chips').append(chip);
+    const item = document.createElement('button');
+    item.className = 'mi dialect';
+    Object.assign(item.dataset, { act: 'copy-dialect', dialect: name, label });
+    const words = document.createElement('span');
+    words.className = 't';
+    const title = document.createElement('b');
+    title.textContent = label;
+    words.append(title);
+    item.append(words);
+    $('mCopy').append(item);
+  }
+  if (!FL[state.ofmt] && !list.some(({ name }) => name === state.ofmt)) state.ofmt = 'gfm';
+}

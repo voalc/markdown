@@ -25,14 +25,14 @@ test('every approved entry is pinned', () => {
 
 test('pinning records the commit and checksum, and an upgrade moves both', async () => {
   const { entry } = await pin([], first, serve(sample));
-  assert.equal(entry.version, '1.0.0');
+  assert.equal(entry.version, JSON.parse(sample).version);
   assert.ok(manifestUrl(entry).includes(first.commit));
   await downloadManifest(entry, serve(sample));
 
-  const changed = sample.replace('1.0.0', '1.1.0');
+  const changed = sample.replace(JSON.parse(sample).version, '9.0.0');
   await assert.rejects(downloadManifest(entry, serve(changed)), /checksum/);
   const next = await pin([entry], { ...first, commit: 'b'.repeat(40) }, serve(changed));
-  assert.equal(next.entry.version, '1.1.0');
+  assert.equal(next.entry.version, '9.0.0');
   assert.notEqual(next.entry.sha256, entry.sha256);
 });
 

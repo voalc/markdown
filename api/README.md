@@ -226,6 +226,8 @@ const mention = {
 };
 ```
 
+An extension can also list `dialects` (see the [extensions guide](../site/guide/extensions.md)); pass a dialect's name as `to`.
+
 Give a renderer for every format you care about: a format without one writes the node's children,
 or nothing. Escape text you put into HTML.
 

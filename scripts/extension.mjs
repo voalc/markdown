@@ -57,8 +57,11 @@ async function main() {
   const { APPROVED } = await import(REGISTRY);
 
   if (command === 'validate' && first) {
-    declarativeExtension(JSON.parse(await readFile(first, 'utf8')));
+    const { notes } = declarativeExtension(JSON.parse(await readFile(first, 'utf8')));
     console.log('The manifest is valid.');
+    for (const { label, fallbacks } of notes)
+      for (const [flavor, { level, fallback }] of Object.entries(fallbacks))
+        console.warn(`warning: ${label} is ${level} in ${flavor}: ${fallback}`);
   } else if (command === 'verify') {
     for (const entry of APPROVED) {
       await downloadManifest(entry);

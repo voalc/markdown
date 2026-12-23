@@ -9,20 +9,18 @@
  *
  * A block is written `:::note`, its text, then `:::`. GitHub output keeps the source, HTML draws
  * the tag with class "x-<rule>" (prefixed so a document cannot borrow the site's own classes),
- * and every other format keeps the words.
+ * and every other format keeps the words. A rule's `as` changes what a format writes, and
+ * `dialects` adds formats of the extension's own (see dialect.js).
  */
-import { ConversionError } from './errors.js';
+import { NAME, invalid, readDialects, ruleOutput } from './dialect.js';
 
 const INLINE_TAGS = 'mark ins del sub sup kbd samp var abbr small u s strong em span'.split(' ');
 const BLOCK_TAGS = 'div aside section blockquote'.split(' ');
-const NAME = /^[a-z][a-z0-9-]{0,29}$/;
 /** Punctuation only; no backtick or backslash, which would reach into code spans and escapes. */
 const DELIMITER = /^[!#$%&*+,./:;=?@^|~{}()<>[\]-]{2,4}$/;
 const MAX_RULES = 20;
 /** How far a block looks for its closing `:::`, so many unclosed openers stay fast. */
 const MAX_BLOCK_LINES = 2000;
-
-const invalid = (message) => new ConversionError('INVALID_EXTENSION', message);
 
 function checkRule(rule, tags, seen) {
   if (!NAME.test(rule?.name ?? '') || seen.has(rule.name))
@@ -63,35 +61,6 @@ function blockRule({ marker }, type) {
   };
 }
 
-/** One node type's output in every format. */
-function renderers({ tag, name, open, close }, block) {
-  const words = (node, { children }) => children();
-  return {
-    html: (node, { children }) => `<${tag} class="x-${name}">${children()}</${tag}>`,
-    gfm: block ? (node) => node.raw : (node, { children }) => `${open}${children()}${close}`,
-    reddit: words,
-    discord: words,
-    slack: words,
-    cm: words,
-    txt: words,
-  };
-}
-
-function note(type, label, source) {
-  const lost = { level: 'lost', fallback: 'plain text' };
-  return {
-    type,
-    label,
-    fallbacks: {
-      gfm: { level: 'lost', fallback: `shown as written, with ${source}` },
-      reddit: lost,
-      discord: lost,
-      slack: lost,
-      cm: lost,
-    },
-  };
-}
-
 /**
  * @param {object} manifest parsed JSON (see the comment above)
  * @returns {object} an extension
@@ -103,10 +72,13 @@ export function declarativeExtension(manifest) {
   if (!NAME.test(name ?? '')) throw invalid('the manifest needs a short lower-case name');
   if (!Array.isArray(inline) || !Array.isArray(blocks))
     throw invalid('inline and blocks must be arrays');
-  if (!(inline.length + blocks.length) || inline.length + blocks.length > MAX_RULES)
-    throw invalid(`a manifest holds 1 to ${MAX_RULES} rules`);
+  const dialects = readDialects(manifest.dialects);
+  const count = inline.length + blocks.length;
+  if (!(count + dialects.length) || count > MAX_RULES)
+    throw invalid(`a manifest holds 1 to ${MAX_RULES} rules, or dialects`);
 
   const extension = { name: `declarative:${name}`, inline: [], block: [], render: {}, notes: [] };
+  extension.dialects = dialects;
   const seen = new Set();
   for (const rule of inline) {
     checkRule(rule, INLINE_TAGS, seen);
@@ -114,16 +86,18 @@ export function declarativeExtension(manifest) {
       throw invalid(`"${rule.name}": open and close are 2 to 4 punctuation characters`);
     const type = `${name}/${rule.name}`;
     extension.inline.push(inlineRule(rule, type));
-    extension.render[type] = renderers(rule, false);
-    extension.notes.push(note(type, rule.name, `its ${rule.open} signs`));
+    const { render, fallbacks } = ruleOutput(rule, false, dialects);
+    extension.render[type] = render;
+    extension.notes.push({ type, label: rule.name, fallbacks });
   }
   for (const rule of blocks) {
     checkRule(rule, BLOCK_TAGS, seen);
     if (!NAME.test(rule.marker ?? '')) throw invalid(`"${rule.name}": marker must be a word`);
     const type = `${name}/${rule.name}`;
     extension.block.push(blockRule(rule, type));
-    extension.render[type] = renderers(rule, true);
-    extension.notes.push(note(type, rule.name, 'its ::: lines'));
+    const { render, fallbacks } = ruleOutput(rule, true, dialects);
+    extension.render[type] = render;
+    extension.notes.push({ type, label: rule.name, fallbacks });
   }
   return extension;
 }

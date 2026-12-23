@@ -48,6 +48,44 @@ An extension for the website is a single JSON file. It is data, not code: it can
 | `blocks` rules | `marker` is a word. A line `:::marker` opens the block and `:::` closes it, within 2,000 lines. |
 | Block `tag` | `div`, `aside`, `section` or `blockquote`. |
 
+## Choose what each flavor writes
+
+Without instructions, GitHub output keeps your source and the other flavors keep the words. Add `as` to a rule to change that:
+
+```json
+"as": { "gfm": "tag", "reddit": { "open": "*", "close": "*" } }
+```
+
+| Value | Writes |
+| --- | --- |
+| `"tag"` | The rule's HTML tag, such as `<ins>text</ins>`. GitHub and CommonMark only. |
+| `"keep"` | Your source, unchanged. |
+| `"text"` | The words only. |
+| `"quote"` | A block as a quote. |
+| `{ "open": "~~", "close": "~~" }` | The words between these markers. |
+
+A flavor that cannot show your syntax as it is gets a warning in Markdown Studio, and `validate` lists them.
+
+## Add a dialect
+
+A dialect is a new output format with its own chip and **Copy** item. `base` is the format it starts from: `gfm`, `reddit`, `discord`, `slack`, `cm`, or `txt` to build from plain text. `styles` then sets how `strong`, `em`, `del`, `sup`, `sub`, `spoiler`, `heading`, `link` and `quote` are written. In a link, `{url}` becomes the address.
+
+```json
+"dialects": [
+  {
+    "name": "bbcode",
+    "label": "BBCode",
+    "base": "txt",
+    "styles": {
+      "strong": { "open": "[b]", "close": "[/b]" },
+      "link": { "open": "[url={url}]", "close": "[/url]" }
+    }
+  }
+]
+```
+
+Rules can name a dialect in `as`. Markers are up to 40 characters, without `<`, `](` or line breaks.
+
 A file holds 1 to 20 rules and at most 32 KB. Inside a block, text is read as paragraphs: bold and links work, but lists and headings stay as typed. In HTML the tag gets the class `x-` plus the rule name. GitHub output keeps your source, and Reddit, Discord, Slack, CommonMark and plain text keep the words.
 
 ## Publish and pin

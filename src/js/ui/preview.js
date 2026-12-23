@@ -5,7 +5,7 @@
 
 import { $, ed, pv, raw, main, outPane } from './dom.js';
 import { state } from './state.js';
-import { parseDocument, lowered } from './pipeline.js';
+import { parseDocument, lowered, dialects } from './pipeline.js';
 import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 import { toSlack } from '../compilers/slack.js';
@@ -44,7 +44,8 @@ const OUTPUT_FORMATS = {
  * Produce the text shown in the Output tab for one format key (gfm, reddit, discord, slack, cm, txt, html, ast).
  */
 export function generateOutput(formatKey, ast, options) {
-  const format = OUTPUT_FORMATS[formatKey] || OUTPUT_FORMATS.ast;
+  const base = dialects().find((dialect) => dialect.name === formatKey)?.base;
+  const format = OUTPUT_FORMATS[base ?? formatKey] || OUTPUT_FORMATS.ast;
   return format(format === OUTPUT_FORMATS.ast ? ast : lowered(ast, formatKey), options);
 }
 

@@ -25,5 +25,8 @@ export function parseDocument(text) {
 /** The tree ready to be written as `target` (gfm, html, slack...). */
 export const lowered = (ast, target) => lower(host, ast, target);
 
+/** The output formats the switched-on extensions add. */
+export const dialects = () => [...host.dialects.values()];
+
 /** What the compatibility strip should say about extension syntax. */
 export const extensionNotes = () => host.notes;

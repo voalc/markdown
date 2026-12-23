@@ -139,12 +139,9 @@ export function convert(markdown, to, options = {}) {
  * @throws {ConversionError}
  */
 export function convertDetailed(markdown, to, options = {}) {
-  if (!Object.hasOwn(OUTPUTS, to)) {
-    const valid = Object.keys(OUTPUTS).join(', ');
-    throw new ConversionError('UNKNOWN_FORMAT', `unknown format "${to}" (use ${valid})`);
-  }
-  checkOptions(options);
   const host = compileExtensions(options.extensions);
+  checkFormats([to], host);
+  checkOptions(options);
   const text = readInput(markdown, options);
   return guarded(() => {
     const ast = read(text, host);
@@ -161,17 +158,30 @@ function reportWarnings(ast, options, host) {
   return warnings;
 }
 
+/** Check format ids: the built-in ones and the dialects the extensions add. */
+function checkFormats(ids, host) {
+  for (const id of ids) {
+    if (Object.hasOwn(OUTPUTS, id) || host.dialects.has(id)) continue;
+    const valid = [...Object.keys(OUTPUTS), ...host.dialects.keys()].join(', ');
+    throw new ConversionError('UNKNOWN_FORMAT', `unknown format "${id}" (use ${valid})`);
+  }
+}
+
 /** Parse with the extensions' rules and hooks. */
 const read = (text, host) => parseWith(host, text, parse$);
 
 /** Write one format. Only an extension can switch the safety policy off, never an option. */
 const write = (ast, to, options, host) =>
-  OUTPUTS[to].run(lower(host, ast, to === 'document' ? 'html' : to), {
-    ...options,
-    // The page title is plain text, so it is read before extensions write their HTML.
-    title: to === 'document' ? options.title || documentTitle(ast) : options.title,
-    allowUnsafe: host.allowUnsafe,
-  });
+  // A dialect is written by the compiler of the format it is built on.
+  OUTPUTS[host.dialects.get(to)?.base ?? to].run(
+    lower(host, ast, to === 'document' ? 'html' : to),
+    {
+      ...options,
+      // The page title is plain text, so it is read before extensions write their HTML.
+      title: to === 'document' ? options.title || documentTitle(ast) : options.title,
+      allowUnsafe: host.allowUnsafe,
+    }
+  );
 
 /**
  * Parse Markdown into the syntax tree (docs/ast.md).
@@ -196,14 +206,9 @@ export function parse(markdown, options = {}) {
  */
 export function convertAll(markdown, to, options = {}) {
   const wanted = to ?? Object.keys(OUTPUTS).filter((id) => id !== 'document');
-  for (const id of wanted) {
-    if (!Object.hasOwn(OUTPUTS, id)) {
-      const valid = Object.keys(OUTPUTS).join(', ');
-      throw new ConversionError('UNKNOWN_FORMAT', `unknown format "${id}" (use ${valid})`);
-    }
-  }
-  checkOptions(options);
   const host = compileExtensions(options.extensions);
+  checkFormats(wanted, host);
+  checkOptions(options);
   const text = readInput(markdown, options);
   return guarded(() => {
     const ast = read(text, host);

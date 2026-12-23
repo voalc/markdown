@@ -1,7 +1,16 @@
 /** Types for the Markdown Studio library (api/index.js). */
 
 export type OutputFormat =
-  'gfm' | 'reddit' | 'discord' | 'slack' | 'cm' | 'txt' | 'html' | 'document';
+  | 'gfm'
+  | 'reddit'
+  | 'discord'
+  | 'slack'
+  | 'cm'
+  | 'txt'
+  | 'html'
+  | 'document'
+  /** A dialect added by an extension. */
+  | (string & {});
 
 export type Flavor = 'gfm' | 'reddit' | 'discord' | 'slack' | 'cm';
 
@@ -78,6 +87,13 @@ export interface Extension {
     type: string;
     label: string;
     fallbacks: Partial<Record<Flavor, { level: 'adapted' | 'lost'; fallback: string }>>;
+  }[];
+  /** Extra output formats, each written by the compiler of its `base`. */
+  dialects?: {
+    name: string;
+    label: string;
+    base: Flavor | 'txt';
+    styles: Map<string, { open: string; close: string }>;
   }[];
   /** Show these although the HTML safety policy filters them out. */
   allow?: { tags?: string[]; attributes?: string[] };

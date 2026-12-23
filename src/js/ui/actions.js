@@ -36,6 +36,7 @@ const ACTIONS = {
   'copy-discord': copyAs('discord', 'Discord Markdown'),
   'copy-slack': copyAs('slack', 'Slack mrkdwn'),
   'copy-cm': copyAs('cm', 'CommonMark'),
+  'copy-dialect': ({ dataset }) => copyAs(dataset.dialect, dataset.label)(),
   // The main Copy button copies whatever the right pane is currently showing.
   'copy-cur': () => {
     if (state.rv === 'preview') return copyRich();
@@ -81,7 +82,7 @@ export function initActions() {
     if ((target = event.target.closest('[data-act]'))) {
       closeMenu();
       const action = ACTIONS[target.dataset.act];
-      if (action) action();
+      if (action) action(target);
       return;
     }
     if ((target = event.target.closest('[data-m]'))) return setMode(target.dataset.m);
