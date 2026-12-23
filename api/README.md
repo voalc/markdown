@@ -43,6 +43,41 @@ convert('Hello **world**', 'slack'); // 'Hello *world*\n'
 convert('# Title', 'document', { theme: 'sepia' }); // a complete HTML page
 ```
 
+## Command line
+
+No install needed:
+
+```bash
+npx @voalc/markdown-studio slack release.md          # print the result
+npx @voalc/markdown-studio reddit post.md --strict -o post.reddit.md
+git log -1 --format=%B | npx @voalc/markdown-studio discord --warnings
+```
+
+```text
+npx @voalc/markdown-studio <format> [file.md] [options]
+```
+
+`<format>` is one of `gfm`, `reddit`, `discord`, `slack`, `cm`, `txt`, `html` or `document` (see the
+table under [`convert()`](#convertmarkdown-to-options---string)). Without a file, or with `-`, the
+text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is `markdown-studio`.
+
+| Flag                  | Meaning                                                            |
+| --------------------- | ------------------------------------------------------------------ |
+| `-o, --output <file>` | Write to a file instead of stdout                                  |
+| `--strict`            | Old Reddit: indent code blocks by 4 spaces. Ignored by other formats |
+| `--warnings`          | Print what is adapted, lost or filtered out to stderr              |
+| `--help`              | Show the usage                                                     |
+| `--version`           | Show the version                                                   |
+
+`--warnings` lists compatibility notes for `gfm`, `reddit`, `discord`, `slack` and `cm`, and
+filtered HTML for every format. It does not change the output or the exit code.
+
+The exit code is `0` on success. A bad call, an unreadable or unwritable file or a conversion error
+prints one line to stderr and exits with `1`; the `-o` file is then left as it was.
+
+The command loads no extensions and cannot turn the safety policy off. The library's
+200,000-character limit applies. A file literally named `-` is read as `./-`.
+
 ## How to load it
 
 The package is an ES module.

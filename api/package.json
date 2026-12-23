@@ -1,6 +1,6 @@
 {
   "name": "@voalc/markdown-studio",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "publishConfig": {
     "access": "public"
   },
@@ -9,6 +9,9 @@
   "license": "MIT",
   "main": "./dist/markdown-studio.mjs",
   "types": "./index.d.ts",
+  "bin": {
+    "markdown-studio": "dist/cli.mjs"
+  },
   "exports": {
     ".": {
       "types": "./index.d.ts",

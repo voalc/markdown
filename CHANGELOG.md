@@ -5,6 +5,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-23
+
+### Added
+
+- A command-line tool in `@voalc/markdown-studio`: `npx @voalc/markdown-studio <format> [file.md]`, with `-o`, `--strict`, `--warnings`, `--help` and `--version`. It reads stdin when no file is given.
+
 ## [3.0.0] - 2026-12-23
 
 ### Changed (breaking)
