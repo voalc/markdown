@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-23
+
+### Added
+
 ### Added
 
 - Guides for 2.x at `/guide/v2/`, with a version switcher on every guide page.

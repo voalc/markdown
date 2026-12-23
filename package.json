@@ -1,6 +1,6 @@
 {
   "name": "markdown-studio",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "description": "Markdown Studio: one editor to preview Markdown and export it as rich text, plain text, GitHub, Reddit or CommonMark Markdown.",
   "private": true,
   "type": "module",
