@@ -8,6 +8,9 @@ import { toSlack } from '../src/js/compilers/slack.js';
 import { readFileSync } from 'node:fs';
 import { WELCOME } from '../src/js/sample.js';
 import { KITCHEN_SINK } from '../src/js/kitchen-sink.js';
+import { compileExtensions, parseWith } from '../src/js/extensions/host.js';
+import { highlight } from '../src/js/extensions/highlight.js';
+import { frontMatter } from '../src/js/extensions/front-matter.js';
 
 /** Every node type (`t`) found anywhere in an AST. */
 function nodeTypes(value, found = new Set()) {
@@ -58,6 +61,13 @@ test('the kitchen sink uses every block and inline node type', () => {
   for (const type of [...BLOCK_TYPES, ...INLINE_TYPES]) {
     assert.ok(found.has(type), `kitchen sink has no "${type}" node`);
   }
+});
+
+test('the kitchen sink uses the node types of the bundled extensions', () => {
+  const host = compileExtensions([highlight(), frontMatter()]);
+  const source = `---\ntitle: Test\n---\n\n${KITCHEN_SINK}`;
+  const found = nodeTypes(parseWith(host, source, parse));
+  for (const type of ['highlight', 'frontmatter']) assert.ok(found.has(type), type);
 });
 
 test('the kitchen sink covers all six heading levels and all five alerts', () => {
