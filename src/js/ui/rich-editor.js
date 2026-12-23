@@ -13,6 +13,7 @@ import { update, scheduleUpdate } from './preview.js';
 import { blocksToHtml, escapeHtml } from '../compilers/html.js';
 import { parse } from '../parser/block.js';
 import { htmlToMd } from '../importers/html-to-md.js';
+import { splitSource, rebuildSource } from '../importers/keep-source.js';
 import { tsvToMd } from '../importers/tsv-to-md.js';
 import { pasteIntoTable } from './table-clipboard.js';
 import { toast } from './clipboard.js';
@@ -35,34 +36,92 @@ const exec = (command, value) => document.execCommand(command, false, value);
 const markdownToEditorHtml = (markdown) =>
   blocksToHtml(parse(markdown), { nomm: 1, editor: true, userContent: true });
 
-// The Markdown last drawn in the editor, and how the editor looked then. While nothing has been
-// changed, that Markdown is given back exactly: converting would rewrite markers and spacing.
-let renderedSource = '';
-let renderedHtml = null;
+// What the editor was drawn from. Untouched blocks give their source back exactly, and an edit
+// changes only the words it touched (importers/keep-source.js).
+let drawn = { split: splitSource(''), groups: [], html: null, source: '' };
+
+/** The editor's top-level nodes as HTML, each with the whitespace in front of it. */
+function editorItems(nodes) {
+  const items = [];
+  let lead = '';
+  for (const node of nodes) {
+    if (node.nodeType === 3 && !node.nodeValue.trim()) {
+      lead += node.nodeValue;
+      continue;
+    }
+    const html = node.nodeType === 3 ? escapeHtml(node.nodeValue) : node.outerHTML;
+    items.push({ lead, html });
+    lead = '';
+  }
+  return items;
+}
+
+/** Task boxes become clickable; a disabled <input> written as HTML stays as written. */
+const enableTaskBoxes = (root) =>
+  root
+    .querySelectorAll('input[type=checkbox]:not([data-md-html])')
+    .forEach((checkbox) => (checkbox.disabled = false));
 
 function renderRich(markdown) {
-  rt.innerHTML = markdownToEditorHtml(markdown) || EMPTY_EDITOR_HTML;
+  const split = splitSource(markdown);
+  rt.textContent = '';
+  const nodes = split.segments.map((segment) => {
+    const holder = document.createElement('template');
+    holder.innerHTML = segment.html;
+    enableTaskBoxes(holder.content);
+    const added = [...holder.content.childNodes];
+    rt.append(holder.content, '\n');
+    return added;
+  });
   // Markers alone (a document that is one comment) would leave nowhere to type.
   if (!rt.querySelector(':not(template)')) rt.insertAdjacentHTML('beforeend', EMPTY_EDITOR_HTML);
-  // Task boxes become clickable; a disabled <input> written as HTML stays as written.
-  rt.querySelectorAll('input[type=checkbox]:not([data-md-html])').forEach(
-    (checkbox) => (checkbox.disabled = false)
-  );
-  renderedSource = markdown;
-  renderedHtml = rt.innerHTML;
+  drawn = {
+    split,
+    groups: nodes.map((added) => editorItems(added).map((item) => item.html)),
+    html: rt.innerHTML,
+    source: markdown,
+  };
 }
 
 /**
  * Current WYSIWYG content as Markdown.
  */
 export const richToMd = () => {
-  if (rt.innerHTML === renderedHtml) return renderedSource;
+  if (rt.innerHTML === drawn.html) return drawn.source;
   try {
-    return htmlToMd(rt.innerHTML, true) || '';
+    return rebuildSource(
+      drawn.split,
+      drawn.groups,
+      editorItems(rt.childNodes),
+      (html) => htmlToMd(html, true) || ''
+    );
   } catch {
     return rt.innerText;
   }
 };
+
+/**
+ * Copy and cut without the editor's markers: they carry hidden source (scripts, handlers) that
+ * must not leave the document through the clipboard.
+ */
+function copyWithoutHidden(event) {
+  const selection = getSelection();
+  if (event.defaultPrevented || selection.isCollapsed || !event.clipboardData) return;
+  const holder = document.createElement('div');
+  holder.append(selection.getRangeAt(0).cloneContents());
+  holder.querySelectorAll('template').forEach((template) => template.remove());
+  holder
+    .querySelectorAll('*')
+    .forEach((element) =>
+      [...element.attributes]
+        .filter((attribute) => attribute.name.startsWith('data-md-'))
+        .forEach((attribute) => element.removeAttribute(attribute.name))
+    );
+  event.preventDefault();
+  event.clipboardData.setData('text/html', holder.innerHTML);
+  event.clipboardData.setData('text/plain', String(selection));
+  if (event.type === 'cut') exec('delete');
+}
 
 /**
  * Switch editor mode.
@@ -335,6 +394,8 @@ export function richFormat(action) {
 /** Wire rich-editor events. */
 export function initRichEditor() {
   rt.addEventListener('input', scheduleUpdate);
+  rt.addEventListener('copy', copyWithoutHidden);
+  rt.addEventListener('cut', copyWithoutHidden);
   rt.addEventListener('paste', (event) => {
     if (pasteIntoTable(event)) return; // cells go into the table that has the caret or selection
     event.preventDefault();

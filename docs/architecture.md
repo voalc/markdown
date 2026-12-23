@@ -86,6 +86,8 @@ sequenceDiagram
 
 - The **textarea value is the single source of truth** (for the open draft, see [Drafts](#drafts)). In rich mode, the editable div is converted
   back to Markdown (`richToMd`) on each change, so every output stays consistent.
+  Only what changed is rewritten: `importers/keep-source.js` cuts the source into segments, gives an
+  untouched segment back byte for byte, and merges an edit into the original lines (`utils/diff.js`).
 - `ui/state.js` holds the only shared mutable state (pane, right-pane view, output format, editor
   mode). Everything else is derived.
 - Markup opts into behaviour with attributes (`data-act`, `data-f`, `data-m`, `data-p`,

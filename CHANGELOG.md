@@ -10,6 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The library is documented as the npm package `@voalc/markdown-studio` (`npm i @voalc/markdown-studio`) in the README, the library README and the guide, with usage examples.
 - A workflow publishes a new library version to npm when a push to `main` changes the package contents.
 - **Share links.** **More -> Copy share link** puts the open document inside a link (after `#pre=`, so it is not sent to the server). Opening the link asks first, then adds the document as a new draft and leaves your other drafts alone. A link over 2,000 characters is still copied, with a warning that some apps cut long links. New guide: *Share a Markdown document as a link*.
+- The rich-text editor keeps your Markdown as written. Blocks you do not touch are given back exactly, and an edit changes only the words it touched. Comments, link definitions and hidden unsafe HTML stay in the source, and copying from the editor leaves hidden source out.
 
 ### Security
 
