@@ -158,6 +158,7 @@
   <button class="mi pl" data-act="rename-draft"><span class="ic"><svg class="i"><use href="#i-edit"/></svg></span><span class="t"><b>Rename draft…</b><small>Double-click a tab, or F2 on it</small></span></button>
   <button class="mi pl" data-act="close-draft"><span class="ic"><svg class="i"><use href="#i-x"/></svg></span><span class="t"><b>Close draft</b><small>Deletes it from this device</small></span></button>
   <div class="mdiv"></div>
+  <button class="mi pl" data-act="extensions"><span class="ic"><svg class="i"><use href="#i-code"/></svg></span><span class="t"><b>Extensions…</b><small>Add highlighting, front matter and more</small></span></button>
   <button class="mi pl" data-act="sample"><span class="ic"><svg class="i"><use href="#i-file"/></svg></span><span class="t"><b>Load sample text</b><small>Opens a test document that uses every syntax</small></span></button>
   <label class="mi pl"><span class="ic"><svg class="i"><use href="#i-paste"/></svg></span><span class="t"><b>Convert pasted rich text</b><small>Ctrl+Shift+V pastes plain text</small></span><input type="checkbox" class="tg" id="rp" checked></label>
   <div class="mdiv"></div>
@@ -177,6 +178,8 @@
 </div>
 <div class="dlg" id="mLink" role="dialog" aria-modal="true" aria-label="Link"><b id="lkTitle">Insert link</b><input id="lkUrl" type="url" inputmode="url" placeholder="https://example.com" autocomplete="off"><button class="btn pri" id="lkOk">Add link</button><button class="btn dng" id="lkRm" hidden>Remove link</button></div>
 <div class="dlg" id="mShare" role="dialog" aria-modal="true" aria-label="Shared document"><b>Open shared document?</b><p>This link holds a Markdown document of <span id="shCount"></span> characters. It opens in a new draft, and your other drafts stay as they are. Open it only if you trust who sent it: pictures in it load from other sites.</p><button class="btn pri" id="shOk">Open in new draft</button><button class="btn" id="shNo">Don't open</button></div>
+<div class="dlg" id="mForm" role="alertdialog" aria-modal="true" aria-label="Form in your document"><b>Send this form?</b><p>It would send what you typed <span id="fmWhere"></span>.</p><p>The form is part of the document. It is not from Markdown Studio, and we have nothing to do with it.</p><button class="btn pri" id="fmNo">Block</button><button class="btn" id="fmOk">Send anyway</button></div>
+<div class="dlg" id="mExt" role="dialog" aria-modal="true" aria-label="Extensions"><b>Extensions</b><p>Extra syntax for Preview, Output, Copy and Export. The rich text editor shows it as typed.</p><div id="extList"></div><button class="btn pri" data-act="close">Done</button></div>
 <div class="dlg wide" id="mExport" role="dialog" aria-modal="true" aria-label="Export">
   <b>Export document</b>
   <div class="themes" id="exThemes" role="radiogroup" aria-label="Theme"></div>

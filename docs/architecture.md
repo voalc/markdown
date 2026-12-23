@@ -32,6 +32,12 @@ inside it.
 | ---------------------------- | ------------------------------------------------------------------- |
 | `src/js/parser/block.js`     | Lines -> blocks (headings, lists, tables, quotes, code, details)    |
 | `src/js/parser/inline.js`    | Text -> inline nodes (bold, links, spoilers, superscripts, ...)     |
+| `src/js/parser/html.js`, `html-block.js`, `inline-html.js` | HTML tags, attributes and blocks |
+| `src/js/utils/html-policy.js` | Which tags and attributes are unsafe (labelled, then filtered out)       |
+| `src/js/compilers/warnings.js` | Lists what was filtered out                                             |
+| `src/js/extensions/host.js`  | Checks extensions, runs their hooks, lowers their nodes for output  |
+| `src/js/extensions/declarative.js`, `remote.js`, `approved.js` | JSON extensions; pinned downloads for the website |
+| `src/js/ui/pipeline.js`      | The website's parser with the switched-on extensions                |
 | `src/js/compilers/html.js`   | AST -> HTML (preview, HTML tab, rich-text clipboard)                |
 | `src/js/compilers/markdown.js` | AST -> GFM / Reddit / Discord / CommonMark                      |
 | `src/js/compilers/slack.js`  | AST -> Slack mrkdwn (its syntax differs too much for a dialect branch) |
@@ -86,6 +92,8 @@ sequenceDiagram
 
 - The **textarea value is the single source of truth** (for the open draft, see [Drafts](#drafts)). In rich mode, the editable div is converted
   back to Markdown (`richToMd`) on each change, so every output stays consistent.
+  Only what changed is rewritten: `importers/keep-source.js` cuts the source into segments, gives an
+  untouched segment back byte for byte, and merges an edit into the original lines (`utils/diff.js`).
 - `ui/state.js` holds the only shared mutable state (pane, right-pane view, output format, editor
   mode). Everything else is derived.
 - Markup opts into behaviour with attributes (`data-act`, `data-f`, `data-m`, `data-p`,
@@ -104,6 +112,20 @@ sequenceDiagram
 | execCommand for editing                   | Keeps native undo/redo; still the most reliable option for contenteditable |
 | Zero runtime dependencies                 | One file anyone can open, audit and host anywhere                        |
 | Dev server needs no build                 | Edit, refresh, see it. Low friction for first-time contributors          |
+
+## Extensions
+
+An extension is a plain object: parse rules, `preParse` / `postParse` hooks, one renderer per output
+format, and compatibility notes. Compilers never learn about new node types. Before compiling,
+`lower()` in `extensions/host.js` copies the tree and replaces each extension node with the string
+its renderer wrote, so the built-in `frontMatter()` and `highlight()` work like anyone else's.
+
+| Decision | Reason |
+| -------- | ------ |
+| The website downloads JSON only | Data cannot run code, read drafts or weaken the HTML policy |
+| Only reviewed entries, pinned to a commit and SHA-256 | A repository that changes cannot change what users run |
+| The library never downloads | It stays usable offline and the caller decides what to trust |
+| The rich text editor parses without extensions | Syntax it does not understand stays as typed |
 
 ## Synchronized scrolling
 

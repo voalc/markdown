@@ -75,10 +75,10 @@ async function fromSite(request) {
 async function fromLibraries(request) {
   const cache = await caches.open(LIBRARIES);
   const cached = await cache.match(request);
-  if (cached) return cached;
+  // Older builds saved an "opaque" copy, which cannot pass the integrity check: fetch it again.
+  if (cached && !(request.mode === 'cors' && cached.type === 'opaque')) return cached;
   const response = await fetch(request);
-  // The library is loaded by a plain <script> tag, so the response is "opaque" (status 0);
-  // it can still be stored and replayed to that tag.
+  // A page from an older build still asks with a plain <script> tag, which gets an opaque copy.
   if (response.ok || response.type === 'opaque') await cache.put(request, response.clone());
   return response;
 }

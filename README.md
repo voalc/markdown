@@ -8,7 +8,7 @@ each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown, Disco
 
 **Live app:** [https://markdown.voalc.com/](https://markdown.voalc.com/)
 <!--- Update to new link after uploading v2.0 --->
-**Guides:** [https://markdown.voalc.com/guide/](https://markdown.voalc.com/guide/) (flavor differences, Excel tables, pasting, export)
+**Guides:** [https://markdown.voalc.com/guide/](https://markdown.voalc.com/guide/) (flavor differences, Excel tables, pasting, export, extensions)
 
 ## Use it as a library (npm)
 
@@ -41,6 +41,8 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
   **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option), **Discord Markdown**,
   **Slack mrkdwn** (for bots, webhooks and Block Kit) or **CommonMark**
+- Raw HTML with its attributes is previewed and kept in GitHub output; parts that could run code are filtered out and reported, never deleted from your text
+- [Extensions](https://markdown.voalc.com/guide/extensions/): `==highlight==`, front matter, and reviewed, checksum-pinned JSON extensions from repositories
 - Emoji shortcodes (`:heart:`) and HTML entities (`&hearts;`, `&alpha;`) become real characters in
   every output, so the result works on GitHub, Reddit and anywhere else
 - The Markdown editor and the live preview scroll together
@@ -54,7 +56,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Paste from a web page, Google Docs or Word and get clean Markdown back
 - Work with tables like a spreadsheet: select cells, rows or columns, then copy, cut and paste values to and from Excel, Google Sheets or LibreOffice
 - Works on phones (bottom navigation, touch-sized buttons) and desktops (mouse, keyboard shortcuts)
-- Light and dark themes, no tracking, nothing you type leaves your browser
+- Light and dark themes, no tracking, nothing you type is sent anywhere (pictures and other media in a document load from the sites it names)
 - Ships as **one HTML file** with no runtime dependencies
 - **Installable and offline**: the hosted app is a Progressive Web App, so browsers can install it and it opens with no connection after the first visit
 
@@ -88,6 +90,7 @@ src/
   styles/               base, layout, components, preview, responsive (imported by main.css)
   js/
     parser/             block.js, inline.js     Markdown text  -> AST
+    extensions/         host.js, declarative.js  extra syntax, built in or from JSON
     compilers/          html, markdown, plain   AST            -> output text
                         document.js, themes.js  AST            -> themed standalone page (export)
     importers/          html-to-md.js           pasted HTML    -> Markdown

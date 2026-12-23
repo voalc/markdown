@@ -15,6 +15,9 @@
 
 import { decodeEntity } from '../utils/entities.js';
 import { EMOJI } from '../utils/emoji.js';
+import { isUnsafeUrl } from '../utils/safe-url.js';
+import { normalizeLabel } from './lines.js';
+import { tryHtmlTag } from './inline-html.js';
 
 const ASCII_PUNCTUATION = /[!-\/:-@\[-`{-~]/;
 const LINK_DESTINATION = /^\(\s*(<[^>]*>|[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"([^"]*)")?\s*\)/;
@@ -66,7 +69,7 @@ function findClosingBracket(text, start) {
  * The marker must not follow whitespace, and a longer run of the same character is not a match.
  * @param {boolean} [wordBoundary] for "_": the marker must not be followed by a word character
  */
-function findClosingMarker(text, from, marker, wordBoundary) {
+export function findClosingMarker(text, from, marker, wordBoundary) {
   for (let i = from; i < text.length; i++) {
     const char = text[i];
     if (char === '\\') {
@@ -112,21 +115,61 @@ function tryCodeSpan(text, i) {
   return { node: { t: 'code', v: code }, next: close + run.length };
 }
 
+/**
+ * A reference link or image: `[text][docs]`, `[text][]` or `[text]`, resolved through the
+ * `[docs]: url "title"` definitions. The node keeps how it was written (`ref`, `rk`) so GitHub
+ * output writes the same form.
+ */
+function tryReference(text, label, bracketStart, bracketEnd, isImage, context) {
+  if (!context.defs || !context.defs.size) return null;
+  let key = label;
+  let kind = 'shortcut';
+  let next = bracketEnd + 1;
+  if (text[next] === '[') {
+    const close = text.indexOf(']', next + 1);
+    const given = close > 0 ? text.slice(next + 1, close) : null;
+    if (given !== null && !given.includes('[')) {
+      kind = given === '' ? 'collapsed' : 'full';
+      if (kind === 'full') key = given;
+      next = close + 1;
+    }
+  }
+  if (!key.trim()) return null;
+  const definition = context.defs.get(normalizeLabel(key));
+  if (!definition) return null;
+  const { url, title } = definition;
+  const node = isImage
+    ? { t: 'img', alt: label, url, title, ref: key, rk: kind }
+    : {
+        t: 'link',
+        url,
+        title,
+        ref: key,
+        rk: kind,
+        c: parseInline(label, { ...context, link: 1 }),
+      };
+  if (isUnsafeUrl(url, isImage)) node.unsafe = 1;
+  return { node, next };
+}
+
 function tryLinkOrImage(text, i, context) {
   const isImage = text[i] === '!' && text[i + 1] === '[';
   const isLink = text[i] === '[' && !context.link;
   if (!isImage && !isLink) return null;
   const bracketStart = i + (isImage ? 1 : 0);
   const bracketEnd = findClosingBracket(text, bracketStart);
-  if (!(bracketEnd > 0 && text[bracketEnd + 1] === '(')) return null;
-  const destination = LINK_DESTINATION.exec(text.slice(bracketEnd + 1));
-  if (!destination) return null;
+  if (!(bracketEnd > 0)) return null;
+  const label = text.slice(bracketStart + 1, bracketEnd);
+  const destination =
+    text[bracketEnd + 1] === '(' ? LINK_DESTINATION.exec(text.slice(bracketEnd + 1)) : null;
+  if (!destination) return tryReference(text, label, bracketStart, bracketEnd, isImage, context);
   const url = destination[1].replace(/^<|>$/g, '');
   const title = destination[2];
-  const label = text.slice(bracketStart + 1, bracketEnd);
   const node = isImage
     ? { t: 'img', alt: label, url, title }
-    : { t: 'link', url, title, c: parseInline(label, { link: 1 }) }; // no links inside links
+    : { t: 'link', url, title, c: parseInline(label, { ...context, link: 1 }) }; // no links inside links
+  // Labelled, not removed: the HTML compiler leaves the address out (see utils/safe-url.js).
+  if (isUnsafeUrl(url, isImage)) node.unsafe = 1;
   return { node, next: bracketEnd + 1 + destination[0].length };
 }
 
@@ -139,7 +182,11 @@ function tryEntity(text, i) {
   if (decoded === match[0]) return null; // unknown entity: leave it as text
   const value = decoded.replace(/\u00a0/g, ' ');
   const needsEscape = value.length === 1 && /[\\`*_\[\]<>~^|]/.test(value);
-  return { node: { t: 'text', v: value, esc: needsEscape }, next: i + match[0].length };
+  // `src` is the entity as written, so GitHub output keeps `&copy;` instead of a decoded ©.
+  return {
+    node: { t: 'text', v: value, esc: needsEscape, src: match[0] },
+    next: i + match[0].length,
+  };
 }
 
 /**
@@ -204,27 +251,42 @@ function trySuperscript(text, i, context) {
   return { node: { t: 'sup', c: parseInline(word[1], context) }, next: i + word[0].length };
 }
 
-/** `<https://url>` autolinks, <sup>/<sub> tags, and any other raw HTML tag. */
+const EMAIL_AUTOLINK =
+  /^<([A-Za-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+)>/;
+
+/** `<https://url>` and `<me@x.org>` autolinks, `<!-- comments -->`, <sup>/<sub> tags, and any other HTML tag. */
 function tryAngleBracket(text, i, context) {
   if (text[i] !== '<') return null;
   const rest = text.slice(i);
   const autolink = /^<(https?:\/\/[^\s<>]+)>/.exec(rest);
-  if (autolink)
-    return { node: { t: 'auto', kind: 'url', url: autolink[1] }, next: i + autolink[0].length };
+  if (autolink) {
+    const node = { t: 'auto', kind: 'url', url: autolink[1], angle: true };
+    return { node, next: i + autolink[0].length };
+  }
+  const email = EMAIL_AUTOLINK.exec(rest);
+  if (email) {
+    return {
+      node: { t: 'auto', kind: 'email', url: email[1], angle: true },
+      next: i + email[0].length,
+    };
+  }
+  if (rest.startsWith('<!--')) {
+    const end = text.indexOf('-->', i + 4);
+    if (end < 0) return null;
+    return { node: { t: 'comment', raw: text.slice(i, end + 3) }, next: end + 3 };
+  }
 
-  const tagMatch = /^<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/.exec(rest);
-  if (!tagMatch) return null;
-  const isClosing = !!tagMatch[1];
-  const tag = tagMatch[2].toLowerCase();
-  const afterOpenTag = i + tagMatch[0].length;
-  if (!isClosing && (tag === 'sup' || tag === 'sub')) {
+  const bare = /^<(sup|sub)>/i.exec(rest);
+  if (bare) {
+    const tag = bare[1].toLowerCase();
+    const afterOpenTag = i + bare[0].length;
     const close = text.toLowerCase().indexOf('</' + tag + '>', afterOpenTag);
     if (close > 0) {
       const inner = parseInline(text.slice(afterOpenTag, close), context);
       return { node: { t: tag, c: inner }, next: close + tag.length + 3 };
     }
   }
-  return { node: { t: 'html', tag, close: isClosing, raw: tagMatch[0] }, next: afterOpenTag };
+  return tryHtmlTag(text, i, context, parseInline, skipCodeSpan);
 }
 
 function tryStrikethrough(text, i, context) {
@@ -249,8 +311,9 @@ function tryEmphasis(text, i, context) {
     if (close > 0) {
       const inner = parseInline(text.slice(i + count, close), context);
       let node;
-      if (count === 3) node = { t: 'em', c: [{ t: 'strong', c: inner }] };
-      else node = { t: count === 2 ? 'strong' : 'em', c: inner };
+      // `m` is the marker as written (** or __), so GitHub output keeps the author's choice.
+      if (count === 3) node = { t: 'em', m: char, c: [{ t: 'strong', m: char + char, c: inner }] };
+      else node = { t: count === 2 ? 'strong' : 'em', m: marker, c: inner };
       return { node, next: close + count };
     }
   }
@@ -298,10 +361,23 @@ const CONSTRUCTS = [
   tryRedditLink,
 ];
 
+function tryExtensions(text, i, context) {
+  const helpers = {
+    parseInline: (inner) => parseInline(inner, context),
+    findClosingMarker,
+  };
+  for (const rule of context.ext.inline) {
+    const result = rule.match(text, i, helpers);
+    if (result) return result;
+  }
+  return null;
+}
+
 /**
  * Parse inline Markdown into inline nodes.
  * @param {string} text
- * @param {{link?: boolean}} [context] link=true while inside link text (no nested links/autolinks)
+ * @param {{link?: boolean, ext?: {inline: object[]}}} [context] link=true while inside link text (no
+ *   nested links/autolinks); ext = rules added by extensions
  */
 export function parseInline(text, context) {
   context = context || {};
@@ -335,9 +411,10 @@ export function parseInline(text, context) {
   let i = 0;
   while (i < text.length) {
     let result = null;
-    for (const tryConstruct of CONSTRUCTS) {
-      result = tryConstruct(text, i, context);
-      if (result) break;
+    for (let k = 0; k < CONSTRUCTS.length && !result; k++) {
+      // Extension rules go after escapes and code spans, so code is never re-interpreted.
+      if (k === 2 && context.ext) result = tryExtensions(text, i, context);
+      result ||= CONSTRUCTS[k](text, i, context);
     }
     if (result) {
       if (result.literal !== undefined) {

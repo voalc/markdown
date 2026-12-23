@@ -25,6 +25,29 @@ Example: a new inline syntax `==highlight==`.
    (see [architecture.md](architecture.md#compatibility-notes)).
 4. Add one test per dialect in `test/compilers.test.js`.
 
+## Add an extension
+
+Choose the kind first. New delimiters or `:::` blocks need only JSON; anything else needs JavaScript.
+
+**JSON** (works on the website): copy `examples/extension-sample/`, then follow its README to
+validate, publish and pin it.
+
+**JavaScript** (library, or built into the website):
+
+1. Write a function that returns `{ name, inline, block, render, notes }`. Copy
+   `src/js/extensions/highlight.js` (inline) or `front-matter.js` (block). Use a new node type; the
+   built-in ones are refused.
+2. A parse rule returns `{ node, next }` or `null`, with `next` past the start. Keep it linear: it
+   runs at every position.
+3. Give a renderer for every format in `TARGETS` (`extensions/host.js`). Escape text put into HTML.
+4. Add `notes` so `analyze()` and the website say what each flavor loses.
+5. Export it from `api/index.js` and `api/index.d.ts`. To offer it on the website, add it to
+   `BUILT_IN` in `src/js/ui/extensions.js`.
+6. Add one test per format in `test/extensions.test.js`, and describe it in `api/README.md`,
+   `site/guide/extensions.md` and `CHANGELOG.md`.
+
+Never add `allow` or `allowUnsafe` to anything the website loads.
+
 ## Add a guide page
 
 Guides are the pages under `/guide/` on the website. They are separate files, not part of the app.

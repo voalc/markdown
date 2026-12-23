@@ -7,6 +7,8 @@
 import { state } from './state.js';
 import { buildAst, generateOutput, syncView, setPane } from './preview.js';
 import { toast, copyText, copyRich, copyAs } from './clipboard.js';
+import { lowered } from './pipeline.js';
+import { openExtensions } from './extensions.js';
 import { toPlain } from '../compilers/plain.js';
 import { setText, setMode } from './rich-editor.js';
 import { openMenu, closeMenu } from './menus.js';
@@ -28,12 +30,13 @@ const showEditPane = () => {
 /** Menu actions, looked up by the `data-act` attribute of the clicked element. */
 const ACTIONS = {
   'copy-rich': copyRich,
-  'copy-txt': () => copyText(toPlain(buildAst().ast), 'plain text'),
+  'copy-txt': () => copyText(toPlain(lowered(buildAst().ast, 'txt')), 'plain text'),
   'copy-gfm': copyAs('gfm', 'GitHub Markdown'),
   'copy-reddit': copyAs('reddit', 'Reddit Markdown'),
   'copy-discord': copyAs('discord', 'Discord Markdown'),
   'copy-slack': copyAs('slack', 'Slack mrkdwn'),
   'copy-cm': copyAs('cm', 'CommonMark'),
+  'copy-dialect': ({ dataset }) => copyAs(dataset.dialect, dataset.label)(),
   // The main Copy button copies whatever the right pane is currently showing.
   'copy-cur': () => {
     if (state.rv === 'preview') return copyRich();
@@ -47,6 +50,7 @@ const ACTIONS = {
   'save-file': saveFile,
   export: openExport,
   'share-link': copyShareLink,
+  extensions: openExtensions,
   // Loaded only on request: the kitchen sink is test material, not page content (see kitchen-sink.js).
   sample: async () => {
     const { KITCHEN_SINK } = await import('../kitchen-sink.js');
@@ -78,7 +82,7 @@ export function initActions() {
     if ((target = event.target.closest('[data-act]'))) {
       closeMenu();
       const action = ACTIONS[target.dataset.act];
-      if (action) action();
+      if (action) action(target);
       return;
     }
     if ((target = event.target.closest('[data-m]'))) return setMode(target.dataset.m);

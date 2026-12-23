@@ -5,6 +5,12 @@ import { JSDOM } from 'jsdom';
 // html-to-md uses the browser's DOMParser; jsdom provides one for Node.
 globalThis.DOMParser = new JSDOM('').window.DOMParser;
 const { htmlToMd } = await import('../src/js/importers/html-to-md.js');
+const { parse } = await import('../src/js/parser/block.js');
+const { blocksToHtml } = await import('../src/js/compilers/html.js');
+
+/** Markdown -> editor HTML -> Markdown, as after an edit in the rich-text editor. */
+const roundTrip = (markdown) =>
+  htmlToMd(blocksToHtml(parse(markdown), { nomm: 1, editor: true }), true);
 
 test('nested and adjacent bold runs do not leave stray asterisks', () => {
   const html =
@@ -62,4 +68,57 @@ test('a range copied from Excel becomes a table, with pipes escaped', () => {
     '<tr><td>a|b</td><td align="right">3.5</td></tr>' +
     '</table><!--EndFragment--></body></html>';
   assert.equal(htmlToMd(excelRange), '| Item | Price |\n| --- | --- |\n| a\\|b | 3.5 |');
+});
+
+test('the editor keeps HTML elements and attributes that Markdown cannot express', () => {
+  for (const source of [
+    'a <span style="color:red" data-x="1">**bold** text</span> z',
+    'press <kbd>Ctrl</kbd>, <mark>marked</mark><br>next',
+    '<div align="center">\n  <p>Centered</p>\n  <hr>\n</div>',
+    '<div class="x">\n\n**Markdown** inside\n\n</div>',
+    '<table align="center">\n  <tbody>\n    <tr>\n      <td colspan="2">1</td>\n    </tr>\n  </tbody>\n</table>',
+    '<details open class="a">\n<summary>S</summary>\n\nbody\n\n</details>',
+    '<video controls>\n  <source src="v.mp4" type="video/mp4">\n</video>',
+  ]) {
+    assert.equal(roundTrip(source), source, source);
+  }
+});
+
+test('the editor gives back what it hides: comments, definitions and unsafe HTML', () => {
+  for (const source of [
+    'a\n\n<!--\n- not a list\n-->\n\nb',
+    'text <!-- inline --> text',
+    'x\n\n[unused]: https://x.y "T"',
+    '<script>alert(1)</script>',
+    'a <b onclick="go()">b</b>',
+    '<img src="x" onerror="boom()">',
+    '[z](javascript:q)',
+  ]) {
+    assert.equal(roundTrip(source), source, source);
+  }
+});
+
+test('the editor keeps table alignment', () => {
+  const source = '| a | b |\n| :--- | ---: |\n| 1 | 2 |';
+  assert.equal(roundTrip(source), source);
+});
+
+test('link and image titles survive', () => {
+  const source = '[a](https://x.y "T") ![b](https://x.y/b.png "U")';
+  assert.equal(roundTrip(source), source);
+});
+
+test('the editor gives back ids, names, anchors and popovers as written', () => {
+  for (const source of [
+    '<div id="main" popover>\n  <a name="user-content-x" href="#main">t</a>\n</div>',
+    '[go](#part)',
+  ]) {
+    const html = blocksToHtml(parse(source), { nomm: 1, editor: true, userContent: true });
+    assert.equal(htmlToMd(html, true), source);
+  }
+});
+
+test('pasted HTML is still flattened, even with editor markers in it', () => {
+  const pasted = '<p><b data-md-html>bold</b> <span data-md-html style="color:red">red</span></p>';
+  assert.equal(htmlToMd(pasted), '**bold** red');
 });

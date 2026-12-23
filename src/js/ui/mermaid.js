@@ -9,6 +9,9 @@ import { isDark } from './theme.js';
 
 /* mermaid (library is loaded on demand) */
 const MMV = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+// The browser refuses a file that differs by one byte. Change it together with the version:
+// npm pack mermaid@<version>, then openssl dgst -sha384 -binary <mermaid.min.js> | openssl base64 -A
+const MMV_INTEGRITY = 'sha384-WmdflGW9aGfoBdHc4rRyWzYuAjEmDwMdGdiPNacbwfGKxBW/SO6guzuQ76qjnSlr';
 let mmLoad = null,
   mmN = 0,
   mmT;
@@ -24,6 +27,8 @@ function mmLib() {
   if (!mmLoad)
     mmLoad = new Promise((ok, no) => {
       const s = document.createElement('script');
+      s.integrity = MMV_INTEGRITY;
+      s.crossOrigin = 'anonymous'; // without this a CDN file cannot be checked
       s.src = MMV;
       s.onload = () => ok(window.mermaid);
       s.onerror = () => {

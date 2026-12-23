@@ -1,58 +1,42 @@
 /**
- * Block parser: Markdown text -> array of block nodes (headings, lists, tables, ...).
+ * Block parser: Markdown text -> a `doc` node holding block nodes (headings, lists, tables, ...).
  *
  * How it works: the text is split into lines and consumed top to bottom. At each
- * line we ask "what block starts here?" in a fixed order (fence, details, rule,
- * heading, quote, table, indented code, list, paragraph). A paragraph followed by an `===` or
- * `---` underline becomes a heading instead. Containers (quote, list item, <details>) strip their
- * own prefix and call parseBlocks again - that is what makes nesting work.
+ * line we ask "what block starts here?" in a fixed order (fence, details, HTML block, rule,
+ * heading, quote, definition, table, indented code, list, paragraph). A paragraph followed by an
+ * `===` or `---` underline becomes a heading instead. Containers (quote, list item, <details>)
+ * strip their own prefix and call parseBlocks again - that is what makes nesting work.
  *
  * Every parseXxx helper below takes (lines, start) and returns [node, nextIndex]:
  * the finished block and the index of the first line that was NOT consumed.
  *
  * Every block node and list item records `line`: the 0-based source line it starts on (the preview
  * uses it to keep both panes scrolled together). Containers pass an `offset` down so nested blocks
- * count from the top of the document too.
+ * count from the top of the document too. A block also records `gap`, the number of blank lines
+ * before it, when that is not the usual one, so GitHub output can reproduce the spacing.
  *
  * Inline syntax (bold, links, spoilers...) is NOT handled here; paragraph and
  * heading text is handed to parseInline.  Node shapes are documented in docs/ast.md.
  */
 
 import { parseInline } from './inline.js';
-
-const CODE_FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
-const LIST_ITEM = /^( {0,3})([-*+]|\d{1,9}[.)])( +|$)/;
-const HORIZONTAL_RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
-const HEADING = /^ {0,3}(#{1,6})(?:\s+(.*?))?(?:\s+#+)?\s*$/;
-// "Title\n=====" (level 1) or "Title\n-----" (level 2): the underline turns the paragraph above it into a heading.
-const SETEXT_UNDERLINE = /^ {0,3}(=+|-+) *$/;
-const TABLE_DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
-// ">!" starts a Reddit spoiler, not a quote.
-const QUOTE_LINE = /^ {0,3}>(?!!)/;
-const INDENTED_CODE_LINE = /^( {4}|\t)/;
-const DETAILS_START = /^\s*<details/i;
-
-const isBlank = (line) => !line.trim();
-const indentWidth = (line) => /^ */.exec(line)[0].length;
-
-/** True if `line` starts a list item. A numbered list may only interrupt a paragraph if it starts at 1. */
-function isListItemStart(line) {
-  const match = LIST_ITEM.exec(line);
-  if (!match) return false;
-  const marker = match[2];
-  const hasContent = line.trim().length > marker.length;
-  const isOrdered = /\d/.test(marker[0]);
-  return hasContent && (!isOrdered || parseInt(marker, 10) === 1);
-}
-
-/** True if `line` begins some block other than a paragraph, so a running paragraph must stop. */
-const interruptsParagraph = (line) =>
-  CODE_FENCE.test(line) ||
-  HEADING.test(line) ||
-  HORIZONTAL_RULE.test(line) ||
-  QUOTE_LINE.test(line) ||
-  DETAILS_START.test(line) ||
-  isListItemStart(line);
+import { parseList } from './list.js';
+import { htmlBlockKind, parseHtmlBlock, parseDetails, DETAILS_START } from './html-block.js';
+import {
+  CODE_FENCE,
+  LIST_ITEM,
+  HORIZONTAL_RULE,
+  HEADING,
+  SETEXT_UNDERLINE,
+  TABLE_DELIMITER_ROW,
+  QUOTE_LINE,
+  INDENTED_CODE_LINE,
+  DEFINITION,
+  isBlank,
+  interruptsParagraph,
+  collectDefinitions,
+  definitionFields,
+} from './lines.js';
 
 /** Split one table row into trimmed cell strings. `\|` is a literal pipe, not a column break. */
 function splitTableRow(row) {
@@ -91,38 +75,16 @@ function parseFencedCode(lines, start, fenceMatch) {
     i++;
   }
   i++; // skip the closing fence (or run off the end if it is missing)
-  return [{ t: 'code', lang: fenceMatch[3], v: body.join('\n') }, i];
-}
-
-function parseDetails(lines, start, offset) {
-  // Collect lines until the <details> that opened here is closed (they can nest).
-  let depth = 0;
-  const collected = [];
-  let i = start;
-  for (; i < lines.length; i++) {
-    const line = lines[i];
-    depth += (line.match(/<details/gi) || []).length - (line.match(/<\/details>/gi) || []).length;
-    collected.push(line);
-    if (depth <= 0) {
-      i++;
-      break;
-    }
-  }
-  const html = collected.join('\n');
-  const summaryMatch = /<summary[^>]*>([\s\S]*?)<\/summary>/i.exec(html);
-  // Removed tags leave their line breaks behind, so body lines keep their source line numbers.
-  const keepLineBreaks = (removed) => removed.replace(/[^\n]/g, '');
-  const body = html
-    .replace(/^\s*<details[^>]*>/i, keepLineBreaks)
-    .replace(/<summary[^>]*>[\s\S]*?<\/summary>/i, keepLineBreaks)
-    .replace(/<\/details>\s*$/i, '');
-  const summary = summaryMatch ? summaryMatch[1] : 'Details';
-  const children = parseBlocks(body.split('\n'), offset + start);
-  return [{ t: 'details', sum: parseInline(summary.trim()), c: children }, i];
+  const node = { t: 'code', lang: fenceMatch[3], v: body.join('\n') };
+  // Remember a fence that is not the usual three backticks, and any text after the language.
+  if (fenceMatch[2] !== '```') node.f = fenceMatch[2];
+  const info = lines[start].trim().slice(fenceMatch[2].length).trim();
+  if (info !== fenceMatch[3]) node.info = info;
+  return [node, i];
 }
 
 /** A quote, or a GitHub alert (`> [!NOTE]`) which is a quote whose first line names the kind. */
-function parseQuote(lines, start, offset) {
+function parseQuote(lines, start, offset, ctx) {
   const quoted = [];
   let i = start;
   while (i < lines.length && QUOTE_LINE.test(lines[i])) {
@@ -134,9 +96,9 @@ function parseQuote(lines, start, offset) {
     ? {
         t: 'alert',
         k: alertMatch[1].toLowerCase(),
-        c: parseBlocks(quoted.slice(1), offset + start + 1),
+        c: parseBlocks(quoted.slice(1), offset + start + 1, ctx),
       }
-    : { t: 'quote', c: parseBlocks(quoted, offset + start) };
+    : { t: 'quote', c: parseBlocks(quoted, offset + start, ctx) };
   return [node, i];
 }
 
@@ -157,7 +119,7 @@ function columnAlignment(delimiterCell) {
   return null;
 }
 
-function parseTable(lines, start) {
+function parseTable(lines, start, ctx) {
   const headCells = splitTableRow(lines[start]);
   const columnCount = headCells.length;
   const al = splitTableRow(lines[start + 1]).map(columnAlignment);
@@ -166,10 +128,12 @@ function parseTable(lines, start) {
   while (i < lines.length && !isBlank(lines[i]) && !interruptsParagraph(lines[i])) {
     const cells = splitTableRow(lines[i]);
     while (cells.length < columnCount) cells.push(''); // short rows are padded...
-    rows.push(cells.slice(0, columnCount).map((cell) => parseInline(cell))); // ...long rows are cut
+    rows.push(cells.slice(0, columnCount).map((cell) => parseInline(cell, ctx))); // ...long rows are cut
     i++;
   }
-  return [{ t: 'table', al, head: headCells.map((cell) => parseInline(cell)), rows }, i];
+  // `dl` is the delimiter row as written, so GitHub output keeps its exact look.
+  const head = headCells.map((cell) => parseInline(cell, ctx));
+  return [{ t: 'table', al, dl: lines[start + 1].trim(), head, rows }, i];
 }
 
 function parseIndentedCode(lines, start) {
@@ -179,89 +143,33 @@ function parseIndentedCode(lines, start) {
     body.push(lines[i].replace(INDENTED_CODE_LINE, ''));
     i++;
   }
-  while (body.length && isBlank(body[body.length - 1])) body.pop(); // trailing blank lines
-  return [{ t: 'code', lang: '', v: body.join('\n') }, i];
-}
-
-/**
- * Collect the lines that belong to one list item.
- * @param {string} firstLine the item's text after its marker
- * @param {number} contentIndent columns a continuation line must be indented to stay inside the item
- * @returns {{body: string[], next: number, hasBlankLine: boolean}} hasBlankLine: the item contains blank-line-separated blocks (makes the list "loose")
- */
-function collectItemBody(lines, start, contentIndent, firstLine) {
-  const body = [firstLine];
-  let hasBlankLine = false;
-  let i = start;
-  while (i < lines.length) {
-    const line = lines[i];
-    if (isBlank(line)) {
-      let nextContent = i;
-      while (nextContent < lines.length && isBlank(lines[nextContent])) nextContent++;
-      const continues =
-        nextContent < lines.length && indentWidth(lines[nextContent]) >= contentIndent;
-      if (!continues) break;
-      for (; i < nextContent; i++) body.push('');
-      hasBlankLine = true;
-      continue;
-    }
-    if (indentWidth(line) >= contentIndent) {
-      body.push(line.slice(contentIndent));
-    } else if (LIST_ITEM.test(line) || interruptsParagraph(line)) {
-      break;
-    } else {
-      body.push(line.trim()); // lazy continuation of the item's paragraph
-    }
-    i++;
+  // Blank lines at the end are not part of the code; they are given back so the next block
+  // counts them as its gap.
+  let trailing = 0;
+  while (body.length && isBlank(body[body.length - 1])) {
+    body.pop();
+    trailing++;
   }
-  return { body, next: i, hasBlankLine };
+  return [{ t: 'code', lang: '', v: body.join('\n'), ind: 1 }, i - trailing];
 }
 
-function parseList(lines, start, firstMatch, offset) {
-  const ordered = /\d/.test(firstMatch[2][0]);
-  const startNumber = ordered ? parseInt(firstMatch[2], 10) : 1;
-  const items = [];
-  let loose = false;
-  let i = start;
-  while (i < lines.length) {
-    if (items.length) {
-      // Blank lines between two items make the whole list loose.
-      let nextContent = i;
-      while (nextContent < lines.length && isBlank(lines[nextContent])) nextContent++;
-      const nextIsItem =
-        nextContent < lines.length &&
-        LIST_ITEM.test(lines[nextContent]) &&
-        !HORIZONTAL_RULE.test(lines[nextContent]);
-      if (nextContent > i && nextIsItem) {
-        loose = true;
-        i = nextContent;
-      }
-    }
-    const match = LIST_ITEM.exec(lines[i]);
-    const sameKind = match && /\d/.test(match[2][0]) === ordered;
-    if (!match || HORIZONTAL_RULE.test(lines[i]) || !sameKind) break;
+/** What an extension's block rule is told. */
+const blockHelpers = (line, ctx) => ({ line, parseInline: (text) => parseInline(text, ctx) });
 
-    const contentIndent = match[1].length + match[2].length + 1;
-    // Up to 3 extra spaces after the marker are padding; 4 or more means the text is indented code.
-    const textStart = match[0].length > contentIndent + 3 ? contentIndent : match[0].length;
-    const itemLine = offset + i;
-    const item = collectItemBody(lines, i + 1, contentIndent, lines[i].slice(textStart));
-    i = item.next;
-    if (item.hasBlankLine) loose = true;
-
-    // "[ ] todo" / "[x] done" at the start of an item makes it a task.
-    let task = null;
-    const taskMatch = /^\[( |x|X)\]\s+/.exec(item.body[0]);
-    if (taskMatch) {
-      task = taskMatch[1] !== ' ';
-      item.body[0] = item.body[0].slice(taskMatch[0].length);
-    }
-    items.push({ task, line: itemLine, c: parseBlocks(item.body, itemLine) });
+function tryExtensions(lines, i, line, ctx) {
+  for (const rule of ctx.ext?.block ?? []) {
+    const result = rule.match(lines, i, blockHelpers(line, ctx));
+    if (result) return result;
   }
-  return [{ t: 'list', ordered, start: startNumber, loose, items }, i];
+  return null;
 }
 
-function parseParagraph(lines, start) {
+const interruptedByExtension = (lines, i, ctx) =>
+  (ctx.ext?.block ?? []).some(
+    (rule) => rule.interrupts && rule.match(lines, i, blockHelpers(undefined, ctx))
+  );
+
+function parseParagraph(lines, start, ctx) {
   const paragraphLines = [lines[start]];
   let i = start + 1;
   let headingLevel = 0;
@@ -273,72 +181,90 @@ function parseParagraph(lines, start) {
       i++;
       break;
     }
-    if (interruptsParagraph(lines[i])) break;
+    if (interruptsParagraph(lines[i]) || interruptedByExtension(lines, i, ctx)) break;
     paragraphLines.push(lines[i]);
     i++;
   }
-  const trimmedLines = paragraphLines.map((line) => line.replace(/^\s+/, ''));
   if (headingLevel) {
     // A heading is one line in every output, so a title wrapped over several lines becomes one.
-    const title = trimmedLines.map((line) => line.trim()).join(' ');
-    return [{ t: 'h', n: headingLevel, c: parseInline(title) }, i];
+    const title = paragraphLines.map((line) => line.trim()).join(' ');
+    return [{ t: 'h', n: headingLevel, c: parseInline(title, ctx) }, i];
   }
-  return [{ t: 'p', c: parseInline(trimmedLines.join('\n').trimEnd()) }, i];
+  // Only the first line loses its indentation; later lines keep theirs, because inside an HTML
+  // tag that spans lines the indentation is part of what was written.
+  const text = [paragraphLines[0].replace(/^\s+/, ''), ...paragraphLines.slice(1)].join('\n');
+  return [{ t: 'p', c: parseInline(text.trimEnd(), ctx) }, i];
 }
 
 /**
  * Parse an array of lines into block nodes. Recursive: quotes, list items and <details> call it again.
  * @param {string[]} lines
  * @param {number} [offset] source line number of lines[0]
+ * @param {{defs: Map}} [ctx] reference definitions, shared by the whole document
  */
-export function parseBlocks(lines, offset = 0) {
+export function parseBlocks(lines, offset = 0, ctx = { defs: new Map() }) {
   const blocks = [];
   let i = 0;
+  let blanks = 0;
   while (i < lines.length) {
     const line = lines[i];
     if (isBlank(line)) {
       i++;
+      blanks++;
       continue;
     }
     let match;
     let node;
+    let kind;
     const start = i;
-    if ((match = CODE_FENCE.exec(line))) {
+    if ((match = tryExtensions(lines, i, offset + i, ctx))) {
+      node = match.node;
+      i = match.next;
+    } else if ((match = CODE_FENCE.exec(line))) {
       [node, i] = parseFencedCode(lines, i, match);
     } else if (DETAILS_START.test(line)) {
-      [node, i] = parseDetails(lines, i, offset);
+      [node, i] = parseDetails(lines, i, offset, ctx, parseBlocks, parseInline);
+    } else if ((kind = htmlBlockKind(line))) {
+      [node, i] = parseHtmlBlock(lines, i, kind, offset);
     } else if (HORIZONTAL_RULE.test(line)) {
-      node = { t: 'hr' };
+      node = { t: 'hr', m: line.trim() };
       i++;
     } else if ((match = HEADING.exec(line))) {
-      node = { t: 'h', n: match[1].length, c: parseInline((match[2] || '').trim()) };
+      node = { t: 'h', n: match[1].length, c: parseInline((match[2] || '').trim(), ctx) };
       i++;
     } else if (QUOTE_LINE.test(line)) {
-      [node, i] = parseQuote(lines, i, offset);
+      [node, i] = parseQuote(lines, i, offset, ctx);
+    } else if ((match = DEFINITION.exec(line))) {
+      node = { t: 'def', label: match[1], ...definitionFields(match), raw: line.trim() };
+      i++;
     } else if (startsTable(lines, i)) {
-      [node, i] = parseTable(lines, i);
+      [node, i] = parseTable(lines, i, ctx);
     } else if (INDENTED_CODE_LINE.test(line)) {
       [node, i] = parseIndentedCode(lines, i);
     } else if ((match = LIST_ITEM.exec(line))) {
-      [node, i] = parseList(lines, i, match, offset);
+      [node, i] = parseList(lines, i, match, offset, ctx, parseBlocks);
     } else {
-      [node, i] = parseParagraph(lines, i);
+      [node, i] = parseParagraph(lines, i, ctx);
     }
     node.line = offset + start;
+    if (blocks.length && blanks !== 1) node.gap = blanks;
+    blanks = 0;
     blocks.push(node);
   }
   return blocks;
 }
 
 /**
- * Parse Markdown into an AST (array of block nodes). Entry point of the pipeline; node shapes are in docs/ast.md.
+ * Parse Markdown into an AST: `{ t: 'doc', c: [blocks] }`. Entry point of the pipeline; node shapes are in docs/ast.md.
  * @param {string} src
- * @returns {object[]}
+ * @param {{block: object[], inline: object[]}} [ext] parse rules from extensions (extensions/host.js)
+ * @returns {{t: 'doc', c: object[]}}
  */
-export const parse = (src) =>
-  parseBlocks(
-    src
-      .replace(/\r\n?/g, '\n')
-      .split('\n')
-      .map((line) => line.replace(/^\t+/, (tabs) => '    '.repeat(tabs.length)))
-  );
+export function parse(src, ext) {
+  const lines = src
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/^\t+/, (tabs) => '    '.repeat(tabs.length)));
+  // Definitions can come after the links that use them, so they are collected before parsing.
+  return { t: 'doc', c: parseBlocks(lines, 0, { defs: collectDefinitions(lines), ext }) };
+}

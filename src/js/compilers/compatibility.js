@@ -16,6 +16,9 @@
  * Pure functions only (no page needed), like the rest of compilers/.
  */
 
+const UNSAFE_TAG = 'Filtered out of the output. It stays in your text.';
+const UNSAFE_ATTR = 'The attribute is filtered out of the output. It stays in your text.';
+
 const adapted = (fallback) => ({ level: 'adapted', fallback });
 const lost = (fallback) => ({ level: 'lost', fallback });
 
@@ -136,8 +139,7 @@ export const RULES = [
     // Counts lists, not checkboxes: a list is a task list when any item has `task: true | false`
     // (ordinary items have `task: null`).
     uses: (node) =>
-      Array.isArray(node.items) &&
-      node.items.some((item) => item.task === true || item.task === false),
+      node.t === 'list' && node.c.some((item) => item.task === true || item.task === false),
     fallbacks: {
       reddit: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
       discord: adapted('Boxes become ☐ and ☑ characters, so they cannot be ticked.'),
@@ -209,8 +211,8 @@ export const RULES = [
   {
     id: 'html',
     label: 'HTML tags',
-    // Every tag is its own node; count only opening ones so <kbd>x</kbd> is one feature, not two.
-    uses: (node) => node.t === 'html' && !node.close,
+    // A tag with its closing partner is one node; a stray closing tag is not counted again.
+    uses: (node) => node.t === 'el' && !node.close,
     fallbacks: {
       reddit: lost('Reddit ignores HTML. The tags are removed and their text stays.'),
       discord: lost('Discord ignores HTML. The tags are removed and their text stays.'),
@@ -223,6 +225,68 @@ export const RULES = [
       discord: /Press Ctrl now/,
       slack: /Press Ctrl now/,
       cm: /<kbd>Ctrl<\/kbd>/,
+    },
+  },
+  {
+    id: 'comment',
+    label: 'HTML comment',
+    uses: (node) => node.t === 'comment',
+    fallbacks: {
+      reddit: lost('Reddit ignores HTML. The comment is removed.'),
+      discord: lost('Discord ignores HTML. The comment is removed.'),
+      slack: lost('Slack ignores HTML. The comment is removed.'),
+    },
+    example: '<!-- note -->\n\ntext',
+    output: {
+      gfm: /<!-- note -->/,
+      reddit: /^text$/m,
+      discord: /^text$/m,
+      slack: /^text$/m,
+      cm: /<!-- note -->/,
+    },
+  },
+  {
+    id: 'unsafe-tag',
+    label: 'Unsafe HTML tag',
+    // Labelled by the parser (utils/html-policy.js): script, iframe, style and the like.
+    uses: (node) => node.t === 'el' && !node.close && !!node.unsafe,
+    fallbacks: {
+      gfm: lost(UNSAFE_TAG),
+      reddit: lost(UNSAFE_TAG),
+      discord: lost(UNSAFE_TAG),
+      slack: lost(UNSAFE_TAG),
+      cm: lost(UNSAFE_TAG),
+    },
+    example: 'Hello <iframe src="https://x.y"></iframe> there',
+    output: {
+      gfm: /^Hello {2}there$/m,
+      reddit: /^Hello {2}there$/m,
+      discord: /^Hello {2}there$/m,
+      slack: /^Hello {2}there$/m,
+      cm: /^Hello {2}there$/m,
+    },
+  },
+  {
+    id: 'unsafe-attr',
+    label: 'Unsafe HTML attribute',
+    // on* handlers, srcdoc and javascript: addresses, on a tag or in a Markdown link or image.
+    uses: (node) =>
+      (node.t === 'el' && !node.close && node.a.some((attribute) => attribute.u)) ||
+      ((node.t === 'link' || node.t === 'img') && !!node.unsafe),
+    fallbacks: {
+      gfm: lost(UNSAFE_ATTR),
+      reddit: lost(UNSAFE_ATTR),
+      discord: lost(UNSAFE_ATTR),
+      slack: lost(UNSAFE_ATTR),
+      cm: lost(UNSAFE_ATTR),
+    },
+    example: 'Click <b onclick="go()">here</b>',
+    output: {
+      gfm: /^Click <b>here<\/b>$/m,
+      reddit: /^Click here$/m,
+      discord: /^Click here$/m,
+      slack: /^Click here$/m,
+      cm: /^Click <b>here<\/b>$/m,
     },
   },
   {
@@ -294,12 +358,12 @@ export const RULES = [
 export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'cm'];
 
 /** How many times each rule's feature appears in the document: { alert: 2, table: 1, ... }. */
-export function countFeatures(ast) {
+export function countFeatures(ast, rules = RULES) {
   const counts = {};
   const visit = (value) => {
     if (Array.isArray(value)) return value.forEach(visit);
     if (!value || typeof value !== 'object') return; // text, numbers: nothing to find
-    for (const rule of RULES) if (rule.uses(value)) counts[rule.id] = (counts[rule.id] || 0) + 1;
+    for (const rule of rules) if (rule.uses(value)) counts[rule.id] = (counts[rule.id] || 0) + 1;
     Object.values(value).forEach(visit); // block children, list items, table cells, summaries
   };
   visit(ast);
@@ -319,13 +383,24 @@ export function countFeatures(ast) {
  * Features the document uses that do not carry over cleanly, for each flavor.
  * Things that go wrong come first, then things that merely change shape.
  * @param {object[]} ast
+ * @param {{type: string, label: string, fallbacks: object}[]} [notes] from extensions
  * @returns {Record<Flavor, Note[]>}
  */
-export function analyzeCompatibility(ast) {
-  const counts = countFeatures(ast);
+export function analyzeCompatibility(ast, notes = []) {
+  const rules = [
+    ...RULES,
+    ...notes.map(({ type, label, fallbacks }) => ({
+      id: type,
+      label,
+      fallbacks,
+      uses: (node) => node.t === type,
+    })),
+  ];
+  const counts = countFeatures(ast, rules);
   const byFlavor = {};
   for (const flavor of FLAVORS) {
-    byFlavor[flavor] = RULES.filter((rule) => counts[rule.id] && rule.fallbacks[flavor])
+    byFlavor[flavor] = rules
+      .filter((rule) => counts[rule.id] && rule.fallbacks[flavor])
       .map((rule) => ({
         id: rule.id,
         label: rule.label,

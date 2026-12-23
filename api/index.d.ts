@@ -1,7 +1,16 @@
 /** Types for the Markdown Studio library (api/index.js). */
 
 export type OutputFormat =
-  'gfm' | 'reddit' | 'discord' | 'slack' | 'cm' | 'txt' | 'html' | 'document';
+  | 'gfm'
+  | 'reddit'
+  | 'discord'
+  | 'slack'
+  | 'cm'
+  | 'txt'
+  | 'html'
+  | 'document'
+  /** A dialect added by an extension. */
+  | (string & {});
 
 export type Flavor = 'gfm' | 'reddit' | 'discord' | 'slack' | 'cm';
 
@@ -16,10 +25,90 @@ export interface ConvertOptions {
   forPrint?: boolean;
   /** Longest accepted input in characters. Default `DEFAULT_MAX_LENGTH`. */
   maxLength?: number;
+  /** Called once for each unsafe tag or attribute that is filtered out, or kept by an extension. */
+  onWarning?: (warning: Warning) => void;
+  /** Extensions to parse and write with. */
+  extensions?: Extension[];
+}
+
+export interface Warning {
+  code: 'tag-stripped' | 'attr-stripped' | 'unsafe-kept';
+  tag: string;
+  attr?: string;
+  /** 0-based source line. */
+  line: number;
+  message: string;
+}
+
+export type RenderTarget = 'gfm' | 'reddit' | 'discord' | 'slack' | 'cm' | 'txt' | 'html';
+
+export interface ParseMatch {
+  node: AstNode;
+  /** Index after what was consumed; must be greater than the start. */
+  next: number;
+}
+
+export interface BlockRule {
+  /** May end a running paragraph. */
+  interrupts?: boolean;
+  match(
+    lines: string[],
+    i: number,
+    helpers: { line?: number; parseInline(text: string): AstNode[] }
+  ): ParseMatch | null;
+}
+
+export interface InlineRule {
+  match(
+    text: string,
+    i: number,
+    helpers: {
+      parseInline(text: string): AstNode[];
+      findClosingMarker(text: string, from: number, marker: string): number;
+    }
+  ): ParseMatch | null;
+}
+
+export type Renderer = (
+  node: AstNode,
+  helpers: { target: RenderTarget; children(): string; escape(text: string): string }
+) => string;
+
+export interface Extension {
+  name: string;
+  version?: string;
+  preParse?(text: string, ctx: Record<string, unknown>): string | undefined;
+  postParse?(ast: Doc, ctx: Record<string, unknown>): Doc | undefined;
+  block?: BlockRule[];
+  inline?: InlineRule[];
+  /** Output of the extension's own node types. Without a renderer the children are written. */
+  render?: Record<string, Partial<Record<RenderTarget, Renderer>>>;
+  notes?: {
+    type: string;
+    label: string;
+    fallbacks: Partial<Record<Flavor, { level: 'adapted' | 'lost'; fallback: string }>>;
+  }[];
+  /** Extra output formats, each written by the compiler of its `base`. */
+  dialects?: {
+    name: string;
+    label: string;
+    base: Flavor | 'txt';
+    styles: Map<string, { open: string; close: string }>;
+  }[];
+  /** Show these although the HTML safety policy filters them out. */
+  allow?: { tags?: string[]; attributes?: string[] };
+  /** Show everything the HTML safety policy filters out. */
+  allowUnsafe?: boolean;
 }
 
 export type ErrorCode =
-  'INVALID_INPUT' | 'INPUT_TOO_LARGE' | 'INPUT_TOO_COMPLEX' | 'UNKNOWN_FORMAT' | 'UNKNOWN_THEME';
+  | 'INVALID_INPUT'
+  | 'INPUT_TOO_LARGE'
+  | 'INPUT_TOO_COMPLEX'
+  | 'UNKNOWN_FORMAT'
+  | 'UNKNOWN_THEME'
+  | 'INVALID_EXTENSION'
+  | 'EXTENSION_FAILED';
 
 export class ConversionError extends Error {
   readonly name: 'ConversionError';
@@ -56,12 +145,43 @@ export function convertAll(
   options?: ConvertOptions
 ): Partial<Record<OutputFormat, string>>;
 
+export function convertDetailed(
+  markdown: string,
+  to: OutputFormat,
+  options?: ConvertOptions
+): { output: string; warnings: Warning[] };
+
 export function analyze(
   markdown: string,
-  options?: Pick<ConvertOptions, 'maxLength'>
-): Record<Flavor, CompatibilityNote[]>;
+  options?: Pick<ConvertOptions, 'maxLength' | 'extensions'>
+): { flavors: Record<Flavor, CompatibilityNote[]>; warnings: Warning[] };
 
-export function parse(markdown: string): AstNode[];
+export interface Doc extends AstNode {
+  t: 'doc';
+  c: AstNode[];
+}
+
+export function parse(
+  markdown: string,
+  options?: Pick<ConvertOptions, 'maxLength' | 'extensions'>
+): Doc;
+
+export function createProcessor(defaults?: ConvertOptions): {
+  parse: typeof parse;
+  convert: typeof convert;
+  convertDetailed: typeof convertDetailed;
+  convertAll: typeof convertAll;
+  analyze: typeof analyze;
+};
+
+export function frontMatter(): Extension;
+export function highlight(): Extension;
+
+/** Turn a JSON manifest into an extension. It cannot run code or allow unsafe HTML. Throws ConversionError. */
+export function declarativeExtension(manifest: unknown): Extension;
+/** Turns the safety policy off: output can run external code. Trusted text only. */
+export function rawHtml(): Extension;
+export const RAW_HTML_WARNING: string;
 
 export function formats(): { id: OutputFormat; label: string }[];
 

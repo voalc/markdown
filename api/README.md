@@ -5,6 +5,25 @@ using the same parser and compilers as the [Markdown Studio editor](https://mark
 One file, no dependencies, no DOM, no network: it runs in Node 20+, a worker, a build script or a
 test.
 
+## Upgrading from 2.x
+
+```js
+// 2.x
+const blocks = parse(text);
+const items = list.items;
+const flavorNotes = analyze(text).slack;
+
+// 3.x
+const blocks = parse(text).c; // parse() returns { t: 'doc', c: [...] }
+const listItems = list.c; // each is { t: 'item', ... }
+const slackNotes = analyze(text).flavors.slack; // also: .warnings
+```
+
+- Raw tags are no longer `{ t: 'html', tag, close, raw }` nodes. They are `el` nodes with
+  attributes and children, `comment` nodes, and `htmlblock` blocks ([AST reference](../docs/ast.md)).
+- `html` and `document` output now keep safe tags and attributes, including `style`, `id`, `class`
+  and forms. If you show text from strangers, read [Safety](#safety).
+
 ## Install
 
 ```bash
@@ -40,7 +59,7 @@ In a browser without a build step, load it from a CDN that serves npm packages:
 
 ```html
 <script type="module">
-  import { convert } from 'https://cdn.jsdelivr.net/npm/@voalc/markdown-studio@2/dist/markdown-studio.mjs';
+  import { convert } from 'https://cdn.jsdelivr.net/npm/@voalc/markdown-studio@3/dist/markdown-studio.mjs';
   document.querySelector('#out').innerHTML = convert('# Hello', 'html');
 </script>
 <div id="out"></div>
@@ -82,7 +101,7 @@ await post(process.env.DISCORD_WEBHOOK_URL, { content: discord }); // Discord al
 ```js
 import { analyze } from '@voalc/markdown-studio';
 
-const lost = analyze('Ending: >!the butler did it!<').slack.filter((note) => note.level === 'lost');
+const lost = analyze('Ending: >!the butler did it!<').flavors.slack.filter((note) => note.level === 'lost');
 for (const note of lost) console.warn(`${note.label}: ${note.fallback}`);
 ```
 
@@ -125,20 +144,29 @@ Parses `markdown` (every supported flavor is read at once) and writes it as one 
 | `title`     | `document` | Page title; default: the first heading                       |
 | `forPrint`  | `document` | No script; spoilers shown and folds opened                   |
 | `maxLength` | all        | Longest accepted input in characters; default `200000`       |
+| `onWarning` | all        | Called for each filtered (or extension-kept) tag or attribute  |
+| `extensions` | all       | See [Extensions](#extensions)                                |
 
 ### `convertAll(markdown, to?, options?)` -> `{ [format]: string }`
 
 Several formats from one parse. `to` is a list of format ids; the default is every format except
 `document`.
 
-### `analyze(markdown)` -> `{ [flavor]: Note[] }`
+### `convertDetailed(markdown, to, options?)` -> `{ output, warnings }`
+
+Like `convert()`, and also lists the unsafe HTML that was filtered out. Each warning has `code`
+(`tag-stripped`, `attr-stripped`, or `unsafe-kept` when an extension let it through), `tag`, `attr`
+for attributes, the 0-based `line` and a `message`. `convert()` and `convertAll()` report the same
+through the `onWarning(warning)` option.
+
+### `analyze(markdown, options?)` -> `{ flavors, warnings }`
 
 What would not survive intact in each flavor: features the text uses that a flavor must rewrite
 (`level: 'adapted'`) or cannot show (`level: 'lost'`), with a count and what it becomes. The same
-report the editor shows before you copy.
+report the editor shows before you copy. `warnings` lists the unsafe HTML that is filtered out.
 
 ```js
-analyze('| a |\n|---|\n| 1 |').discord;
+analyze('| a |\n|---|\n| 1 |').flavors.discord;
 // [{ id: 'table', label: 'Tables', level: 'adapted', count: 1, fallback: '...' }]
 ```
 
@@ -147,6 +175,76 @@ analyze('| a |\n|---|\n| 1 |').discord;
 `parse(markdown)` returns the syntax tree (see [docs/ast.md](../docs/ast.md)). `formats()`,
 `themes()` and `flavors()` list what is available. `DEFAULT_MAX_LENGTH` and `ConversionError` are
 described below. Types ship in `index.d.ts`.
+
+## Extensions
+
+Extensions add syntax or change how it is written. Pass them per call, or once to
+`createProcessor()`.
+
+```js
+import { createProcessor, frontMatter, highlight } from '@voalc/markdown-studio';
+
+const processor = createProcessor({ extensions: [frontMatter(), highlight()] });
+const source = '---\ntitle: Notes\n---\n\nThis is ==important==.';
+
+processor.convert(source, 'html'); // '<p>This is <mark>important</mark>.</p>'
+processor.parse(source).c[0].data; // { title: 'Notes' }
+```
+
+| Bundled         | What it does                                                                     |
+| --------------- | -------------------------------------------------------------------------------- |
+| `frontMatter()` | Reads the `---` block at the top. GitHub output keeps it; other outputs omit it. |
+| `highlight()`   | `==text==` becomes `<mark>` in HTML, stays as written for GitHub, else plain.    |
+| `rawHtml()`     | Turns the safety policy off. Read the warning below first.                       |
+
+> **`rawHtml()` is dangerous.** Every output, HTML included, can then carry scripts, iframes, event
+> handlers and `javascript:` addresses that **run external code** wherever it is opened. Use it only
+> on text you wrote or fully trust. It prints a console warning, and each item kept is reported as an
+> `unsafe-kept` warning.
+
+Your own extension is a plain object. Extensions are JavaScript you run yourself and are not
+sandboxed, so use only code you trust.
+
+```js
+const mention = {
+  name: 'mention',
+  inline: [
+    {
+      match(text, i) {
+        const found = /^@(\w+)/.exec(text.slice(i));
+        return found && { node: { t: 'mention', who: found[1] }, next: i + found[0].length };
+      },
+    },
+  ],
+  render: {
+    mention: {
+      html: (node, { escape }) => `<b>@${escape(node.who)}</b>`,
+      gfm: (node) => `@${node.who}`,
+      txt: (node) => node.who,
+    },
+  },
+};
+```
+
+An extension can also list `dialects` (see the [extensions guide](../site/guide/extensions.md)); pass a dialect's name as `to`.
+
+Give a renderer for every format you care about: a format without one writes the node's children,
+or nothing. Escape text you put into HTML.
+
+### Extensions from JSON
+
+`declarativeExtension(manifest)` builds an extension from plain data. It cannot run code or allow
+unsafe HTML. The library does not download anything: read the JSON yourself and pass it in.
+
+```js
+const inserts = declarativeExtension({
+  format: 1,
+  name: 'inserts',
+  inline: [{ name: 'ins', open: '++', close: '++', tag: 'ins' }],
+  blocks: [{ name: 'note', marker: 'note', tag: 'aside' }], // :::note ... :::
+});
+convert('++new++', 'html', { extensions: [inserts] });
+```
 
 ## Errors
 
@@ -159,11 +257,18 @@ Every problem the caller can cause throws a `ConversionError` with a `code` to s
 | `INPUT_TOO_COMPLEX` | Nested so deeply (thousands of levels) that it overflows the stack |
 | `UNKNOWN_FORMAT`    | `to` is not in `formats()`; the message lists the valid ones       |
 | `UNKNOWN_THEME`     | `theme` is not in `themes()`                                       |
+| `INVALID_EXTENSION` | An extension or JSON manifest is not valid                         |
+| `EXTENSION_FAILED`  | An extension's hook, rule or renderer threw                        |
 
 ## Safety
 
-- **HTML output cannot run script.** Text is escaped, unknown raw tags are dropped, `javascript:`
-  links become `#` and event attributes are never written. The tests check this.
+- **HTML output is built to run no script**, unless you pass an extension with `allow` or
+  `allowUnsafe` (such as `rawHtml()`). Unsafe tags (`script`, `iframe`, `style`, ...), `on*`
+  attributes and `javascript:` addresses are left out. The tests check this.
+- **It is not a full sanitizer for strangers' pages.** Everything else passes through: `style`,
+  `id`, `class`, forms with password fields that post to another site, and remote pictures. Text
+  can therefore imitate or cover your page. If that matters, sanitize the output with your own
+  allowlist, or show it in a sandboxed iframe.
 - **Input size is capped** (200,000 characters by default). A cap bounds memory, not time.
 - **Untrusted input needs a timeout.** A few strange inputs make the parser slow in proportion to
   the square of their length (for example tens of thousands of unclosed `[` or `>!` in a row: about

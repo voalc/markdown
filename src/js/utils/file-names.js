@@ -23,7 +23,8 @@ const slugify = (text) =>
  * @returns {string}
  */
 export function documentTitle(ast) {
-  const heading = ast.find((block) => block.t === 'h');
+  const blocks = Array.isArray(ast) ? ast : ast.c;
+  const heading = blocks.find((block) => block.t === 'h');
   return heading ? toPlain([heading]).trim() : '';
 }
 

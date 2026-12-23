@@ -5,7 +5,7 @@
 
 import { $, ed, pv, raw, main, outPane } from './dom.js';
 import { state } from './state.js';
-import { parse } from '../parser/block.js';
+import { parseDocument, lowered, dialects } from './pipeline.js';
 import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 import { toSlack } from '../compilers/slack.js';
@@ -25,7 +25,7 @@ let updateTimer;
  */
 export function buildAst() {
   if (state.emode === 'rich') ed.value = richToMd();
-  return { ast: parse(ed.value), options: { strict: $('strict').checked } };
+  return { ast: parseDocument(ed.value), options: { strict: $('strict').checked } };
 }
 
 /** One function per output format key (the chips in the Output tab). */
@@ -44,8 +44,9 @@ const OUTPUT_FORMATS = {
  * Produce the text shown in the Output tab for one format key (gfm, reddit, discord, slack, cm, txt, html, ast).
  */
 export function generateOutput(formatKey, ast, options) {
-  const format = OUTPUT_FORMATS[formatKey] || OUTPUT_FORMATS.ast;
-  return format(ast, options);
+  const base = dialects().find((dialect) => dialect.name === formatKey)?.base;
+  const format = OUTPUT_FORMATS[base ?? formatKey] || OUTPUT_FORMATS.ast;
+  return format(format === OUTPUT_FORMATS.ast ? ast : lowered(ast, formatKey), options);
 }
 
 /**
@@ -61,7 +62,7 @@ export function update() {
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
-    pv.innerHTML = blocksToHtml(ast, { lines: true });
+    pv.innerHTML = blocksToHtml(lowered(ast, 'html'), { lines: true, userContent: true });
     mermaidPass();
     alignPanes();
   } else {

@@ -1,6 +1,6 @@
 {
   "name": "markdown-studio",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Markdown Studio: one editor to preview Markdown and export it as rich text, plain text, GitHub, Reddit or CommonMark Markdown.",
   "private": true,
   "type": "module",
@@ -20,6 +20,7 @@
     "build": "node scripts/build.mjs",
     "build:api": "node scripts/build-api.mjs",
     "test": "node --test",
+    "extension": "node scripts/extension.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run format:check && npm test && npm run build && npm run build:api"
@@ -28,5 +29,8 @@
     "esbuild": "^0.28.2",
     "jsdom": "^26.1.0",
     "prettier": "^3.10.1"
+  },
+  "overrides": {
+    "parse5": "8.1.1"
   }
 }

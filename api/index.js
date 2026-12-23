@@ -12,17 +12,26 @@
  * It does not include the editor's HTML importer (pasted HTML -> Markdown), which needs a DOM.
  */
 
-import { parse } from '../src/js/parser/block.js';
+import { parse as parse$ } from '../src/js/parser/block.js';
 import { toMd } from '../src/js/compilers/markdown.js';
 import { toSlack } from '../src/js/compilers/slack.js';
 import { toPlain } from '../src/js/compilers/plain.js';
 import { blocksToHtml } from '../src/js/compilers/html.js';
 import { toHtmlDocument } from '../src/js/compilers/document.js';
 import { analyzeCompatibility, FLAVORS } from '../src/js/compilers/compatibility.js';
+import { collectWarnings } from '../src/js/compilers/warnings.js';
 import { THEMES } from '../src/js/compilers/themes.js';
-import { stripByteOrderMark } from '../src/js/utils/file-names.js';
+import { stripByteOrderMark, documentTitle } from '../src/js/utils/file-names.js';
+import { ConversionError } from '../src/js/extensions/errors.js';
+import { compileExtensions, parseWith, lower, keptWarnings } from '../src/js/extensions/host.js';
 
-export { parse };
+export { ConversionError };
+export { frontMatter } from '../src/js/extensions/front-matter.js';
+export { declarativeExtension } from '../src/js/extensions/declarative.js';
+export { highlight } from '../src/js/extensions/highlight.js';
+export { rawHtml, RAW_HTML_WARNING } from '../src/js/extensions/raw-html.js';
+
+/** @typedef {{code: 'tag-stripped'|'attr-stripped'|'unsafe-kept', tag: string, attr?: string, line: number, message: string}} Warning */
 
 /** Longest input accepted by default, in characters. Override with the `maxLength` option. */
 export const DEFAULT_MAX_LENGTH = 200_000;
@@ -38,22 +47,21 @@ const OUTPUTS = {
   slack: { label: 'Slack mrkdwn', run: (ast) => toSlack(ast) },
   cm: { label: 'CommonMark', run: (ast, o) => toMd(ast, 'cm', o) },
   txt: { label: 'Plain text', run: (ast) => toPlain(ast) },
-  html: { label: 'HTML fragment', run: (ast) => blocksToHtml(ast, { nomm: 1 }) },
+  html: {
+    label: 'HTML fragment',
+    run: (ast, o) => blocksToHtml(ast, { nomm: 1, allowUnsafe: o.allowUnsafe }),
+  },
   document: {
     label: 'Complete HTML page',
-    run: (ast, o) => toHtmlDocument(ast, { theme: o.theme, title: o.title, forPrint: o.forPrint }),
+    run: (ast, o) =>
+      toHtmlDocument(ast, {
+        theme: o.theme,
+        title: o.title,
+        forPrint: o.forPrint,
+        allowUnsafe: o.allowUnsafe,
+      }),
   },
 };
-
-/** What went wrong, in a form a caller can switch on (`error.code`) without parsing messages. */
-export class ConversionError extends Error {
-  /** @param {'INVALID_INPUT'|'INPUT_TOO_LARGE'|'INPUT_TOO_COMPLEX'|'UNKNOWN_FORMAT'|'UNKNOWN_THEME'} code */
-  constructor(code, message) {
-    super(message);
-    this.name = 'ConversionError';
-    this.code = code;
-  }
-}
 
 /**
  * Run `work`, turning a stack overflow into a ConversionError. Text nested thousands of levels
@@ -111,17 +119,81 @@ function checkOptions(options) {
  * @param {string} [options.title] `document` only: the page title (default: the first heading)
  * @param {boolean} [options.forPrint] `document` only: no script; spoilers and folds are shown
  * @param {number} [options.maxLength] longest accepted input in characters (default 200,000)
+ * @param {(warning: Warning) => void} [options.onWarning] called once for each unsafe tag or attribute that is filtered out (or kept by an extension)
+ * @param {object[]} [options.extensions] extension objects, e.g. [frontMatter(), highlight()]
  * @returns {string}
  * @throws {ConversionError}
  */
 export function convert(markdown, to, options = {}) {
-  if (!Object.hasOwn(OUTPUTS, to)) {
-    const valid = Object.keys(OUTPUTS).join(', ');
-    throw new ConversionError('UNKNOWN_FORMAT', `unknown format "${to}" (use ${valid})`);
-  }
+  return convertDetailed(markdown, to, options).output;
+}
+
+/**
+ * Like convert(), and also says what was left out. Unsafe HTML (script, iframe, `on*` handlers,
+ * `javascript:` addresses...) is never deleted from your text, but it is filtered out of every output;
+ * each filtered tag or attribute is one warning.
+ * @param {string} markdown
+ * @param {string} to
+ * @param {object} [options] same as convert()
+ * @returns {{output: string, warnings: Warning[]}}
+ * @throws {ConversionError}
+ */
+export function convertDetailed(markdown, to, options = {}) {
+  const host = compileExtensions(options.extensions);
+  checkFormats([to], host);
   checkOptions(options);
   const text = readInput(markdown, options);
-  return guarded(() => OUTPUTS[to].run(parse(text), options));
+  return guarded(() => {
+    const ast = read(text, host);
+    const warnings = reportWarnings(ast, options, host);
+    return { output: write(ast, to, options, host), warnings };
+  });
+}
+
+/** Collect the document's warnings and hand each to `options.onWarning`, if given. */
+function reportWarnings(ast, options, host) {
+  const warnings = keptWarnings(host, collectWarnings(ast));
+  if (typeof options.onWarning === 'function')
+    warnings.forEach((warning) => options.onWarning(warning));
+  return warnings;
+}
+
+/** Check format ids: the built-in ones and the dialects the extensions add. */
+function checkFormats(ids, host) {
+  for (const id of ids) {
+    if (Object.hasOwn(OUTPUTS, id) || host.dialects.has(id)) continue;
+    const valid = [...Object.keys(OUTPUTS), ...host.dialects.keys()].join(', ');
+    throw new ConversionError('UNKNOWN_FORMAT', `unknown format "${id}" (use ${valid})`);
+  }
+}
+
+/** Parse with the extensions' rules and hooks. */
+const read = (text, host) => parseWith(host, text, parse$);
+
+/** Write one format. Only an extension can switch the safety policy off, never an option. */
+const write = (ast, to, options, host) =>
+  // A dialect is written by the compiler of the format it is built on.
+  OUTPUTS[host.dialects.get(to)?.base ?? to].run(
+    lower(host, ast, to === 'document' ? 'html' : to),
+    {
+      ...options,
+      // The page title is plain text, so it is read before extensions write their HTML.
+      title: to === 'document' ? options.title || documentTitle(ast) : options.title,
+      allowUnsafe: host.allowUnsafe,
+    }
+  );
+
+/**
+ * Parse Markdown into the syntax tree (docs/ast.md).
+ * @param {string} markdown
+ * @param {{extensions?: object[], maxLength?: number}} [options]
+ * @returns {{t: 'doc', c: object[]}}
+ * @throws {ConversionError}
+ */
+export function parse(markdown, options = {}) {
+  const host = compileExtensions(options.extensions);
+  const text = readInput(markdown, options);
+  return guarded(() => read(text, host));
 }
 
 /**
@@ -134,32 +206,59 @@ export function convert(markdown, to, options = {}) {
  */
 export function convertAll(markdown, to, options = {}) {
   const wanted = to ?? Object.keys(OUTPUTS).filter((id) => id !== 'document');
-  for (const id of wanted) {
-    if (!Object.hasOwn(OUTPUTS, id)) {
-      const valid = Object.keys(OUTPUTS).join(', ');
-      throw new ConversionError('UNKNOWN_FORMAT', `unknown format "${id}" (use ${valid})`);
-    }
-  }
+  const host = compileExtensions(options.extensions);
+  checkFormats(wanted, host);
   checkOptions(options);
   const text = readInput(markdown, options);
   return guarded(() => {
-    const ast = parse(text);
-    return Object.fromEntries(wanted.map((id) => [id, OUTPUTS[id].run(ast, options)]));
+    const ast = read(text, host);
+    reportWarnings(ast, options, host); // once for the document, not once per format
+    return Object.fromEntries(wanted.map((id) => [id, write(ast, id, options, host)]));
   });
 }
 
 /**
- * What would not survive intact in each chat or Markdown flavor: features the text uses that a
- * flavor has to change (`adapted`) or cannot show at all (`lost`), worst first.
+ * What would not survive intact: for each chat or Markdown flavor, the features the text uses that
+ * the flavor has to change (`adapted`) or cannot show at all (`lost`), worst first, and the
+ * `warnings` for unsafe HTML that every output filters out.
  * @param {string} markdown
- * @param {{maxLength?: number}} [options]
- * @returns {Record<'gfm'|'reddit'|'discord'|'slack'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>}
+ * @param {{maxLength?: number, extensions?: object[]}} [options]
+ * @returns {{flavors: Record<'gfm'|'reddit'|'discord'|'slack'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>, warnings: Warning[]}}
  * @throws {ConversionError}
  */
 export function analyze(markdown, options = {}) {
+  const host = compileExtensions(options.extensions);
   const text = readInput(markdown, options);
-  return guarded(() => analyzeCompatibility(parse(text)));
+  return guarded(() => {
+    const ast = read(text, host);
+    return {
+      flavors: analyzeCompatibility(ast, host.notes),
+      warnings: keptWarnings(host, collectWarnings(ast)),
+    };
+  });
 }
 
 /** The flavors analyze() reports on. */
 export const flavors = () => [...FLAVORS];
+
+/**
+ * The library with options fixed once, mainly a set of extensions. Options given to a call are
+ * added to them; its extensions come after the processor's.
+ * @param {object} [defaults] any convert() option, including `extensions`
+ * @throws {ConversionError} when an extension is not valid
+ */
+export function createProcessor(defaults = {}) {
+  compileExtensions(defaults.extensions); // report a bad extension now, not on first use
+  const merge = (options = {}) => ({
+    ...defaults,
+    ...options,
+    extensions: [...(defaults.extensions ?? []), ...(options.extensions ?? [])],
+  });
+  return {
+    parse: (markdown, options) => parse(markdown, merge(options)),
+    convert: (markdown, to, options) => convert(markdown, to, merge(options)),
+    convertDetailed: (markdown, to, options) => convertDetailed(markdown, to, merge(options)),
+    convertAll: (markdown, to, options) => convertAll(markdown, to, merge(options)),
+    analyze: (markdown, options) => analyze(markdown, merge(options)),
+  };
+}

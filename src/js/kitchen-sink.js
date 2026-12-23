@@ -289,9 +289,23 @@ const DIAGRAMS = [
 const RAW_HTML = [
   '## 12. Raw HTML',
   '',
-  'Allowed tags: <kbd>Ctrl</kbd> + <kbd>S</kbd>, <mark>marked</mark>, <u>underlined</u>, <small>small</small>, <ins>inserted</ins>, <del>deleted</del>.',
+  'Any tag and attribute is kept: <kbd>Ctrl</kbd> + <kbd>S</kbd>, <mark>marked</mark>, <span style="color:red" data-x="1">styled</span> and <custom-tag>custom</custom-tag>.',
   '',
-  'Dropped tags keep their text: <span style="color:red" onclick="alert(1)">plain words</span> and <div>block words</div>.',
+  'Unsafe parts are filtered out of the output, not deleted: <span onclick="alert(1)">a handler</span> and <iframe src="https://example.com"></iframe>.',
+  '',
+  '<div align="center">',
+  '',
+  '**Markdown** works inside an HTML block.',
+  '',
+  '</div>',
+  '',
+  '<p>An HTML block with <b>words</b> in it.</p>',
+  '',
+  '<!-- A comment: kept in your text, never shown. -->',
+  '',
+  'A reference link: [the guide][guide].',
+  '',
+  '[guide]: https://example.com/guide "Guide"',
   '',
   'Line<br>break with a tag.',
 ];
@@ -319,6 +333,16 @@ const LAYOUT = [
   'The end.',
 ];
 
+const EXTENSIONS = [
+  '## 14. Extensions',
+  '',
+  'Turn on Highlighted text in the Extensions menu: ==this is highlighted==, `==this is code==`.',
+  '',
+  'Front matter only counts at the very top: add `---`, `title: Test`, `---` as the first lines.',
+  '',
+  'Autolinks in angle brackets: <https://example.com> and <someone@example.com>.',
+];
+
 /** The whole document. Sections are separated by a blank line. */
 export const KITCHEN_SINK = [
   HEADINGS,
@@ -334,6 +358,7 @@ export const KITCHEN_SINK = [
   DIAGRAMS,
   RAW_HTML,
   LAYOUT,
+  EXTENSIONS,
 ]
   .map((section) => section.join('\n'))
   .join('\n\n');

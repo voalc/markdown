@@ -351,3 +351,15 @@ test('a failed registration is swallowed: the app must work without the worker',
   );
   await new Promise((resolve) => setImmediate(resolve)); // an unhandled rejection would fail the run
 });
+
+test('an opaque Mermaid copy from an older build is fetched again for the integrity check', async () => {
+  const w = startWorker();
+  await w.dispatch('install');
+  const url = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+  w.network.set(url, 'old copy');
+  await w.dispatch('fetch', { request: new w.FakeRequest(url) });
+  for (const saved of w.stores.get('markdown-studio-libraries').values()) saved.type = 'opaque';
+  w.network.set(url, 'checked copy');
+  const got = await w.dispatch('fetch', { request: new w.FakeRequest(url, { mode: 'cors' }) });
+  assert.equal(got.result.body, 'checked copy');
+});

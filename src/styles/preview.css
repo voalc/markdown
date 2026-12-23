@@ -7,6 +7,11 @@
   padding: 16px 20px;
   margin: 0;
 }
+/* A document's own styles stay inside its pane: without this, `position: fixed` covers the app. */
+#pv,
+#rt {
+  contain: paint;
+}
 #pv {
   overflow-wrap: anywhere; /* a long address must wrap, not widen the pane on phones */
 }

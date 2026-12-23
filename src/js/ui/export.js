@@ -14,6 +14,7 @@ import { activeFileName } from './drafts.js';
 import { downloadFile } from './download.js';
 import { renderDiagram } from './mermaid.js';
 import { THEMES, getTheme, defaultThemeId } from '../compilers/themes.js';
+import { lowered } from './pipeline.js';
 import { toHtmlDocument, findMermaidCodes } from '../compilers/document.js';
 import { documentTitle, withExtension } from '../utils/file-names.js';
 
@@ -43,14 +44,14 @@ async function buildDocument(forPrint) {
   return {
     fileName,
     title,
-    html: toHtmlDocument(ast, { theme: themeId, title, forPrint, diagrams }),
+    html: toHtmlDocument(lowered(ast, 'html'), { theme: themeId, title, forPrint, diagrams }),
   };
 }
 
 /** Show the chosen theme in the small preview (no diagrams here, so it appears instantly). */
 function refreshPreview() {
   const { ast } = buildAst();
-  $('exPreview').srcdoc = toHtmlDocument(ast, { theme: themeId, forPrint: true });
+  $('exPreview').srcdoc = toHtmlDocument(lowered(ast, 'html'), { theme: themeId, forPrint: true });
 }
 
 function selectTheme(id) {
@@ -65,7 +66,7 @@ function selectTheme(id) {
 
 /** Open the dialog, starting with the theme that matches the app's light or dark look. */
 export function openExport() {
-  if (!buildAst().ast.length) return toast('Nothing to export yet');
+  if (!buildAst().ast.c.length) return toast('Nothing to export yet');
   openMenu('mExport');
   selectTheme(defaultThemeId(isDark()));
 }

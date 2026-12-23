@@ -73,8 +73,9 @@ test('convertAll parses once and returns every format but document by default', 
 });
 
 test('analyze lists what a flavor changes or loses', () => {
-  const report = analyze(SOURCE);
+  const { flavors: report, warnings } = analyze(SOURCE);
   assert.deepEqual(Object.keys(report).sort(), [...flavors()].sort());
+  assert.deepEqual(warnings, []);
   assert.ok(
     report.discord.some((note) => note.id === 'table'),
     'Discord has no tables'
@@ -82,7 +83,7 @@ test('analyze lists what a flavor changes or loses', () => {
   for (const note of report.discord) {
     assert.ok(['adapted', 'lost'].includes(note.level) && note.count > 0 && note.fallback);
   }
-  assert.deepEqual(analyze('plain words').gfm, []);
+  assert.deepEqual(analyze('plain words').flavors.gfm, []);
 });
 
 test('formats, themes and flavors describe what is available', () => {
@@ -140,11 +141,18 @@ test('a byte-order mark and Windows line endings do not change the result', () =
 });
 
 test('hostile input cannot add script to the HTML outputs', () => {
-  const evil = '<script>alert(1)</script> [x](javascript:alert(1)) <img src=x onerror=alert(1)>';
+  const evil =
+    '<script>alert(1)</script>\n\n[x](javascript:alert(1))\n\n<img src=x onerror=alert(1)>';
+  // On one line, GitHub reads the whole line as one HTML block, so "[x](javascript:...)" is then
+  // literal text: harmless, but not a link either.
+  const oneLine = '<script>alert(1)</script> [x](javascript:alert(1)) <img src=x onerror=alert(1)>';
   for (const to of ['html', 'document']) {
     const html = convert(evil, to);
     assert.ok(!/<script>alert/i.test(html) && !/javascript:/i.test(html), to);
     assert.ok(!/<img[^>]*onerror/i.test(html), to);
+    const flat = convert(oneLine, to);
+    assert.ok(!/<script>alert/i.test(flat) && !/<[^>]* onerror/i.test(flat), to);
+    assert.ok(!/href="javascript:/i.test(flat), to);
   }
 });
 
