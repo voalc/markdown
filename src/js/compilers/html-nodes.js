@@ -4,14 +4,14 @@
  * The rule for unsafe things (utils/html-policy.js): they stay in the AST, labelled, and every
  * compiler leaves them out of its output unless `options.allowUnsafe` is set (only an extension,
  * such as the library's `rawHtml`, may set it; the website never does).
- *   - an unsafe TAG is hidden; its content text is kept, except for code tags (script, style)
+ *   - an unsafe TAG is filtered out; its content text is kept, except for code tags (script, style)
  *   - an unsafe ATTRIBUTE is left out of its tag
  */
 
 import { hidesContent } from '../utils/html-policy.js';
 import { decodeEntity } from '../utils/entities.js';
 
-/** 'show' (normal), 'unwrap' (hide the tag, keep its content) or 'drop' (hide tag and content). */
+/** 'show' (normal), 'unwrap' (remove the tag, keep its content) or 'drop' (remove tag and content). */
 export function visibility(node, options) {
   if (!node.unsafe || (options && options.allowUnsafe)) return 'show';
   return hidesContent(node.n) ? 'drop' : 'unwrap';
@@ -26,7 +26,7 @@ export function hasUnsafe(value) {
 }
 
 /**
- * An element's opening tag as written; when it has unsafe attributes and they are being hidden,
+ * An element's opening tag as written; when it has unsafe attributes and they are being filtered out,
  * the same tag without them (everything else keeps its spacing and quotes).
  */
 export function openTagSource(node, options) {
@@ -54,7 +54,7 @@ export const escapeAttributeSource = (text) => escapeSource(text).replace(/"/g, 
 
 /**
  * A tree of HTML nodes written back as HTML source, leaving out what is unsafe. Used when an
- * HTML block cannot be reproduced from its source lines because part of it is being hidden.
+ * HTML block cannot be reproduced from its source lines because part of it is being filtered out.
  */
 export function treeToSource(nodes, options) {
   return nodes

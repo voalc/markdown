@@ -33,8 +33,8 @@ inside it.
 | `src/js/parser/block.js`     | Lines -> blocks (headings, lists, tables, quotes, code, details)    |
 | `src/js/parser/inline.js`    | Text -> inline nodes (bold, links, spoilers, superscripts, ...)     |
 | `src/js/parser/html.js`, `html-block.js`, `inline-html.js` | HTML tags, attributes and blocks |
-| `src/js/utils/html-policy.js` | Which tags and attributes are unsafe (labelled, then hidden)       |
-| `src/js/compilers/warnings.js` | Lists what was hidden                                             |
+| `src/js/utils/html-policy.js` | Which tags and attributes are unsafe (labelled, then filtered out)       |
+| `src/js/compilers/warnings.js` | Lists what was filtered out                                             |
 | `src/js/extensions/host.js`  | Checks extensions, runs their hooks, lowers their nodes for output  |
 | `src/js/extensions/declarative.js`, `remote.js`, `approved.js` | JSON extensions; pinned downloads for the website |
 | `src/js/ui/pipeline.js`      | The website's parser with the switched-on extensions                |

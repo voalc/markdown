@@ -16,7 +16,7 @@ export interface ConvertOptions {
   forPrint?: boolean;
   /** Longest accepted input in characters. Default `DEFAULT_MAX_LENGTH`. */
   maxLength?: number;
-  /** Called once for each unsafe tag or attribute that is hidden, or kept by an extension. */
+  /** Called once for each unsafe tag or attribute that is filtered out, or kept by an extension. */
   onWarning?: (warning: Warning) => void;
   /** Extensions to parse and write with. */
   extensions?: Extension[];
@@ -79,9 +79,9 @@ export interface Extension {
     label: string;
     fallbacks: Partial<Record<Flavor, { level: 'adapted' | 'lost'; fallback: string }>>;
   }[];
-  /** Show these although the HTML safety policy hides them. */
+  /** Show these although the HTML safety policy filters them out. */
   allow?: { tags?: string[]; attributes?: string[] };
-  /** Show everything the HTML safety policy hides. */
+  /** Show everything the HTML safety policy filters out. */
   allowUnsafe?: boolean;
 }
 

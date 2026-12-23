@@ -291,7 +291,7 @@ const RAW_HTML = [
   '',
   'Any tag and attribute is kept: <kbd>Ctrl</kbd> + <kbd>S</kbd>, <mark>marked</mark>, <span style="color:red" data-x="1">styled</span> and <custom-tag>custom</custom-tag>.',
   '',
-  'Unsafe parts are hidden, not deleted: <span onclick="alert(1)">a handler</span> and <iframe src="https://example.com"></iframe>.',
+  'Unsafe parts are filtered out of the output, not deleted: <span onclick="alert(1)">a handler</span> and <iframe src="https://example.com"></iframe>.',
   '',
   '<div align="center">',
   '',

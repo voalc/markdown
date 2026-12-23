@@ -16,8 +16,8 @@
  * Pure functions only (no page needed), like the rest of compilers/.
  */
 
-const UNSAFE_TAG = 'Hidden from the output. It stays in your text.';
-const UNSAFE_ATTR = 'The attribute is hidden from the output. It stays in your text.';
+const UNSAFE_TAG = 'Filtered out of the output. It stays in your text.';
+const UNSAFE_ATTR = 'The attribute is filtered out of the output. It stays in your text.';
 
 const adapted = (fallback) => ({ level: 'adapted', fallback });
 const lost = (fallback) => ({ level: 'lost', fallback });

@@ -60,7 +60,7 @@ mrkdwn is the format for Slack apps, bots, incoming webhooks and Block Kit. Slac
 
 GitHub output keeps your HTML tags and attributes as written, and entities such as `&copy;` stay as you typed them. The other flavors turn entities into the real characters, and emoji shortcodes become emoji everywhere.
 
-Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javascript:` addresses, are left out of every output. They stay in your text, and Markdown Studio lists what it hid and on which line.
+Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javascript:` addresses, are filtered out of every output. They stay in your text, and Markdown Studio lists what it filtered out and on which line.
 
 ### Extension syntax
 

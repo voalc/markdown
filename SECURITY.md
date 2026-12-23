@@ -7,7 +7,7 @@ run a script) and unsafe URLs.
 
 ## HTML in documents
 
-Unsafe tags and attributes are hidden from every output (`src/js/utils/html-policy.js`). The preview
+Unsafe tags and attributes are filtered out of every output (`src/js/utils/html-policy.js`). The preview
 also prefixes ids and names, contains positioned elements and asks before a form is submitted. The
 library's output and copied or exported HTML do not have those three protections.
 
@@ -21,7 +21,7 @@ The website can download extensions, and only those listed in `src/js/extensions
 - Nothing is downloaded until you agree. The repository host then sees your IP address; your
   drafts are not sent. The file is kept in this browser.
 - A downloaded extension is JSON data, not code. It cannot read drafts, run scripts, or show HTML
-  that the safety policy hides.
+  that the safety policy filters out.
 
 The library never uses the network. Extensions you pass to it in JavaScript are your own code and
 are **not sandboxed**; `rawHtml()` and `allow` switch off parts of the safety policy.

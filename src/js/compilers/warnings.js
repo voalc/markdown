@@ -21,7 +21,7 @@ const tagWarning = (tag, line) => ({
   code: 'tag-stripped',
   tag,
   line,
-  message: `<${tag}> is not allowed and is hidden from the output (it stays in your text).`,
+  message: `<${tag}> is not allowed and is filtered out of the output (it stays in your text).`,
 });
 
 const attributeWarning = (tag, attr, reason, line) => ({
@@ -29,11 +29,11 @@ const attributeWarning = (tag, attr, reason, line) => ({
   tag,
   attr,
   line,
-  message: `The ${attr} attribute on <${tag}> is hidden from the output: ${reason} (it stays in your text).`,
+  message: `The ${attr} attribute on <${tag}> is filtered out of the output: ${reason} (it stays in your text).`,
 });
 
 /**
- * Everything in the document that the compilers will hide, in document order.
+ * Everything in the document that the compilers will filter out, in document order.
  * @param {object|object[]} ast
  * @returns {{code: 'tag-stripped'|'attr-stripped', tag: string, attr?: string, line: number, message: string}[]}
  */

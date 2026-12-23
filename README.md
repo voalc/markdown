@@ -41,7 +41,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
   **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option), **Discord Markdown**,
   **Slack mrkdwn** (for bots, webhooks and Block Kit) or **CommonMark**
-- Raw HTML with its attributes is previewed and kept in GitHub output; parts that could run code are hidden and reported, never deleted from your text
+- Raw HTML with its attributes is previewed and kept in GitHub output; parts that could run code are filtered out and reported, never deleted from your text
 - [Extensions](https://markdown.voalc.com/guide/extensions/): `==highlight==`, front matter, and reviewed, checksum-pinned JSON extensions from repositories
 - Emoji shortcodes (`:heart:`) and HTML entities (`&hearts;`, `&alpha;`) become real characters in
   every output, so the result works on GitHub, Reddit and anywhere else

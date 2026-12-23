@@ -21,7 +21,7 @@ The only places GFM is **not** exact (each is idempotent, and `test/html-ast.tes
 - A backslash line break is written as two spaces and a newline.
 - Trailing blank lines at the end of the file become one newline.
 - A loose list puts a blank line between every item, even if the source did not.
-- Unsafe HTML is hidden (see below), which is the only intended difference on a normal document.
+- Unsafe HTML is filtered out (see below), which is the only intended difference on a normal document.
 
 ## Unsafe HTML: labelled, never removed
 
@@ -32,11 +32,11 @@ sets it; the website never does). The rules live in one pure module, `utils/html
 
 - An element with `unsafe: 1` is a prohibited tag (script, style, iframe, frame, frameset, embed, object,
   applet, link, meta, base, svg, math, template, portal, noembed, noframes, or any `ns:tag`). The tag is
-  hidden; its text stays, except for script, style and template, whose contents are code and are hidden too.
-- An attribute with `u: <reason>` is hidden. Reasons: `event-handler` (`on*`), `srcdoc`, `unsafe-url`
+  filtered out; its text stays, except for script, style and template, whose contents are code and are filtered out too.
+- An attribute with `u: <reason>` is filtered out. Reasons: `event-handler` (`on*`), `srcdoc`, `unsafe-url`
   (`javascript:` / `vbscript:` addresses, also written with entities, tabs or capitals, in `href`, `src`,
   `srcset`, `action`, `formaction`, `poster` and the like; `data:` only for picture sources), `unsafe-style`.
-- A Markdown link or image with an unsafe address carries `unsafe: 1`; the address is hidden.
+- A Markdown link or image with an unsafe address carries `unsafe: 1`; the address is filtered out.
 - Everything else (`style`, `class`, `id`, `data-*`, `aria-*`, `target`, `rel`, `align`, `width`, ...) passes.
 
 `compilers/warnings.js` turns the labels into warnings: `{ code: 'tag-stripped' | 'attr-stripped', tag,

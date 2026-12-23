@@ -144,7 +144,7 @@ Parses `markdown` (every supported flavor is read at once) and writes it as one 
 | `title`     | `document` | Page title; default: the first heading                       |
 | `forPrint`  | `document` | No script; spoilers shown and folds opened                   |
 | `maxLength` | all        | Longest accepted input in characters; default `200000`       |
-| `onWarning` | all        | Called for each hidden (or extension-kept) tag or attribute  |
+| `onWarning` | all        | Called for each filtered (or extension-kept) tag or attribute  |
 | `extensions` | all       | See [Extensions](#extensions)                                |
 
 ### `convertAll(markdown, to?, options?)` -> `{ [format]: string }`
@@ -154,7 +154,7 @@ Several formats from one parse. `to` is a list of format ids; the default is eve
 
 ### `convertDetailed(markdown, to, options?)` -> `{ output, warnings }`
 
-Like `convert()`, and also lists the unsafe HTML that was hidden. Each warning has `code`
+Like `convert()`, and also lists the unsafe HTML that was filtered out. Each warning has `code`
 (`tag-stripped`, `attr-stripped`, or `unsafe-kept` when an extension let it through), `tag`, `attr`
 for attributes, the 0-based `line` and a `message`. `convert()` and `convertAll()` report the same
 through the `onWarning(warning)` option.
@@ -163,7 +163,7 @@ through the `onWarning(warning)` option.
 
 What would not survive intact in each flavor: features the text uses that a flavor must rewrite
 (`level: 'adapted'`) or cannot show (`level: 'lost'`), with a count and what it becomes. The same
-report the editor shows before you copy. `warnings` lists the unsafe HTML that is hidden.
+report the editor shows before you copy. `warnings` lists the unsafe HTML that is filtered out.
 
 ```js
 analyze('| a |\n|---|\n| 1 |').flavors.discord;

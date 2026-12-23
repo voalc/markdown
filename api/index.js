@@ -119,7 +119,7 @@ function checkOptions(options) {
  * @param {string} [options.title] `document` only: the page title (default: the first heading)
  * @param {boolean} [options.forPrint] `document` only: no script; spoilers and folds are shown
  * @param {number} [options.maxLength] longest accepted input in characters (default 200,000)
- * @param {(warning: Warning) => void} [options.onWarning] called once for each unsafe tag or attribute that is hidden (or kept by an extension)
+ * @param {(warning: Warning) => void} [options.onWarning] called once for each unsafe tag or attribute that is filtered out (or kept by an extension)
  * @param {object[]} [options.extensions] extension objects, e.g. [frontMatter(), highlight()]
  * @returns {string}
  * @throws {ConversionError}
@@ -130,8 +130,8 @@ export function convert(markdown, to, options = {}) {
 
 /**
  * Like convert(), and also says what was left out. Unsafe HTML (script, iframe, `on*` handlers,
- * `javascript:` addresses...) is never deleted from your text, but it is hidden from every output;
- * each hidden tag or attribute is one warning.
+ * `javascript:` addresses...) is never deleted from your text, but it is filtered out of every output;
+ * each filtered tag or attribute is one warning.
  * @param {string} markdown
  * @param {string} to
  * @param {object} [options] same as convert()
@@ -215,7 +215,7 @@ export function convertAll(markdown, to, options = {}) {
 /**
  * What would not survive intact: for each chat or Markdown flavor, the features the text uses that
  * the flavor has to change (`adapted`) or cannot show at all (`lost`), worst first, and the
- * `warnings` for unsafe HTML that every output hides.
+ * `warnings` for unsafe HTML that every output filters out.
  * @param {string} markdown
  * @param {{maxLength?: number, extensions?: object[]}} [options]
  * @returns {{flavors: Record<'gfm'|'reddit'|'discord'|'slack'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>, warnings: Warning[]}}

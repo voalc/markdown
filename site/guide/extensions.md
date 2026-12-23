@@ -24,7 +24,7 @@ When you switch one on, Markdown Studio first shows the address it will download
 
 ## Write one
 
-An extension for the website is a single JSON file. It is data, not code: it cannot run scripts, read your drafts or show HTML that the safety policy hides.
+An extension for the website is a single JSON file. It is data, not code: it cannot run scripts, read your drafts or show HTML that the safety policy filters out.
 
 ```json
 {

@@ -6,9 +6,9 @@
  *   - a strip above the Output text for the flavor being shown: one line naming the features,
  *     and a click away, what each one becomes;
  *   - the Copy toast, which says how many features changed.
- * The strip also lists unsafe HTML that is hidden from every output (script, iframe, `on*`
+ * The strip also lists unsafe HTML that is filtered out of every output (script, iframe, `on*`
  * handlers, `javascript:` addresses; see utils/html-policy.js), with its line, in every view. The
- * text itself is never changed: the website has no way to turn the hiding off.
+ * text itself is never changed: the website has no way to turn the filtering off.
  * Nothing here changes the Markdown that is produced.
  */
 
@@ -72,22 +72,23 @@ function noteRow(note) {
   return row;
 }
 
-/** At most this many hidden-HTML lines are listed; the summary still counts them all. */
+/** At most this many filtered-HTML lines are listed; the summary still counts them all. */
 const MAX_WARNING_ROWS = 12;
 
 function warningRow(warning) {
   const row = el('li');
-  row.append(el('span', 'tag lost', 'Hidden'));
+  row.append(el('span', 'tag lost', 'Filtered'));
   row.append(el('span', '', `Line ${warning.line + 1}: ${warning.message}`));
   return row;
 }
 
-/** "3 unsafe HTML items hidden" */
-const hiddenText = (count) => `${count} unsafe HTML ${count === 1 ? 'item' : 'items'} hidden`;
+/** "3 unsafe HTML items filtered out" */
+const filteredText = (count) =>
+  `${count} unsafe HTML ${count === 1 ? 'item' : 'items'} filtered out`;
 
 /**
  * The strip above the text. For a flavor in the Output tab it names the features that change; in
- * every view it also lists the unsafe HTML that is hidden, so the author can see why a tag is missing.
+ * every view it also lists the unsafe HTML that is filtered out, so the author can see why a tag is missing.
  */
 function showStrip(notes, warnings) {
   const strip = $('compat');
@@ -100,7 +101,7 @@ function showStrip(notes, warnings) {
   count.classList.toggle('lost', shownNotes.length ? hasLost(shownNotes) : true);
   const title = shownNotes.length
     ? `${changeText(shownNotes.length)} for ${NAMES[flavor]}`
-    : hiddenText(warnings.length);
+    : filteredText(warnings.length);
   const labels = shownNotes.length
     ? shownNotes.map((note) => note.label).join(', ')
     : [...new Set(warnings.map((warning) => `<${warning.tag}>`))].join(', ');

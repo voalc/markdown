@@ -35,7 +35,7 @@ export const PROHIBITED_TAGS = new Set([
   'noframes',
 ]);
 
-/** Prohibited tags whose CONTENT is code, not text, so it is hidden too. Other tags keep their text. */
+/** Prohibited tags whose CONTENT is code, not text, so it is filtered out too. Other tags keep their text. */
 const CODE_CONTENT_TAGS = new Set(['script', 'style', 'template']);
 
 /** Attributes that hold an address. `javascript:` (and `data:`, except for pictures) is unsafe in them. */
@@ -62,7 +62,7 @@ export const isProhibitedTag = (name) => {
   return PROHIBITED_TAGS.has(lower) || lower.includes(':');
 };
 
-/** True when the content of this prohibited tag is code and must be hidden along with the tag. */
+/** True when the content of this prohibited tag is code and must be filtered out along with the tag. */
 export const hidesContent = (name) => CODE_CONTENT_TAGS.has(String(name).toLowerCase());
 
 /**

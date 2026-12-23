@@ -9,8 +9,8 @@
  *   postParse(ast, ctx) -> ast|undefined change the finished tree
  *   render: { type: { html, gfm, ... } } render(node, helpers) -> string, per output format
  *   notes: [{ type, label, fallbacks }]  what analyze() says about the extension's nodes
- *   allow: { tags, attributes }          show these although the HTML policy hides them
- *   allowUnsafe: true                    show everything the HTML policy hides
+ *   allow: { tags, attributes }          show these although the HTML policy filters them out
+ *   allowUnsafe: true                    show everything the HTML policy filters out
  *
  * Parse rules run before the built-in block rules, and after escapes and code spans inline, so
  * code is never re-interpreted. Extensions are code the caller chose to run: nothing here
