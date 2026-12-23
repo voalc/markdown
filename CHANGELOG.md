@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Share links.** **More -> Copy share link** puts the open document inside a link (after `#pre=`, so it is not sent to the server). Opening the link asks first, then adds the document as a new draft and leaves your other drafts alone. A link over 2,000 characters is still copied, with a warning that some apps cut long links. New guide: *Share a Markdown document as a link*.
 - Library extensions: `extensions` on `convert()`, `convertDetailed()`, `convertAll()`, `analyze()` and `parse()`, and `createProcessor()`. Bundled: `frontMatter()`, `highlight()` (`==text==`) and `rawHtml()`, which turns the safety policy off.
 - The rich-text editor keeps your Markdown as written. Blocks you do not touch are given back exactly, and an edit changes only the words it touched. Comments, link definitions and hidden unsafe HTML stay in the source, and copying from the editor leaves hidden source out.
+- Declarative (JSON) extensions with `declarativeExtension()`, and an **Extensions** dialog on the website with highlighting, front matter and pinned, checksum-verified repository extensions.
 
 ### Security
 

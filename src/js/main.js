@@ -17,6 +17,7 @@ import { initActions } from './ui/actions.js';
 import { initFiles } from './ui/files.js';
 import { initDrafts } from './ui/drafts.js';
 import { openSharedLink } from './ui/share.js';
+import { initExtensions } from './ui/extensions.js';
 import { initExport } from './ui/export.js';
 import { initScrollSync } from './ui/scroll-sync.js';
 import { registerServiceWorker } from './pwa.js';
@@ -39,3 +40,4 @@ registerServiceWorker();
 
 initDrafts(WELCOME); // puts the open draft in the editor
 openSharedLink().finally(syncView); // a #pre= link adds its draft before the first view
+initExtensions(); // switches on the saved extensions, then redraws

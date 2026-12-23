@@ -27,6 +27,7 @@ import { compileExtensions, parseWith, lower, keptWarnings } from '../src/js/ext
 
 export { ConversionError };
 export { frontMatter } from '../src/js/extensions/front-matter.js';
+export { declarativeExtension } from '../src/js/extensions/declarative.js';
 export { highlight } from '../src/js/extensions/highlight.js';
 export { rawHtml, RAW_HTML_WARNING } from '../src/js/extensions/raw-html.js';
 

@@ -15,6 +15,7 @@
 import { $ } from './dom.js';
 import { state } from './state.js';
 import { analyzeCompatibility, FLAVORS } from '../compilers/compatibility.js';
+import { extensionNotes } from './pipeline.js';
 import { collectWarnings } from '../compilers/warnings.js';
 
 /** How each flavor is named in this UI (the chips say "GFM", the menu says "GitHub Markdown"). */
@@ -112,7 +113,7 @@ function showStrip(notes, warnings) {
 
 /** Refresh the counts, tooltips and strip for the document that was just parsed. */
 export function showCompatibility(ast) {
-  const byFlavor = analyzeCompatibility(ast);
+  const byFlavor = analyzeCompatibility(ast, extensionNotes());
   for (const flavor of FLAVORS) {
     setBadge(document.querySelector(`.chip[data-fmt="${flavor}"]`), flavor, byFlavor[flavor]);
     setBadge(document.querySelector(`[data-act="copy-${flavor}"]`), flavor, byFlavor[flavor]);
@@ -122,6 +123,6 @@ export function showCompatibility(ast) {
 
 /** Text to add to the "Copied ..." toast, or '' when nothing changes for that flavor. */
 export function changeSuffix(ast, flavor) {
-  const notes = analyzeCompatibility(ast)[flavor] || [];
+  const notes = analyzeCompatibility(ast, extensionNotes())[flavor] || [];
   return notes.length ? ` · ${changeText(notes.length)}` : '';
 }

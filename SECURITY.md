@@ -1,8 +1,22 @@
 # Security Policy
 
-Markdown Studio runs entirely in the browser and sends nothing you type anywhere. The most likely
+Markdown Studio runs entirely in the browser and sends nothing you type anywhere. (Pictures and other media in a
+document load from the sites it names.) The most likely
 security issues are cross-site scripting (for example pasted HTML or Markdown that makes the preview
 run a script) and unsafe URLs.
+
+## Extensions
+
+The website can download extensions, and only those listed in `src/js/extensions/approved.js`.
+
+- Each is pinned to a full commit and a SHA-256 checksum, checked on download and on every load.
+- Nothing is downloaded until you agree. The repository host then sees your IP address; your
+  drafts are not sent. The file is kept in this browser.
+- A downloaded extension is JSON data, not code. It cannot read drafts, run scripts, or show HTML
+  that the safety policy hides.
+
+The library never uses the network. Extensions you pass to it in JavaScript are your own code and
+are **not sandboxed**; `rawHtml()` and `allow` switch off parts of the safety policy.
 
 **Reporting:** please use GitHub's private
 [security advisory form](https://github.com/voalc/markdown/security/advisories/new)

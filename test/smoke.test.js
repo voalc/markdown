@@ -82,3 +82,15 @@ test('the Copy menu copies Discord and Slack text, the same as their Output chip
   d.querySelector('[data-p=output]').click();
   assert.equal(d.getElementById('raw').textContent, slackText);
 });
+
+test('Export opens, and an extension switched on in the dialog changes the preview', async () => {
+  const { d, errors } = await bootApp();
+  d.querySelector('[data-act=export]').click();
+  assert.ok(d.getElementById('mExport').classList.contains('on'), 'the Export dialog opens');
+  const editor = d.getElementById('ed');
+  editor.value = '==hi==';
+  d.querySelector('[data-act=extensions]').click();
+  d.querySelector('[data-ext=highlight]').click();
+  assert.equal(d.querySelector('#pv mark')?.textContent, 'hi');
+  assert.deepEqual(errors, []);
+});

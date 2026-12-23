@@ -201,6 +201,21 @@ const mention = {
 Give a renderer for every format you care about: a format without one writes the node's children,
 or nothing. Escape text you put into HTML.
 
+### Extensions from JSON
+
+`declarativeExtension(manifest)` builds an extension from plain data. It cannot run code or allow
+unsafe HTML. The library does not download anything: read the JSON yourself and pass it in.
+
+```js
+const inserts = declarativeExtension({
+  format: 1,
+  name: 'inserts',
+  inline: [{ name: 'ins', open: '++', close: '++', tag: 'ins' }],
+  blocks: [{ name: 'note', marker: 'note', tag: 'aside' }], // :::note ... :::
+});
+convert('++new++', 'html', { extensions: [inserts] });
+```
+
 ## Errors
 
 Every problem the caller can cause throws a `ConversionError` with a `code` to switch on:

@@ -160,6 +160,9 @@ export function createProcessor(defaults?: ConvertOptions): {
 
 export function frontMatter(): Extension;
 export function highlight(): Extension;
+
+/** Turn a JSON manifest into an extension. It cannot run code or allow unsafe HTML. Throws ConversionError. */
+export function declarativeExtension(manifest: unknown): Extension;
 /** Turns the safety policy off: output can run external code. Trusted text only. */
 export function rawHtml(): Extension;
 export const RAW_HTML_WARNING: string;

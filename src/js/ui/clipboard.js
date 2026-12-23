@@ -7,6 +7,7 @@
 
 import { $, ICON } from './dom.js';
 import { buildAst, generateOutput } from './preview.js';
+import { lowered } from './pipeline.js';
 import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 import { changeSuffix } from './compatibility.js';
@@ -87,8 +88,8 @@ export async function writeRichClipboard(html, plain) {
 export async function copyRich() {
   const { ast, options } = buildAst();
   await writeRichClipboard(
-    '<div>' + blocksToHtml(ast, { inline: true }) + '</div>',
-    toMd(ast, 'gfm', options)
+    '<div>' + blocksToHtml(lowered(ast, 'html'), { inline: true }) + '</div>',
+    toMd(lowered(ast, 'gfm'), 'gfm', options)
   );
   toast('Copied rich text');
 }
