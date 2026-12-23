@@ -332,7 +332,8 @@ a.mi {
   width: 100%;
   margin-top: 10px;
 }
-.dlg input {
+/* Text fields only: a full-width rule would also stretch the switches in the Extensions dialog. */
+.dlg input:not([type='checkbox']) {
   width: 100%;
   box-sizing: border-box;
   padding: 10px 12px;
