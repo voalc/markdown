@@ -5,8 +5,29 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-23
+
+### Changed (breaking)
+
+- `parse()` returns `{ t: 'doc', c: [...] }`, not an array of blocks.
+- List nodes hold their items in `c` (was `items`), each `{ t: 'item' }`, and keep their marker in `m`.
+- `html` nodes are replaced by `el`, `htext`, `comment` and `htmlblock` nodes; reference links and their definitions are now read.
+- The library's `analyze()` returns `{ flavors, warnings }` (was the flavors object).
+- `html` and `document` output keep safe tags and attributes, including `style`, `id`, `class` and forms, that were dropped before.
+- Unsafe HTML and addresses are now left out of Markdown output too. GitHub output otherwise keeps your source form (markers, entities, table rows, blank lines); the exceptions are listed in `docs/ast.md`.
+
+Migrating:
+
+```js
+const blocks = parse(text).c; // was parse(text)
+const items = list.c; // was list.items
+const notes = analyze(text).flavors.slack; // was analyze(text).slack
+```
+
 ### Added
 
+- Any HTML tag and attribute is read, previewed and kept, including HTML blocks and comments. Hidden unsafe parts are listed on the website and reported by the library (`convertDetailed()`, `onWarning`, `analyze().warnings`).
+- A guide: *Markdown extensions in Markdown Studio*. `npm run extension -- validate|pin|verify` maintains the approved list.
 - The library is documented as the npm package `@voalc/markdown-studio` (`npm i @voalc/markdown-studio`) in the README, the library README and the guide, with usage examples.
 - A workflow publishes a new library version to npm when a push to `main` changes the package contents.
 - **Share links.** **More -> Copy share link** puts the open document inside a link (after `#pre=`, so it is not sent to the server). Opening the link asks first, then adds the document as a new draft and leaves your other drafts alone. A link over 2,000 characters is still copied, with a warning that some apps cut long links. New guide: *Share a Markdown document as a link*.
@@ -14,8 +35,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The rich-text editor keeps your Markdown as written. Blocks you do not touch are given back exactly, and an edit changes only the words it touched. Comments, link definitions and hidden unsafe HTML stay in the source, and copying from the editor leaves hidden source out.
 - Declarative (JSON) extensions with `declarativeExtension()`, and an **Extensions** dialog on the website with highlighting, front matter and pinned, checksum-verified repository extensions.
 
+### Fixed
+
+- The Export dialog never opened.
+- `<name@example.com>` was read as an HTML tag; it is now an email link.
+
 ### Security
 
+- On the website, a document's HTML can no longer take over element ids, cover the app, or submit a form without asking.
 - The Mermaid library from the CDN is now checked against an integrity hash.
 - Slack and plain-text output, and link definitions in Markdown output, no longer carry `javascript:` and other unsafe addresses.
 - Hardened link URL sanitization in the preview, HTML output and the rich-text editor.
