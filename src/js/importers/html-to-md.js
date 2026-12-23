@@ -13,6 +13,7 @@
 
 import { codeMd, urlMd, longestBacktickRun, blockquote } from '../compilers/markdown.js';
 import { isKept, keptBlock, openTag, closeTag, KEPT_BLOCK_TAGS } from './html-keep.js';
+import { restoreElement } from '../compilers/user-content.js';
 
 const ELEMENT_NODE = 1;
 const TEXT_NODE = 3;
@@ -354,7 +355,8 @@ export function htmlToMd(html, force) {
   const source = force ? '<body>' + html : html;
   const body = new DOMParser().parseFromString(source, 'text/html').body;
   // Pasted HTML is always flattened, even when it was copied out of this editor.
-  if (!force) body.querySelectorAll('*').forEach(removeEditorMarkers);
+  // The editor's own HTML gets its real ids and names back.
+  body.querySelectorAll('*').forEach(force ? restoreElement : removeEditorMarkers);
   if (!force && !body.querySelector(FORMATTING_SELECTOR)) return null;
   if (!force && isSingleCellPaste(body)) return null; // pasted as plain text instead
   return blocksToMd(body)

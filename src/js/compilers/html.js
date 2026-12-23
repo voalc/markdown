@@ -15,6 +15,7 @@ import { blocksOf } from './ast.js';
 import { visibility, escapeSource, escapeAttributeSource } from './html-nodes.js';
 import { VOID_TAGS } from '../parser/html.js';
 import { BLOCK_START, hiddenSource, hiddenElement, unsafeAttributeMarker } from './html-editor.js';
+import { isolate, isolateHash } from './user-content.js';
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
 
@@ -76,11 +77,12 @@ function attributesToHtml(attrs, options) {
     .filter(
       (attribute) => SAFE_ATTRIBUTE_NAME.test(attribute.n) && (options.allowUnsafe || !attribute.u)
     )
-    .map((attribute) =>
-      attribute.v === null
-        ? ` ${attribute.n}`
-        : ` ${attribute.n}="${escapeAttributeSource(attribute.v)}"`
-    )
+    .map((attribute) => {
+      const [name, value] = options.userContent
+        ? isolate(attribute.n, attribute.v ?? '')
+        : [attribute.n, attribute.v ?? ''];
+      return attribute.v === null ? ` ${name}` : ` ${name}="${escapeAttributeSource(value)}"`;
+    })
     .join('');
   return options.editor ? written + unsafeAttributeMarker(attrs) : written;
 }
@@ -144,7 +146,10 @@ function elementToHtml(node, options, topLevel) {
  * @param {boolean} [topLevel] the nodes are the top of an HTML block (adds data-line)
  */
 export function inlineToHtml(nodes, options, topLevel) {
-  const urlFor = (url, isImage) => (options.allowUnsafe ? url : safeUrl(url, isImage));
+  const urlFor = (url, isImage) => {
+    const allowed = options.allowUnsafe ? url : safeUrl(url, isImage);
+    return options.userContent ? isolateHash(allowed) : allowed;
+  };
   return nodes
     .map((node) => {
       const children = node.c && node.t !== 'el' ? inlineToHtml(node.c, options) : '';
@@ -254,7 +259,7 @@ function listToHtml(node, options) {
 /**
  * Compile block nodes to HTML.
  * @param {object|object[]} blocks a `doc` node or an array of block nodes
- * @param {{editor?: boolean, allowUnsafe?: boolean, lines?: boolean, inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options lines = add data-line source line numbers (live preview only); inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export; editor = markers for the rich-text editor (compilers/html-editor.js)
+ * @param {{editor?: boolean, allowUnsafe?: boolean, lines?: boolean, inline?: boolean, nomm?: boolean, diagrams?: Map<string, string>, alertColors?: Record<string, string>}} options lines = add data-line source line numbers (live preview only); inline = inline styles (for pasting elsewhere); nomm = keep ```mermaid as a plain code block; diagrams = ready-made SVG by Mermaid source and alertColors = colour per alert kind (note, tip, ...), both used by export; userContent = keep the document's ids, names and popovers apart from the page (compilers/user-content.js); editor = markers for the rich-text editor (compilers/html-editor.js)
  * @param {boolean} [tight] render paragraphs without <p> (tight list items)
  */
 export function blocksToHtml(blocks, options, tight) {

@@ -61,7 +61,7 @@ export function update() {
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
-    pv.innerHTML = blocksToHtml(ast, { lines: true });
+    pv.innerHTML = blocksToHtml(ast, { lines: true, userContent: true });
     mermaidPass();
     alignPanes();
   } else {

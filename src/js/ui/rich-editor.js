@@ -32,7 +32,8 @@ const EMPTY_EDITOR_HTML = '<p><br></p>';
 const exec = (command, value) => document.execCommand(command, false, value);
 
 /** Markdown -> editor HTML (mermaid blocks stay plain code, and checkboxes become clickable). */
-const markdownToEditorHtml = (markdown) => blocksToHtml(parse(markdown), { nomm: 1, editor: true });
+const markdownToEditorHtml = (markdown) =>
+  blocksToHtml(parse(markdown), { nomm: 1, editor: true, userContent: true });
 
 // The Markdown last drawn in the editor, and how the editor looked then. While nothing has been
 // changed, that Markdown is given back exactly: converting would rewrite markers and spacing.

@@ -108,6 +108,16 @@ test('link and image titles survive', () => {
   assert.equal(roundTrip(source), source);
 });
 
+test('the editor gives back ids, names, anchors and popovers as written', () => {
+  for (const source of [
+    '<div id="main" popover>\n  <a name="user-content-x" href="#main">t</a>\n</div>',
+    '[go](#part)',
+  ]) {
+    const html = blocksToHtml(parse(source), { nomm: 1, editor: true, userContent: true });
+    assert.equal(htmlToMd(html, true), source);
+  }
+});
+
 test('pasted HTML is still flattened, even with editor markers in it', () => {
   const pasted = '<p><b data-md-html>bold</b> <span data-md-html style="color:red">red</span></p>';
   assert.equal(htmlToMd(pasted), '**bold** red');
