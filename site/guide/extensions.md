@@ -1,0 +1,74 @@
+---
+title: Markdown extensions in Markdown Studio
+description: Turn on highlighting and front matter, or write a JSON extension that adds your own Markdown syntax, pinned to one commit and checked by checksum.
+order: 8
+group: For Developers
+---
+
+# Extensions: add your own Markdown syntax
+
+Extensions add syntax that GitHub, Reddit and the other flavors do not share. Open the **⋮** menu and choose **Extensions…**. What you switch on applies to the preview, the **Output** tab, **Copy** and export, and your browser remembers it. The rich text editor ignores extensions on purpose: it shows the syntax as you typed it, so an edit cannot lose it.
+
+## Built in
+
+| Extension | What it does |
+| --- | --- |
+| Highlighted text | `==text==` is highlighted in the preview and HTML. GitHub output keeps the `==` signs; other formats keep the words. |
+| Front matter | The `---` settings block at the very top is hidden. GitHub output keeps it as written; other formats leave it out. |
+
+## Extensions from a repository
+
+The website offers only extensions that its maintainer has reviewed and approved. The list is empty for now.
+
+When you switch one on, Markdown Studio first shows the address it will download from and waits for you to agree. The host (GitHub or GitLab) sees your IP address; your drafts are not sent. Each approved extension is pinned to one commit and the SHA-256 checksum of its file, checked on download and on every load. A change in the repository does not reach you until the maintainer approves it, and then you are asked again.
+
+## Write one
+
+An extension for the website is a single JSON file. It is data, not code: it cannot run scripts, read your drafts or show HTML that the safety policy hides.
+
+```json
+{
+  "format": 1,
+  "name": "sample",
+  "version": "1.0.0",
+  "title": "Sample: inserts and notes",
+  "about": "++text++ is underlined; :::note makes a side note",
+  "inline": [{ "name": "ins", "open": "++", "close": "++", "tag": "ins" }],
+  "blocks": [{ "name": "note", "marker": "note", "tag": "aside" }]
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `format` | Always `1`. |
+| `name`, and each rule's `name` | 1 to 30 lower-case letters, digits or hyphens, starting with a letter. Rule names must differ. |
+| `version`, `title`, `about` | Shown in the dialog. Raise `version` on every change. |
+| `inline` rules | `open` and `close` are 2 to 4 punctuation characters. Quotes, underscores, backticks and backslashes are not allowed. |
+| Inline `tag` | `mark`, `ins`, `del`, `sub`, `sup`, `kbd`, `samp`, `var`, `abbr`, `small`, `u`, `s`, `strong`, `em` or `span`. |
+| `blocks` rules | `marker` is a word. A line `:::marker` opens the block and `:::` closes it, within 2,000 lines. |
+| Block `tag` | `div`, `aside`, `section` or `blockquote`. |
+
+A file holds 1 to 20 rules and at most 32 KB. Inside a block, text is read as paragraphs: bold and links work, but lists and headings stay as typed. In HTML the tag gets the class `x-` plus the rule name. GitHub output keeps your source, and Reddit, Discord, Slack, CommonMark and plain text keep the words.
+
+## Publish and pin
+
+Extension owner:
+
+1. From a clone of [Markdown Studio](https://github.com/voalc/markdown), check the file: `npm run extension -- validate path/to/extension.json`
+2. Put it in a public GitHub or GitLab repository, commit and push.
+3. Send the maintainer the repository name and the full 40-character commit (`git rev-parse HEAD`).
+
+Maintainer, to add or upgrade:
+
+1. Download and review, changing nothing: `npm run extension -- pin owner/repo <full commit>`
+2. Check that the commit is on the owner's own branch. GitHub also serves a fork's commits under the original address.
+3. Record it: run the same command with `--write`.
+4. Run `npm run check`, commit `src/js/extensions/approved.js` and deploy.
+
+For a new entry, add `--host gitlab` or `--file path/to/extension.json` if needed; an upgrade remembers both. `npm run extension -- verify` downloads every approved file again and checks it.
+
+## In your own code
+
+The [library](/guide/convert-markdown-in-code/) takes the same JSON through `declarativeExtension()`, and also accepts extensions written in JavaScript. It downloads nothing: you read the file and pass it in.
+
+[Open the editor](/) and switch one on.

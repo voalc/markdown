@@ -26,7 +26,7 @@ This table shows what Markdown Studio writes for each flavor when your text uses
 | Images | `![alt](url)` | `![alt](url)` | Bare address | Link to the image | `![alt](url)` |
 | Dividers | `---` | `---` | Line of ─ characters | Line of ─ characters | `---` |
 | Mermaid diagrams | Drawn | Shown as a code block | Shown as a code block | Shown as a code block | Shown as a code block |
-| Inline HTML tags | Kept | Removed | Removed | Removed | Kept |
+| HTML tags | Kept | Tags removed, text kept | Tags removed, text kept | Tags removed, text kept | Kept |
 
 A few more differences:
 
@@ -56,7 +56,15 @@ Slack's own format, called mrkdwn, is not Markdown with a few changes. The synta
 
 mrkdwn is the format for Slack apps, bots, incoming webhooks and Block Kit. Slack's own message box does not turn `<url|text>` into a link, so to paste formatted text there, use **Rich text** instead.
 
-Emoji shortcodes and HTML entities become real characters in every flavor, so the result works anywhere.
+### HTML and safety
+
+GitHub output keeps your HTML tags and attributes as written, and entities such as `&copy;` stay as you typed them. The other flavors turn entities into the real characters, and emoji shortcodes become emoji everywhere.
+
+Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javascript:` addresses, are left out of every output. They stay in your text, and Markdown Studio lists what it hid and on which line.
+
+### Extension syntax
+
+`==highlighted text==`, front matter and custom syntax are not part of any flavor here until you switch them on. See [extensions](/guide/extensions/).
 
 ## See what will change before you copy
 

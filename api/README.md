@@ -5,6 +5,25 @@ using the same parser and compilers as the [Markdown Studio editor](https://mark
 One file, no dependencies, no DOM, no network: it runs in Node 20+, a worker, a build script or a
 test.
 
+## Upgrading from 2.x
+
+```js
+// 2.x
+const blocks = parse(text);
+const items = list.items;
+const flavorNotes = analyze(text).slack;
+
+// 3.x
+const blocks = parse(text).c; // parse() returns { t: 'doc', c: [...] }
+const listItems = list.c; // each is { t: 'item', ... }
+const slackNotes = analyze(text).flavors.slack; // also: .warnings
+```
+
+- Raw tags are no longer `{ t: 'html', tag, close, raw }` nodes. They are `el` nodes with
+  attributes and children, `comment` nodes, and `htmlblock` blocks ([AST reference](../docs/ast.md)).
+- `html` and `document` output now keep safe tags and attributes, including `style`, `id`, `class`
+  and forms. If you show text from strangers, read [Safety](#safety).
+
 ## Install
 
 ```bash
@@ -40,7 +59,7 @@ In a browser without a build step, load it from a CDN that serves npm packages:
 
 ```html
 <script type="module">
-  import { convert } from 'https://cdn.jsdelivr.net/npm/@voalc/markdown-studio@2/dist/markdown-studio.mjs';
+  import { convert } from 'https://cdn.jsdelivr.net/npm/@voalc/markdown-studio@3/dist/markdown-studio.mjs';
   document.querySelector('#out').innerHTML = convert('# Hello', 'html');
 </script>
 <div id="out"></div>
@@ -125,11 +144,20 @@ Parses `markdown` (every supported flavor is read at once) and writes it as one 
 | `title`     | `document` | Page title; default: the first heading                       |
 | `forPrint`  | `document` | No script; spoilers shown and folds opened                   |
 | `maxLength` | all        | Longest accepted input in characters; default `200000`       |
+| `onWarning` | all        | Called for each hidden (or extension-kept) tag or attribute  |
+| `extensions` | all       | See [Extensions](#extensions)                                |
 
 ### `convertAll(markdown, to?, options?)` -> `{ [format]: string }`
 
 Several formats from one parse. `to` is a list of format ids; the default is every format except
 `document`.
+
+### `convertDetailed(markdown, to, options?)` -> `{ output, warnings }`
+
+Like `convert()`, and also lists the unsafe HTML that was hidden. Each warning has `code`
+(`tag-stripped`, `attr-stripped`, or `unsafe-kept` when an extension let it through), `tag`, `attr`
+for attributes, the 0-based `line` and a `message`. `convert()` and `convertAll()` report the same
+through the `onWarning(warning)` option.
 
 ### `analyze(markdown, options?)` -> `{ flavors, warnings }`
 
@@ -227,11 +255,18 @@ Every problem the caller can cause throws a `ConversionError` with a `code` to s
 | `INPUT_TOO_COMPLEX` | Nested so deeply (thousands of levels) that it overflows the stack |
 | `UNKNOWN_FORMAT`    | `to` is not in `formats()`; the message lists the valid ones       |
 | `UNKNOWN_THEME`     | `theme` is not in `themes()`                                       |
+| `INVALID_EXTENSION` | An extension or JSON manifest is not valid                         |
+| `EXTENSION_FAILED`  | An extension's hook, rule or renderer threw                        |
 
 ## Safety
 
-- **HTML output cannot run script.** Text is escaped, unknown raw tags are dropped, `javascript:`
-  links become `#` and event attributes are never written. The tests check this.
+- **HTML output is built to run no script**, unless you pass an extension with `allow` or
+  `allowUnsafe` (such as `rawHtml()`). Unsafe tags (`script`, `iframe`, `style`, ...), `on*`
+  attributes and `javascript:` addresses are left out. The tests check this.
+- **It is not a full sanitizer for strangers' pages.** Everything else passes through: `style`,
+  `id`, `class`, forms with password fields that post to another site, and remote pictures. Text
+  can therefore imitate or cover your page. If that matters, sanitize the output with your own
+  allowlist, or show it in a sandboxed iframe.
 - **Input size is capped** (200,000 characters by default). A cap bounds memory, not time.
 - **Untrusted input needs a timeout.** A few strange inputs make the parser slow in proportion to
   the square of their length (for example tens of thousands of unclosed `[` or `>!` in a row: about

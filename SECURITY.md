@@ -5,6 +5,12 @@ document load from the sites it names.) The most likely
 security issues are cross-site scripting (for example pasted HTML or Markdown that makes the preview
 run a script) and unsafe URLs.
 
+## HTML in documents
+
+Unsafe tags and attributes are hidden from every output (`src/js/utils/html-policy.js`). The preview
+also prefixes ids and names, contains positioned elements and asks before a form is submitted. The
+library's output and copied or exported HTML do not have those three protections.
+
 ## Extensions
 
 The website can download extensions, and only those listed in `src/js/extensions/approved.js`.

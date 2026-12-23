@@ -125,6 +125,13 @@ plain `text` nodes holding the real character, so no compiler needs a special ca
 (except GFM, which writes `src`) gets the same character. Entities live in `utils/entities.js`,
 shortcodes in `utils/emoji.js`.
 
+## Extension nodes
+
+Extensions add their own `t` values, which appear only when the extension is passed in: `highlight`
+(`c`) from `highlight()`, `frontmatter` (`raw`, `data`) from `frontMatter()`, and
+`<name>/<rule>` (`c`, plus `raw` on blocks) from a JSON extension. No compiler handles them: the
+extension's renderer does (see [architecture.md](architecture.md#extensions)).
+
 ## Adding a node type
 
 1. Produce it in `parser/inline.js` (or `block.js`).
