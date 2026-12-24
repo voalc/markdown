@@ -7,7 +7,7 @@ group: Drafts & Files
 
 # Share a Markdown document as a link
 
-Markdown Studio can pack the open draft into a link. There is no account and nothing is uploaded: the text itself is part of the address.
+Voalc Markdown Studio can pack the open draft into a link. There is no account and nothing is uploaded: the text itself is part of the address.
 
 ## Copy a link
 

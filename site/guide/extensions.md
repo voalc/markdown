@@ -20,7 +20,7 @@ Extensions add syntax that GitHub, Reddit and the other flavors do not share. Op
 
 The website offers only extensions that its maintainer has reviewed and approved. The list is empty for now.
 
-When you switch one on, Markdown Studio first shows the address it will download from and waits for you to agree. The host (GitHub or GitLab) sees your IP address; your drafts are not sent. Each approved extension is pinned to one commit and the SHA-256 checksum of its file, checked on download and on every load. A change in the repository does not reach you until the maintainer approves it, and then you are asked again.
+When you switch one on, Voalc Markdown Studio first shows the address it will download from and waits for you to agree. The host (GitHub or GitLab) sees your IP address; your drafts are not sent. Each approved extension is pinned to one commit and the SHA-256 checksum of its file, checked on download and on every load. A change in the repository does not reach you until the maintainer approves it, and then you are asked again.
 
 ## Write one
 

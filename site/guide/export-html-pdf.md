@@ -7,7 +7,7 @@ group: Exporting & Flavors
 
 # Export Markdown as a themed HTML page or PDF
 
-Markdown Studio can turn your document into a finished page: a standalone HTML file or a PDF.
+Voalc Markdown Studio can turn your document into a finished page: a standalone HTML file or a PDF.
 
 ## Export a page
 

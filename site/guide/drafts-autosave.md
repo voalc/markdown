@@ -7,7 +7,7 @@ group: Drafts & Files
 
 # Keep several drafts in tabs, saved as you type
 
-Markdown Studio keeps each document you are working on as a **draft**, shown as a tab above the editor. Drafts are saved in your browser while you type, so a refresh, a crash or a closed tab does not lose your work. Open the editor again and every tab is where you left it.
+Voalc Markdown Studio keeps each document you are working on as a **draft**, shown as a tab above the editor. Drafts are saved in your browser while you type, so a refresh, a crash or a closed tab does not lose your work. Open the editor again and every tab is where you left it.
 
 ## Work with tabs
 
@@ -40,4 +40,28 @@ On a shared or public computer, close your drafts with the **×** when you are d
 
 The tabs hold up to 30 drafts. Browsers give a site a few megabytes of storage for everything, and a very large document or many large drafts can fill it. When that happens the note changes to **Not saved: browser storage is full** and the tabs keep working, but nothing new is written. Close drafts you no longer need or save the important ones as `.md` files. If the browser blocks storage altogether, which some privacy settings do, the note says **blocked** and drafts last until you close the page.
 
+## Ways to use several drafts
+
+- **One document, two versions.** Keep the long README in one tab and the short announcement for Reddit or Discord in another.
+- **Scratch space.** Open a new draft to clean up pasted text before moving it into your main document.
+- **Reference while writing.** Open an existing `.md` file in its own tab and switch to it when you need to check something.
+
+## Back up or move a draft
+
+Drafts do not sync between devices. To move one, choose **Save as .md**, send the file to the other device, and use **Open file…** there. To send a copy to another person, see [share a document as a link](/guide/share-links/). Before clearing browser data or changing computers, save each draft you want to keep.
+
 [Open the editor](/) and add a draft. If you work in more than one place, read [how Markdown flavors differ](/guide/markdown-flavors/) next.
+
+## Common questions
+
+### Can I recover a draft I closed?
+
+Closing a draft deletes it from the device, which is why a draft with text asks first. If you saved it with **Save as .md**, open that file again.
+
+### Why are my drafts missing?
+
+Check that you are in the same browser, profile and device as before. Drafts are also gone if the site's data was cleared or if you wrote them in a private window that has since closed.
+
+### Do drafts sync between my phone and computer?
+
+No. Each browser keeps its own drafts.

@@ -7,7 +7,7 @@ group: Importing & Formatting
 
 # Copy and paste Markdown tables to and from Excel
 
-Tables in Markdown Studio work like a small spreadsheet, in both the preview and the rich text editor. You can select cells, copy them into Excel, Google Sheets or LibreOffice, and paste spreadsheet cells back in.
+Tables in Voalc Markdown Studio work like a small spreadsheet, in both the preview and the rich text editor. You can select cells, copy them into Excel, Google Sheets or LibreOffice, and paste spreadsheet cells back in.
 
 ## Paste from a spreadsheet
 
@@ -54,4 +54,55 @@ The preview is read only, so it supports selecting and copying.
 
 Markdown tables are plain grids, so there are no merged cells. Copying out gives the cell text, not formulas or number formats.
 
+## Example
+
+Copy this range from a spreadsheet:
+
+| Item | Qty | Price |
+| --- | --- | --- |
+| Notebook | 4 | 2.50 |
+| Pen | 10 | 0.80 |
+
+The Markdown editor receives it as:
+
+```markdown
+| Item | Qty | Price |
+| --- | --- | --- |
+| Notebook | 4 | 2.50 |
+| Pen | 10 | 0.80 |
+```
+
+## Align columns
+
+Colons in the second line of a table set the alignment in Markdown: `:---` is left, `:---:` is centered and `---:` is right. Right alignment makes numbers easier to compare.
+
+```markdown
+| Item | Qty | Price |
+| :--- | ---: | ---: |
+| Notebook | 4 | 2.50 |
+```
+
+## Prepare the spreadsheet first
+
+- Keep one header row at the top of your selection, with a name in every column.
+- Unmerge merged cells and remove blank spacer columns.
+- Keep cells short. A Markdown table row is a single line, so long paragraphs are hard to read and edit.
+- Format numbers and dates the way you want them shown, because formulas are not carried over.
+
+Not every destination draws tables. Discord and Slack messages do not render Markdown tables, so check the **Output** tab before posting there.
+
 [Open the editor](/) and paste a range from your spreadsheet.
+
+## Common questions
+
+### Why did my tab-separated text not turn into a table?
+
+It needs at least two lines and two columns, the same number of cells on every line, and no empty cell in the first line.
+
+### Can I copy a Markdown table back into Google Sheets?
+
+Yes. Select the cells in the preview or the rich text editor, press Ctrl+C or Cmd+C, and paste into the sheet.
+
+### How do I put a pipe character inside a cell?
+
+Write it with a backslash, as `\|`, so it is not read as a column border. Pasted spreadsheet cells are escaped for you.

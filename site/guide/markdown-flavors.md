@@ -7,7 +7,7 @@ group: Exporting & Flavors
 
 # GitHub, Reddit, Discord, Slack and CommonMark: how Markdown flavors differ
 
-"Markdown" is not one language. The same text can look right on GitHub, lose its spoilers on Reddit, lose its tables on Discord and show raw symbols in a strict CommonMark renderer. Markdown Studio reads your text once and writes it back out in the flavor you pick, so you do not have to fix it by hand each time.
+"Markdown" is not one language. The same text can look right on GitHub, lose its spoilers on Reddit, lose its tables on Discord and show raw symbols in a strict CommonMark renderer. Voalc Markdown Studio reads your text once and writes it back out in the flavor you pick, so you do not have to fix it by hand each time.
 
 ## What changes between flavors
 

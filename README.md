@@ -1,4 +1,6 @@
-# Markdown Studio
+# Voalc Markdown Studio
+
+A tool by the [Voalc open source workshop](http://voalc.com/).
 
 **One editor for every kind of Markdown.** Write once, preview live, and copy exactly the format
 each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown, Discord Markdown, Slack mrkdwn or strict CommonMark.

@@ -1,5 +1,7 @@
 # Markdown Studio as a library
 
+Part of Voalc Markdown Studio, a tool by the [Voalc open source workshop](http://voalc.com/).
+
 Convert Markdown between GitHub, Reddit, Discord, Slack and CommonMark flavors, plain text and HTML,
 using the same parser and compilers as the [Markdown Studio editor](https://markdown.voalc.com/).
 One file, no dependencies, no DOM, no network: it runs in Node 20+, a worker, a build script or a
