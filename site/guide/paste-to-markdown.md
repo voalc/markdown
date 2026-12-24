@@ -49,6 +49,7 @@ The beta opens **Monday**. See the [schedule](https://example.com/schedule).
 ```
 
 The fonts, colors and spacing of the source are left behind. Markdown describes structure, and the page or app that displays it chooses the look.
+![Voalc Markdown Studio Editor With input and output panels side by side](/guide/directory/assets/gfm-discord-screenshot.png)
 
 ## Check the result after pasting
 

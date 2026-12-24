@@ -19,6 +19,8 @@ The workflow is the same every time. Write or paste your text into either editor
 
 Not sure where to begin? If your text lives in another app, start with [pasting from Word, Google Docs or a web page](/guide/paste-to-markdown/). If it has to look right on a specific site, read [how Markdown flavors differ](/guide/markdown-flavors/). Every guide ends with a link back to the editor, so you can try each step on your own text. To send someone a document, see [sharing it as a link](/guide/share-links/).
 
+![Editor with Preview side by side](guide/directory/assets/live-editor-preview.png)
+
 ## Guides by topic
 
 {{guides}}
