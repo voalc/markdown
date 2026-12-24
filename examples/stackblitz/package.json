@@ -1,0 +1,19 @@
+{
+  "name": "voalc-markdown-studio-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "convert": "node convert.mjs"
+  },
+  "dependencies": {
+    "@voalc/markdown-studio": "^3.1.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  },
+  "stackblitz": {
+    "startCommand": "npm run dev"
+  }
+}
