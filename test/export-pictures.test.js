@@ -50,3 +50,9 @@ test('a picked file stands in for the picture of the same name, without a reques
   assert.deepEqual(asked, []);
   assert.deepEqual([...result.pictures.keys()], ['https://x.test/a.png']);
 });
+
+test('a picked file may differ from the address in its extension only', async () => {
+  const files = [{ name: 'a.webp', data: png }];
+  const { result } = await withFetch({}, () => loadPictures(parse(source), { files }));
+  assert.deepEqual([...result.pictures.keys()], ['https://x.test/a.png']);
+});

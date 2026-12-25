@@ -36,6 +36,23 @@ export function pictureName(address) {
   return name.toLowerCase().replace(/ \(\d+\)(?=\.\w+$)/, '');
 }
 
+const stem = (name) => pictureName(name).replace(/\.(png|jpe?g|gif|webp)$/, '');
+
+/**
+ * The picked file for an address: the one of the same name, else one that differs only in its
+ * extension, as a site may answer a `.png` address with WebP. A file that names another picture
+ * exactly is left to that one.
+ */
+function pickedFor(url, files, addresses) {
+  const name = pictureName(url);
+  if (!name) return undefined;
+  const taken = new Set(addresses.map(pictureName));
+  const file =
+    files.find((each) => pictureName(each.name) === name) ??
+    files.find((each) => !taken.has(pictureName(each.name)) && stem(each.name) === stem(url));
+  return file?.data;
+}
+
 /** Every address the compiler asks a picture for, found by compiling once. */
 function pictureAddresses(ast) {
   const addresses = new Set();
@@ -94,9 +111,10 @@ const fromBase64 = (url) =>
  *   the addresses that were tried and could not be used
  */
 export async function loadPictures(ast, { web = false, files = [], convert = webpToPng } = {}) {
-  const picked = new Map(files.map((file) => [pictureName(file.name), file.data]));
-  const wanted = pictureAddresses(ast).filter(
-    (url) => WEBP_DATA.test(url) || (web && WEB.test(url)) || picked.has(pictureName(url))
+  const addresses = pictureAddresses(ast);
+  const picked = (url) => pickedFor(url, files, addresses);
+  const wanted = addresses.filter(
+    (url) => WEBP_DATA.test(url) || (web && WEB.test(url)) || picked(url)
   );
   const pictures = new Map();
   const missing = [];
@@ -105,7 +123,7 @@ export async function loadPictures(ast, { web = false, files = [], convert = web
   for (const url of wanted) {
     try {
       const limit = Math.min(MAX_BYTES, MAX_TOTAL - total);
-      let data = picked.get(pictureName(url));
+      let data = picked(url);
       if (!data && WEBP_DATA.test(url)) data = fromBase64(url);
       data ??= await download(url, limit);
       if (data && isWebp(data)) data = await convert(data);
