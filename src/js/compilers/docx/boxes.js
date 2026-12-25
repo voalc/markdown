@@ -7,7 +7,7 @@ import { ALERT } from '../alerts.js';
 import { inlineToDocx } from './inline.js';
 import { paragraph, run } from './runs.js';
 import { fitSize, drawingRun } from './drawing.js';
-import { PAGE } from './package.js';
+import { MAX_PICTURE_HEIGHT } from './images.js';
 
 const PADDING = { top: 100, left: 200, bottom: 0, right: 160 };
 /** Code lines have no space after them, so a code box needs its own below the last one. */
@@ -79,23 +79,15 @@ export function alertBox(node, context, container, compile) {
 export function detailsBox(node, context, container, compile) {
   const look = { sides: frame(context.look.colors.border) };
   // Always open: paper cannot be clicked.
-  return box(
-    container,
-    look,
-    (inner) =>
-      paragraph(inlineToDocx(node.sum, context, { bold: true }), { keepNext: true }) +
-      compile(node.c, inner)
-  );
+  return box(container, look, (inner) => {
+    const summary = inlineToDocx(node.sum, context, { bold: true }, inner.width);
+    return paragraph(summary, { keepNext: true }) + compile(node.c, inner);
+  });
 }
 
 function diagramParagraph(picture, context, container) {
   const width = container.width - container.indent;
-  const size = fitSize(
-    picture.width,
-    picture.height,
-    width,
-    PAGE.height - 2 * PAGE.margin - 400 // leave room for the line the picture sits in
-  );
+  const size = fitSize(picture.width, picture.height, width, MAX_PICTURE_HEIGHT);
   const { name, rId } = context.addPicture(picture.data, 'png');
   const drawing = drawingRun({
     rId,

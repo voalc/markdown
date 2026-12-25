@@ -118,6 +118,13 @@ export function stylesXml(themeId) {
       pPr: '<w:spacing w:after="0" w:line="160" w:lineRule="exact"/>',
       rPr: '<w:sz w:val="12"/><w:szCs w:val="12"/>',
     }),
+    style('paragraph', 'TableText', 'Table Text', {
+      basedOn: 'Normal',
+      pPr: '<w:spacing w:after="0"/>',
+    }),
+    style('character', 'Hyperlink', 'Hyperlink', {
+      rPr: `<w:color w:val="${colors.accent}"/><w:u w:val="single"/>`,
+    }),
     // No size on the character styles, so code inside a heading stays heading sized.
     style('character', 'InlineCode', 'Inline Code', {
       rPr: `${fonts(mono)}${shading(colors.code)}`,

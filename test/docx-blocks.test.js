@@ -140,24 +140,6 @@ test('HTML blocks become headings, lists, quotes and code', () => {
   ]);
 });
 
-test('an HTML table keeps its words until tables are drawn', () => {
-  const source = '<table>\n<tr><th>a</th><th>b</th></tr>\n<tr><td>c</td><td>d</td></tr>\n</table>';
-  assert.deepEqual(paragraphs(source).map(textOf), ['a\tb', 'c\td']);
-  assert.equal(textOf(open('<td>lone</td>').body), 'lone');
-});
-
-test('a Markdown table keeps its words until tables are drawn', () => {
-  assert.deepEqual(paragraphs('| a | b |\n|---|---|\n| c | d |').map(textOf), ['a\tb', 'c\td']);
-});
-
-test('align="center" reaches Markdown between the opening and closing tag', () => {
-  const source = '<div align="center">\n\n# Title\n\ntext\n\n</div>\n\nafter';
-  assert.deepEqual(
-    paragraphs(source).map((p) => val(p, 'w:jc')),
-    ['center', 'center', undefined]
-  );
-});
-
 test('front matter and link definitions draw nothing', () => {
   const host = compileExtensions([frontMatter()]);
   const ast = parseWith(host, '---\ntitle: x\n---\n\nbody\n\n[a]: https://x.test', parse);

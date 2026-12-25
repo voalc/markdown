@@ -26,7 +26,7 @@ export function toDocx(ast, options = {}) {
   const blocks = blocksOf(ast);
   const { theme, mermaidImages } = options;
   const mermaidCodes = Array.isArray(mermaidImages) ? findMermaidCodes(blocks) : [];
-  const context = createContext({ theme, mermaidImages, mermaidCodes });
+  const context = createContext({ theme, mermaidImages, mermaidCodes, blocks });
   const body = blocksToDocx(blocks, context, { width: TEXT_WIDTH, indent: 0, depth: 0 });
   return buildPackage({
     body: body || '<w:p/>',

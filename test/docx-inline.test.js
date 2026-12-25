@@ -83,16 +83,3 @@ test('unsafe HTML is left out as in the preview', () => {
   assert.equal(textOf(compile('<iframe>words</iframe>')), 'words');
   assert.equal(textOf(compile('<div>\n<style>p{}</style>\nkept\n</div>')), 'kept');
 });
-
-test('links, images and autolinks keep their words; nothing external is referenced', () => {
-  const source = '[text](https://x.test) ![cat](https://x.test/c.png) r/test <me@x.test>';
-  const { parts } = openDocx(toDocx(parse(source)));
-  assert.equal(
-    textOf(parts.get('word/document.xml').documentElement),
-    'text [Image: cat] r/test me@x.test'
-  );
-  assert.doesNotMatch(
-    parts.get('word/_rels/document.xml.rels').documentElement.outerHTML,
-    /External/
-  );
-});

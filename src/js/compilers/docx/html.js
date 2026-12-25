@@ -8,6 +8,7 @@
  */
 
 import { visibility, decodeText } from '../html-nodes.js';
+import { htmlTableBlocks } from './html-table.js';
 
 /** What each inline tag does to the text inside it. */
 export const TAG_FORMATS = {
@@ -37,7 +38,7 @@ export const TAG_FORMATS = {
   small: { small: true },
 };
 
-const BLOCK_TAGS = new Set(
+export const BLOCK_TAGS = new Set(
   (
     'address article aside blockquote caption center dd details dialog div dl dt fieldset figcaption ' +
     'figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section summary table ' +
@@ -128,7 +129,10 @@ function elementBlocks(node, align) {
         },
       ];
     }
-    // A table drawn as a real table comes with the table writer; until then, one line per row.
+    // Without rows of its own (split over several HTML blocks), what is there is drawn as it comes.
+    case 'table':
+      return htmlTableBlocks(node, align) ?? htmlToBlocks(inner, own);
+    // A row outside any table: one line.
     case 'tr': {
       const cells = inner.filter((child) => isElement(child, 'td', 'th'));
       const content = cells.flatMap((cell, i) => [

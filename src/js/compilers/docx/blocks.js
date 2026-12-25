@@ -2,8 +2,8 @@
  * Block nodes -> paragraphs and tables.
  *
  * A `container` says where the blocks go: `width` of the page or cell and `indent` from its left
- * edge (twips), list `depth`, the paragraph `style` to use, and `marker`, the bullet or task box
- * that the next paragraph of a list item still has to carry.
+ * edge (twips), list `depth`, the paragraph `style` and run `format` to use, and `marker`, the
+ * bullet or task box that the next paragraph of a list item still has to carry.
  */
 
 import { inlineToDocx } from './inline.js';
@@ -12,6 +12,7 @@ import { bottomRule } from './styles.js';
 import { quoteBox, alertBox, detailsBox, codeBox } from './boxes.js';
 import { listToDocx } from './lists.js';
 import { htmlToBlocks, alignmentOf } from './html.js';
+import { tableToDocx, tableModel } from './tables.js';
 
 /** A paragraph in this container; the first one in a list item takes the item's marker. */
 function emit(content, container, props = {}) {
@@ -34,29 +35,14 @@ function markerLine(container) {
 }
 
 function textBlock(node, context, container) {
-  const content = inlineToDocx(node.c, context);
+  const width = container.width - container.indent;
+  let content = inlineToDocx(node.c, context, container.format, width);
   // Nothing to show (a lone comment, say) leaves no empty line behind.
   if (!content) return '';
+  content = context.anchors.open(node.c) + content;
   const align = node.align ?? container.align;
   const style = node.t === 'h' ? `Heading${node.n}` : container.style;
   return emit(content, container, { align, style });
-}
-
-/**
- * A table's words, one line per row, until the table writer draws it as a table.
- * Kept here so that no content is lost in the meantime.
- */
-function tableRows(node, context, container) {
-  return [node.head, ...node.rows]
-    .map((row, r) =>
-      emit(
-        row
-          .map((cell) => inlineToDocx(cell, context, { bold: r === 0 }))
-          .join('<w:r><w:tab/></w:r>'),
-        container
-      )
-    )
-    .join('');
 }
 
 /** A JSON extension's block: a quote for `<blockquote>`, otherwise what is inside it. */
@@ -93,7 +79,10 @@ function blockToDocx(node, context, container) {
         blocksToDocx(blocks, context, inner)
       );
     case 'table':
-      return markerLine(container) + tableRows(node, context, container);
+      return (
+        markerLine(container) +
+        tableToDocx(node.model ?? tableModel(node), context, container, compile)
+      );
     case 'htmlblock':
       return htmlToBlocks(node.c, node.align)
         .map((block) => blockToDocx(block, context, container))
