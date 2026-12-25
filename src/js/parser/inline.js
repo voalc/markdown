@@ -80,6 +80,13 @@ export function findClosingMarker(text, from, marker, wordBoundary) {
       i = skipCodeSpan(text, i);
       continue;
     }
+    // A "**" inside *emphasis* belongs to nested strong text, so neither of its stars may close.
+    // This is checked before the white space rule, which would only rule out the first one.
+    const pair = marker.length === 1 && char === marker && text[i + 1] === marker;
+    if (pair && text[i + 2] !== marker) {
+      i++;
+      continue;
+    }
     if (text.startsWith(marker, i) && i > from && !/\s/.test(text[i - 1])) {
       const after = text[i + marker.length];
       if (marker.length === 1 && after === marker[0]) {

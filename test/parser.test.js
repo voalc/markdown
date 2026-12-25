@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/js/parser/block.js';
+import { md } from './helpers.js';
 
 /** The blocks of a parsed document: parse() returns a `doc` node, and these tests read its children. */
 const blocks = (source) => parse(source).c;
@@ -159,4 +160,12 @@ test('a long paragraph of short lines is parsed in linear time', () => {
   assert.equal(blocks(text)[0].t, 'p');
   // Quadratic trailing-space handling took about 15 seconds here; linear takes milliseconds.
   assert.ok(performance.now() - started < 3000, 'parsing 100,000 lines took too long');
+});
+
+test('strong text inside emphasis does not close the emphasis', () => {
+  assert.equal(md('*a **b** c*', 'gfm'), '*a **b** c*\n');
+  assert.deepEqual(
+    parse('*a **b** c*').c[0].c.map((node) => node.t),
+    ['em']
+  );
 });

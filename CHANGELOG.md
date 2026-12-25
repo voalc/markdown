@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Bold text inside italics (`*a **b** c*`) no longer breaks the italics apart.
 - Text tables line up when cells hold Korean, Chinese, Japanese, full-width or emoji characters.
 - Reddit and Discord keep the summary of a `<details>` section, as a bold line, and hide the words
   of HTML blocks inside it.
