@@ -1,0 +1,58 @@
+/** What the compiler collects while it walks the tree: relationships, pictures and lists. */
+
+import { REL, createRelationships } from './relationships.js';
+import { createNumbering } from './numbering.js';
+import { docxLook } from './styles.js';
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+const isPng = (data) =>
+  data instanceof Uint8Array && PNG_SIGNATURE.every((byte, i) => data[i] === byte);
+
+const isUsable = (picture) => isPng(picture?.data) && picture.width > 0 && picture.height > 0;
+
+/**
+ * @typedef {{data: Uint8Array, width: number, height: number}} Diagram
+ *   a PNG, with the size to show it at in CSS pixels (the bitmap itself may be 2x)
+ */
+
+/**
+ * @param {object} options
+ * @param {string} [options.theme] an id from compilers/themes.js
+ * @param {Map<string, Diagram>|Diagram[]} [options.mermaidImages] drawn Mermaid diagrams, by
+ *   source text, or as an array in the order of findMermaidCodes() (compilers/document.js)
+ * @param {string[]} [options.mermaidCodes] that order, needed for the array form
+ */
+export function createContext({ theme, mermaidImages, mermaidCodes = [] } = {}) {
+  const relationships = createRelationships();
+  const media = [];
+  const added = new Map(); // picture bytes -> its file name and relationship id
+  let drawings = 0;
+
+  return {
+    look: docxLook(theme),
+    relationships,
+    media,
+    numbering: createNumbering(),
+    nextDrawingId: () => ++drawings,
+    /** Store a picture once, however often it is used. */
+    addPicture(data, extension) {
+      let picture = added.get(data);
+      if (!picture) {
+        const name = `image${media.length + 1}.${extension}`;
+        media.push({ name, data });
+        picture = { name, rId: relationships.add(REL.image, `media/${name}`) };
+        added.set(data, picture);
+      }
+      return picture;
+    },
+    /** The drawn picture of a Mermaid source, or null to show the source as code. */
+    diagram(code) {
+      if (!mermaidImages) return null;
+      const picture = Array.isArray(mermaidImages)
+        ? mermaidImages[mermaidCodes.indexOf(code)]
+        : mermaidImages.get(code);
+      return isUsable(picture) ? picture : null;
+    },
+  };
+}

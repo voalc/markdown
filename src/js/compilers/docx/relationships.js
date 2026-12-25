@@ -11,6 +11,7 @@ export const REL = {
   document: OFFICE + 'officeDocument',
   core: 'http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties',
   styles: OFFICE + 'styles',
+  settings: OFFICE + 'settings',
   numbering: OFFICE + 'numbering',
   footnotes: OFFICE + 'footnotes',
   image: OFFICE + 'image',

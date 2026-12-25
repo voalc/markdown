@@ -68,6 +68,7 @@ const coreXml = (title) =>
  * @param {object} content
  * @param {string} content.body XML of the block elements inside `<w:body>`
  * @param {string} content.styles the whole styles.xml
+ * @param {string} [content.settings] the whole settings.xml
  * @param {string} [content.numbering] the whole numbering.xml
  * @param {string} [content.footnotes] the whole footnotes.xml
  * @param {ReturnType<typeof createRelationships>} [content.relationships] links and pictures used
@@ -79,9 +80,9 @@ const coreXml = (title) =>
  * @returns {Uint8Array}
  */
 export function buildPackage(content) {
-  const { body, styles, numbering, footnotes, title = '', media = [] } = content;
+  const { body, styles, settings, numbering, footnotes, title = '', media = [] } = content;
   const relationships = content.relationships ?? createRelationships();
-  const parts = Object.entries({ styles, numbering, footnotes }).filter(([, xml]) => xml);
+  const parts = Object.entries({ styles, settings, numbering, footnotes }).filter(([, xml]) => xml);
   for (const [part] of parts) relationships.add(REL[part], `${part}.xml`);
 
   const root = createRelationships();
