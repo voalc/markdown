@@ -1,6 +1,7 @@
 /**
  * Gets the pictures a Word document cannot read by itself, before it is compiled: WebP `data:`
- * pictures are redrawn as PNG, and, only when asked for, web pictures are downloaded. SVG is never
+ * pictures are redrawn as PNG, files the user picks stand in for the pictures of the same name, and,
+ * only when asked for, web pictures are downloaded. SVG is never
  * opened: only bytes that start like a PNG, JPEG, GIF or WebP file are used, whatever the address
  * or the server calls them.
  */
@@ -19,6 +20,21 @@ const MAX_SIDE = 4096;
 
 const ascii = (data, at, word) => [...word].every((ch, i) => data[at + i] === ch.charCodeAt(0));
 const isWebp = (data) => ascii(data, 0, 'RIFF') && ascii(data, 8, 'WEBP');
+
+/**
+ * The file name at the end of an address, as it can be compared with a picked file: lower case,
+ * without the " (1)" a browser adds to a second download. '' for a `data:` address.
+ */
+export function pictureName(address) {
+  if (/^\s*data:/i.test(address)) return '';
+  let name = address.trim().split(/[?#]/)[0].split('/').pop();
+  try {
+    name = decodeURIComponent(name);
+  } catch {
+    // A stray % stays as written.
+  }
+  return name.toLowerCase().replace(/ \(\d+\)(?=\.\w+$)/, '');
+}
 
 /** Every address the compiler asks a picture for, found by compiling once. */
 function pictureAddresses(ast) {
@@ -72,29 +88,36 @@ const fromBase64 = (url) =>
  * @param {object} ast the document as parsed
  * @param {object} [options]
  * @param {boolean} [options.web] download http and https pictures
+ * @param {{name: string, data: Uint8Array}[]} [options.files] picked picture files
  * @param {(data: Uint8Array) => Promise<Uint8Array|null>} [options.convert] WebP -> PNG
- * @returns {Promise<{pictures: Map<string, Uint8Array>, missing: number}>} bytes by address, and
- *   how many pictures that were tried could not be used
+ * @returns {Promise<{pictures: Map<string, Uint8Array>, missing: string[]}>} bytes by address, and
+ *   the addresses that were tried and could not be used
  */
-export async function loadPictures(ast, { web = false, convert = webpToPng } = {}) {
+export async function loadPictures(ast, { web = false, files = [], convert = webpToPng } = {}) {
+  const picked = new Map(files.map((file) => [pictureName(file.name), file.data]));
   const wanted = pictureAddresses(ast).filter(
-    (url) => WEBP_DATA.test(url) || (web && WEB.test(url))
+    (url) => WEBP_DATA.test(url) || (web && WEB.test(url)) || picked.has(pictureName(url))
   );
   const pictures = new Map();
+  const missing = [];
   let total = 0;
   // One at a time, so the total limit holds.
   for (const url of wanted) {
     try {
-      let data = WEBP_DATA.test(url)
-        ? fromBase64(url)
-        : await download(url, Math.min(MAX_BYTES, MAX_TOTAL - total));
+      const limit = Math.min(MAX_BYTES, MAX_TOTAL - total);
+      let data = picked.get(pictureName(url));
+      if (!data && WEBP_DATA.test(url)) data = fromBase64(url);
+      data ??= await download(url, limit);
       if (data && isWebp(data)) data = await convert(data);
-      if (!data || !imageSize(data)) continue;
-      total += data.length;
-      pictures.set(url, data);
+      if (data && data.length <= limit && imageSize(data)) {
+        total += data.length;
+        pictures.set(url, data);
+        continue;
+      }
     } catch {
       // Blocked by the site, offline, too slow or damaged: the document keeps the label.
     }
+    missing.push(url);
   }
-  return { pictures, missing: wanted.length - pictures.size };
+  return { pictures, missing };
 }

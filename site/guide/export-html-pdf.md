@@ -29,7 +29,7 @@ The HTML file is one page with no other files, so you can email it, host it anyw
 
 ## Word (DOCX)
 
-PNG, JPEG, GIF and WebP pictures written as `data:` addresses are included. To include pictures from the web, tick **Include web pictures in DOCX**: your browser then downloads them from their sites. A picture stays as a link if its site does not allow this, or if it is over 10 MB. SVG pictures and relative paths such as `./photo.png` are not included.
+PNG, JPEG, GIF and WebP pictures written as `data:` addresses are included. To include pictures from the web, tick **Include web pictures in DOCX**: your browser then downloads them from their sites. A picture stays as a link if its site does not allow this, or if it is over 10 MB. When a picture cannot be included, the dialog names it: download it, choose the file in the dialog, and save again. The file name must match the end of the address. This also works for relative paths such as `./photo.png`. SVG pictures are not included.
 
 **Save as DOCX** downloads a document for Word and other editors that open `.docx` files. Headings are real Word headings, so the Navigation pane works, and links stay clickable.
 

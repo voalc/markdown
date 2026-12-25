@@ -15,7 +15,7 @@ import { activeFileName } from './drafts.js';
 import { downloadFile } from './download.js';
 import { renderDiagram } from './mermaid.js';
 import { svgToPng } from './diagram-png.js';
-import { loadPictures } from './export-pictures.js';
+import { loadPictures, pictureName } from './export-pictures.js';
 import { THEMES, getTheme, defaultThemeId } from '../compilers/themes.js';
 import { lowered } from './pipeline.js';
 import { toHtmlDocument, findMermaidCodes } from '../compilers/document.js';
@@ -69,6 +69,14 @@ async function drawMermaid(ast) {
   return { pictures, missing: codes.length - pictures.size };
 }
 
+/** Name the pictures that are not in the document, and offer to take them as files. */
+function showMissing(addresses) {
+  const names = addresses.map((url) => pictureName(url) || 'an embedded WebP picture');
+  $('exMissing').textContent =
+    `Not included: ${names.join(', ')}. Download these, choose them below, then save again.`;
+  $('exPick').hidden = false;
+}
+
 /** The Word compiler reads the tree as parsed, not lowered for HTML. */
 async function exportDocx() {
   const { ast } = buildAst();
@@ -79,7 +87,13 @@ async function exportDocx() {
   $('exDocx').disabled = true;
   const diagrams = await drawMermaid(ast);
   if (web) toast('Getting pictures…');
-  const images = await loadPictures(ast, { web });
+  const files = await Promise.all(
+    [...$('exFiles').files].map(async (file) => ({
+      name: file.name,
+      data: new Uint8Array(await file.arrayBuffer()),
+    }))
+  );
+  const images = await loadPictures(ast, { web, files });
   const title = documentTitle(ast) || withExtension(fileName, '');
   const docxName = withExtension(fileName, '.docx');
   try {
@@ -95,10 +109,13 @@ async function exportDocx() {
   } finally {
     $('exDocx').disabled = false;
   }
-  closeMenu();
+  const { length } = images.missing;
+  // The dialog stays open so the files can be picked and the document saved again.
+  if (length) showMissing(images.missing);
+  else closeMenu();
   const notes = [
     diagrams.missing && 'Diagrams not drawn are shown as code',
-    images.missing && `Pictures not included: ${images.missing}`,
+    length && `Pictures not included: ${length}`,
   ].filter(Boolean);
   toast(['Saved ' + docxName, ...notes].join('. '));
 }
@@ -124,6 +141,9 @@ export function openExport() {
   if (!buildAst().ast.c.length) return toast('Nothing to export yet');
   openMenu('mExport');
   $('exWeb').checked = false;
+  $('exFiles').value = '';
+  $('exMissing').textContent = '';
+  $('exPick').hidden = true;
   selectTheme(defaultThemeId(isDark()));
 }
 

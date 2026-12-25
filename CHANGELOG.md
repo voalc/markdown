@@ -9,6 +9,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - **Save as DOCX** in the Export dialog: headings, lists, tables, alerts, code, links, embedded `data:` pictures and Mermaid diagrams (as pictures) in a Word document. It is built in your browser. Task list boxes can be ticked in the document.
 - **Include web pictures** option for DOCX, off by default, and WebP `data:` pictures in DOCX. SVG pictures are not embedded.
+- A picture that cannot be included in a DOCX is named in the Export dialog, where you can choose the downloaded file for it.
 
 ### Fixed
 

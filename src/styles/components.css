@@ -423,6 +423,13 @@ a.mi {
   margin-bottom: 10px;
   font-size: 13px;
 }
+.exfiles {
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.exfiles[hidden] {
+  display: none;
+}
 .exbtns {
   display: flex;
   flex-wrap: wrap;

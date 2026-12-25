@@ -34,7 +34,7 @@ test('web pictures are used by their bytes, so an SVG is left out', async () => 
   const bodies = { 'https://x.test/a.png': png, 'https://x.test/b.svg': '<svg onload="x()"/>' };
   const { result } = await withFetch(bodies, () => loadPictures(parse(source), { web: true }));
   assert.deepEqual([...result.pictures.keys()], ['https://x.test/a.png']);
-  assert.equal(result.missing, 1);
+  assert.deepEqual(result.missing, ['https://x.test/b.svg']);
 });
 
 test('a WebP data picture is converted', async () => {
@@ -42,4 +42,11 @@ test('a WebP data picture is converted', async () => {
   const ast = parse(`![w](data:image/webp;base64,${webp})`);
   const { pictures } = await loadPictures(ast, { convert: async () => png });
   assert.equal(pictures.size, 1);
+});
+
+test('a picked file stands in for the picture of the same name, without a request', async () => {
+  const files = [{ name: 'A (1).png', data: png }];
+  const { result, asked } = await withFetch({}, () => loadPictures(parse(source), { files }));
+  assert.deepEqual(asked, []);
+  assert.deepEqual([...result.pictures.keys()], ['https://x.test/a.png']);
 });
