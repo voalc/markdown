@@ -5,6 +5,7 @@ import { createNumbering } from './numbering.js';
 import { docxLook } from './styles.js';
 import { createAnchors } from './anchors.js';
 import { readDataImage } from './images.js';
+import { imageSize } from './image-size.js';
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -24,9 +25,10 @@ const isUsable = (picture) => isPng(picture?.data) && picture.width > 0 && pictu
  * @param {Map<string, Diagram>|Diagram[]} [options.mermaidImages] drawn Mermaid diagrams, by
  *   source text, or as an array in the order of findMermaidCodes() (compilers/document.js)
  * @param {string[]} [options.mermaidCodes] that order, needed for the array form
+ * @param {Map<string, Uint8Array>} [options.pictures] PNG, JPEG or GIF bytes by address
  * @param {object[]} [options.blocks] the document, to find what `#name` links point at
  */
-export function createContext({ theme, mermaidImages, mermaidCodes = [], blocks } = {}) {
+export function createContext({ theme, mermaidImages, mermaidCodes = [], pictures, blocks } = {}) {
   const relationships = createRelationships();
   const media = [];
   const added = new Map(); // picture bytes -> its file name and relationship id
@@ -39,9 +41,13 @@ export function createContext({ theme, mermaidImages, mermaidCodes = [], blocks 
     media,
     numbering: createNumbering(),
     anchors: createAnchors(blocks),
-    /** The picture in a `data:` address, decoded once; null for any other address. */
+    /** The picture of an address: one handed in, or a `data:` one. Decoded once; else null. */
     picture(url) {
-      if (!read.has(url)) read.set(url, readDataImage(url));
+      if (!read.has(url)) {
+        const data = pictures?.get(url);
+        const size = data && imageSize(data);
+        read.set(url, size ? { data, ...size } : readDataImage(url));
+      }
       return read.get(url);
     },
     nextDrawingId: () => ++drawings,

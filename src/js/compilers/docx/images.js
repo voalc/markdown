@@ -1,5 +1,5 @@
 /**
- * Pictures written into the document as `data:` addresses. Nothing is ever fetched, and no
+ * Pictures in the document. Nothing is fetched here (the app may hand pictures in), and no
  * relationship points outside the file, so opening the document makes no request either.
  */
 

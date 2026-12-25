@@ -29,6 +29,8 @@ The HTML file is one page with no other files, so you can email it, host it anyw
 
 ## Word (DOCX)
 
+PNG, JPEG, GIF and WebP pictures written as `data:` addresses are included. To include pictures from the web, tick **Include web pictures in DOCX**: your browser then downloads them from their sites. A picture stays as a link if its site does not allow this, or if it is over 10 MB. SVG pictures and relative paths such as `./photo.png` are not included.
+
 **Save as DOCX** downloads a document for Word and other editors that open `.docx` files. Headings are real Word headings, so the Navigation pane works, and links stay clickable.
 
 - Dark themes use light colours, because Word pages are white.

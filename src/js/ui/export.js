@@ -15,6 +15,7 @@ import { activeFileName } from './drafts.js';
 import { downloadFile } from './download.js';
 import { renderDiagram } from './mermaid.js';
 import { svgToPng } from './diagram-png.js';
+import { loadPictures } from './export-pictures.js';
 import { THEMES, getTheme, defaultThemeId } from '../compilers/themes.js';
 import { lowered } from './pipeline.js';
 import { toHtmlDocument, findMermaidCodes } from '../compilers/document.js';
@@ -56,7 +57,7 @@ async function buildDocument(forPrint) {
  * Diagrams as PNG pictures, drawn light because Word pages are white. One that fails is left
  * out, and stays a code block.
  */
-async function drawPictures(ast) {
+async function drawMermaid(ast) {
   const codes = findMermaidCodes(ast);
   const pictures = new Map();
   if (codes.length) toast('Drawing diagrams…');
@@ -73,17 +74,33 @@ async function exportDocx() {
   const { ast } = buildAst();
   const fileName = activeFileName();
   const theme = themeId;
-  const { pictures, missing } = await drawPictures(ast);
+  const web = $('exWeb').checked;
+  // A second click while pictures download would save the file twice.
+  $('exDocx').disabled = true;
+  const diagrams = await drawMermaid(ast);
+  if (web) toast('Getting pictures…');
+  const images = await loadPictures(ast, { web });
   const title = documentTitle(ast) || withExtension(fileName, '');
   const docxName = withExtension(fileName, '.docx');
   try {
-    const bytes = toDocx(ast, { theme, title, mermaidImages: pictures });
+    const bytes = toDocx(ast, {
+      theme,
+      title,
+      mermaidImages: diagrams.pictures,
+      pictures: images.pictures,
+    });
     downloadFile(docxName, bytes, DOCX_TYPE);
   } catch {
     return toast('Could not make the Word file');
+  } finally {
+    $('exDocx').disabled = false;
   }
   closeMenu();
-  toast('Saved ' + docxName + (missing ? '. Diagrams not drawn are shown as code' : ''));
+  const notes = [
+    diagrams.missing && 'Diagrams not drawn are shown as code',
+    images.missing && `Pictures not included: ${images.missing}`,
+  ].filter(Boolean);
+  toast(['Saved ' + docxName, ...notes].join('. '));
 }
 
 /** Show the chosen theme in the small preview (no diagrams here, so it appears instantly). */
@@ -106,6 +123,7 @@ function selectTheme(id) {
 export function openExport() {
   if (!buildAst().ast.c.length) return toast('Nothing to export yet');
   openMenu('mExport');
+  $('exWeb').checked = false;
   selectTheme(defaultThemeId(isDark()));
 }
 

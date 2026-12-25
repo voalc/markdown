@@ -20,13 +20,15 @@ import { SETTINGS_XML } from './settings.js';
  * @param {string} [options.theme] an id from compilers/themes.js; dark themes use GitHub's colours
  * @param {Map<string, import('./context.js').Diagram>|import('./context.js').Diagram[]} [options.mermaidImages]
  *   drawn Mermaid diagrams; a diagram without a usable PNG stays a code block
+ * @param {Map<string, Uint8Array>} [options.pictures] bytes of pictures the caller already has,
+ *   by address
  * @returns {Uint8Array}
  */
 export function toDocx(ast, options = {}) {
   const blocks = blocksOf(ast);
-  const { theme, mermaidImages } = options;
+  const { theme, mermaidImages, pictures } = options;
   const mermaidCodes = Array.isArray(mermaidImages) ? findMermaidCodes(blocks) : [];
-  const context = createContext({ theme, mermaidImages, mermaidCodes, blocks });
+  const context = createContext({ theme, mermaidImages, mermaidCodes, pictures, blocks });
   const body = blocksToDocx(blocks, context, { width: TEXT_WIDTH, indent: 0, depth: 0 });
   return buildPackage({
     body: body || '<w:p/>',

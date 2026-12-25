@@ -416,6 +416,13 @@ a.mi {
   border-radius: 10px;
   background: #fff;
 }
+.exopt {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
 .exbtns {
   display: flex;
   flex-wrap: wrap;
