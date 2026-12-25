@@ -129,7 +129,7 @@ shortcodes in `utils/emoji.js`.
 
 Extensions add their own `t` values, which appear only when the extension is passed in: `highlight`
 (`c`) from `highlight()`, `frontmatter` (`raw`, `data`) from `frontMatter()`, and
-`<name>/<rule>` (`c`, plus `raw` on blocks) from a JSON extension. No compiler handles them: the
+`<name>/<rule>` (`c` and the rule's `tag`, plus `raw` on blocks) from a JSON extension. No compiler handles them: the
 extension's renderer does (see [architecture.md](architecture.md#extensions)).
 
 ## Adding a node type

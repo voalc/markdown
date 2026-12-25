@@ -29,19 +29,19 @@ function checkRule(rule, tags, seen) {
   if (!tags.includes(rule.tag)) throw invalid(`"${rule.name}": tag must be one of ${tags}`);
 }
 
-function inlineRule({ open, close }, type) {
+function inlineRule({ open, close, tag }, type) {
   return {
     match(text, i, { parseInline, findClosingMarker }) {
       if (!text.startsWith(open, i) || /\s/.test(text[i + open.length] ?? ' ')) return null;
       const end = findClosingMarker(text, i + open.length, close);
       if (end <= i + open.length) return null;
       const inner = text.slice(i + open.length, end);
-      return { node: { t: type, c: parseInline(inner) }, next: end + close.length };
+      return { node: { t: type, tag, c: parseInline(inner) }, next: end + close.length };
     },
   };
 }
 
-function blockRule({ marker }, type) {
+function blockRule({ marker, tag }, type) {
   return {
     match(lines, i, { parseInline }) {
       if (lines[i].trimEnd() !== `:::${marker}`) return null;
@@ -56,7 +56,8 @@ function blockRule({ marker }, type) {
         .split(/\n[ \t]*\n/)
         .filter((part) => part.trim())
         .map((part) => ({ t: 'p', c: parseInline(part.trim()) }));
-      return { node: { t: type, c, raw: lines.slice(i, end + 1).join('\n') }, next: end + 1 };
+      const raw = lines.slice(i, end + 1).join('\n');
+      return { node: { t: type, tag, c, raw }, next: end + 1 };
     },
   };
 }
