@@ -1,5 +1,5 @@
 /**
- * Hand a text file to the browser as a download (Save as .md and Export HTML both use this).
+ * Hand a file to the browser as a download (Save as .md and Export use this).
  * A temporary <a download> link works on phones and in every browser, with no file-system API.
  */
 
@@ -8,7 +8,7 @@ const REVOKE_DELAY_MS = 1000;
 
 /**
  * @param {string} fileName name the browser suggests in its save dialog
- * @param {string} text file contents
+ * @param {string|Uint8Array} text file contents
  * @param {string} mimeType e.g. 'text/markdown;charset=utf-8'
  */
 export function downloadFile(fileName, text, mimeType) {

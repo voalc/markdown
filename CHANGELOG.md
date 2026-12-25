@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Save as DOCX** in the Export dialog: headings, lists, tables, alerts, code, links, embedded `data:` pictures and Mermaid diagrams (as pictures) in a Word document. It is built in your browser.
+
 ### Fixed
 
 - Text tables line up when cells hold Korean, Chinese, Japanese, full-width or emoji characters.

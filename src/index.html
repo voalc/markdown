@@ -152,7 +152,7 @@
   <div class="mh"></div>
   <button class="mi pl" data-act="open-file"><span class="ic"><svg class="i"><use href="#i-open"/></svg></span><span class="t"><b>Open file…</b><small>Load a .md or .txt file · Ctrl+O</small></span></button>
   <button class="mi pl" data-act="save-file"><span class="ic"><svg class="i"><use href="#i-save"/></svg></span><span class="t"><b>Save as .md</b><small>Download the editor text · Ctrl+S</small></span></button>
-  <button class="mi pl" data-act="export"><span class="ic"><svg class="i"><use href="#i-export"/></svg></span><span class="t"><b>Export as HTML or PDF…</b><small>Pick a theme, then download or print</small></span></button>
+  <button class="mi pl" data-act="export"><span class="ic"><svg class="i"><use href="#i-export"/></svg></span><span class="t"><b>Export as HTML, PDF or DOCX…</b><small>Pick a theme, then download or print</small></span></button>
   <button class="mi pl" data-act="share-link"><span class="ic"><svg class="i"><use href="#i-link"/></svg></span><span class="t"><b>Copy share link</b><small>The document travels inside the link</small></span></button>
   <div class="mdiv"></div>
   <button class="mi pl" data-act="new-draft"><span class="ic"><svg class="i"><use href="#i-plus"/></svg></span><span class="t"><b>New draft</b><small>Another document in its own tab</small></span></button>
@@ -185,8 +185,8 @@
   <b>Export document</b>
   <div class="themes" id="exThemes" role="radiogroup" aria-label="Theme"></div>
   <iframe class="expv" id="exPreview" title="Theme preview" sandbox></iframe>
-  <div class="exbtns"><button class="btn pri" id="exHtml">Download HTML</button><button class="btn pri" id="exPdf">Save as PDF</button></div>
-  <p>The HTML file is one page with no other files. For PDF, your browser's print window opens: choose "Save as PDF" as the printer.</p>
+  <div class="exbtns"><button class="btn pri" id="exHtml">Download HTML</button><button class="btn pri" id="exPdf">Save as PDF</button><button class="btn pri" id="exDocx">Save as DOCX</button></div>
+  <p>The HTML file is one page with no other files. For PDF, your browser's print window opens: choose "Save as PDF" as the printer. DOCX is for Word; dark themes use light colours there.</p>
 </div>
 <div class="lkpop" id="lkPop" hidden><a id="lkPopUrl" target="_blank" rel="noopener noreferrer"></a><button class="btn" id="lkPopEdit" title="Edit link" aria-label="Edit link"><svg class="i"><use href="#i-edit"/></svg></button><button class="btn" id="lkPopRm" title="Remove link" aria-label="Remove link"><svg class="i"><use href="#i-unlink"/></svg></button></div>
 <div class="tgbar" id="tgBar" hidden role="toolbar" aria-label="Table selection"><button data-tg="cell" title="Select this cell">Cell</button><button data-tg="row" title="Select this row">Row</button><button data-tg="column" title="Select this column">Column</button><button data-tg="table" title="Select the whole table">Table</button><span class="sep"></span><button data-tg="copy" title="Copy the selection (tab-separated, pastes into Excel)"><b>Copy</b></button></div>

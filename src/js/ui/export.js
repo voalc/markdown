@@ -1,5 +1,6 @@
 /**
- * Export dialog: pick a theme, then download a standalone HTML file or save a PDF.
+ * Export dialog: pick a theme, then download a standalone HTML file or a Word document, or save
+ * a PDF.
  * PDF uses the browser's own print dialog ("Save as PDF"), because a PDF writer would be a runtime
  * dependency and printing gives selectable text, links and page breaks. The document is printed
  * from a hidden frame, so the app itself never changes.
@@ -13,13 +14,16 @@ import { isDark } from './theme.js';
 import { activeFileName } from './drafts.js';
 import { downloadFile } from './download.js';
 import { renderDiagram } from './mermaid.js';
+import { svgToPng } from './diagram-png.js';
 import { THEMES, getTheme, defaultThemeId } from '../compilers/themes.js';
 import { lowered } from './pipeline.js';
 import { toHtmlDocument, findMermaidCodes } from '../compilers/document.js';
+import { toDocx } from '../compilers/docx/docx.js';
 import { documentTitle, withExtension } from '../utils/file-names.js';
 
 /** If the browser never reports that printing ended, the hidden frame is removed after this long. */
 const PRINT_FRAME_TTL_MS = 120000;
+const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 let themeId = defaultThemeId(false);
 
@@ -46,6 +50,40 @@ async function buildDocument(forPrint) {
     title,
     html: toHtmlDocument(lowered(ast, 'html'), { theme: themeId, title, forPrint, diagrams }),
   };
+}
+
+/**
+ * Diagrams as PNG pictures, drawn light because Word pages are white. One that fails is left
+ * out, and stays a code block.
+ */
+async function drawPictures(ast) {
+  const codes = findMermaidCodes(ast);
+  const pictures = new Map();
+  if (codes.length) toast('Drawing diagrams…');
+  for (const code of codes) {
+    const svg = await renderDiagram(code, false, { svgText: true });
+    const picture = svg && (await svgToPng(svg));
+    if (picture) pictures.set(code, picture);
+  }
+  return { pictures, missing: codes.length - pictures.size };
+}
+
+/** The Word compiler reads the tree as parsed, not lowered for HTML. */
+async function exportDocx() {
+  const { ast } = buildAst();
+  const fileName = activeFileName();
+  const theme = themeId;
+  const { pictures, missing } = await drawPictures(ast);
+  const title = documentTitle(ast) || withExtension(fileName, '');
+  const docxName = withExtension(fileName, '.docx');
+  try {
+    const bytes = toDocx(ast, { theme, title, mermaidImages: pictures });
+    downloadFile(docxName, bytes, DOCX_TYPE);
+  } catch {
+    return toast('Could not make the Word file');
+  }
+  closeMenu();
+  toast('Saved ' + docxName + (missing ? '. Diagrams not drawn are shown as code' : ''));
 }
 
 /** Show the chosen theme in the small preview (no diagrams here, so it appears instantly). */
@@ -119,4 +157,5 @@ export function initExport() {
   });
   $('exHtml').onclick = exportHtml;
   $('exPdf').onclick = exportPdf;
+  $('exDocx').onclick = exportDocx;
 }

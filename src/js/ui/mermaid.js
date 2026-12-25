@@ -16,6 +16,18 @@ let mmLoad = null,
   mmN = 0,
   mmT;
 const mmCache = new Map();
+// The library has one global configuration, so setting it and drawing must not be interleaved
+// between the preview and an export.
+let mmQueue = Promise.resolve();
+function mmDraw(m, config, id, code) {
+  const draw = () => {
+    m.initialize({ startOnLoad: false, securityLevel: 'strict', ...config });
+    return m.render(id, code);
+  };
+  const result = mmQueue.then(draw);
+  mmQueue = result.catch(() => {});
+  return result;
+}
 const MM_CACHE_LIMIT = 40;
 /** Keep a drawn diagram so typing elsewhere does not redraw it (oldest ones are dropped). */
 function mmRemember(key, svg) {
@@ -69,12 +81,11 @@ export function mermaidPass() {
       });
       return;
     }
-    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: th });
     for (const [el, k] of todo) {
       if (!el.isConnected) continue;
       const id = 'mm' + ++mmN;
       try {
-        const r = await m.render(id, el.dataset.code);
+        const r = await mmDraw(m, { theme: th }, id, el.dataset.code);
         mmRemember(k, r.svg);
         if (el.isConnected) el.innerHTML = r.svg;
       } catch (e) {
@@ -101,19 +112,28 @@ export function mermaidPass() {
  * then keeps the code block). Shares the library and cache with the preview.
  * @param {string} code Mermaid source
  * @param {boolean} dark draw with the dark diagram theme
+ * @param {{svgText?: boolean}} [options] svgText: draw labels as SVG text instead of HTML, which
+ *   a canvas needs to turn the diagram into a picture
  * @returns {Promise<string|null>}
  */
-export async function renderDiagram(code, dark) {
+export async function renderDiagram(code, dark, { svgText = false } = {}) {
   const th = dark ? 'dark' : 'default';
-  const key = th + '|' + code;
+  const key = th + (svgText ? '-text|' : '|') + code;
+  const config = { theme: th };
+  // A Gantt chart is as wide as the window it is drawn in, which would make tiny text on a page.
+  if (svgText)
+    Object.assign(config, {
+      htmlLabels: false,
+      flowchart: { htmlLabels: false },
+      gantt: { useWidth: 800 },
+    });
   if (mmCache.has(key)) return mmCache.get(key);
   try {
     let m = await mmLib();
     if (m.default && !m.initialize) m = m.default;
-    m.initialize({ startOnLoad: false, securityLevel: 'strict', theme: th });
     const id = 'mm' + ++mmN;
     try {
-      const r = await m.render(id, code);
+      const r = await mmDraw(m, config, id, code);
       mmRemember(key, r.svg);
       return r.svg;
     } catch {

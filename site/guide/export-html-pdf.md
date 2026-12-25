@@ -1,19 +1,19 @@
 ---
-title: Export Markdown as a themed HTML page or PDF
-description: Export your Markdown as a standalone HTML page or a PDF in one of six light and dark themes, with Mermaid diagrams included.
+title: Export Markdown as a themed HTML page, PDF or DOCX
+description: Export your Markdown as a standalone HTML page, a PDF or a Word file in one of six light and dark themes, with Mermaid diagrams included.
 order: 4
 group: Exporting & Flavors
 ---
 
-# Export Markdown as a themed HTML page or PDF
+# Export Markdown as a themed HTML page, PDF or DOCX
 
-Voalc Markdown Studio can turn your document into a finished page: a standalone HTML file or a PDF.
+Voalc Markdown Studio can turn your document into a finished page: a standalone HTML file, a PDF or a Word document.
 
 ## Export a page
 
-1. Open the **⋮** menu and choose **Export as HTML or PDF…**.
+1. Open the **⋮** menu and choose **Export as HTML, PDF or DOCX…**.
 2. Pick a theme. The preview updates as you choose.
-3. Click **Download HTML**, or **Save as PDF**.
+3. Click **Download HTML**, **Save as PDF** or **Save as DOCX**.
 
 ## Themes
 
@@ -26,6 +26,15 @@ The HTML file is one page with no other files, so you can email it, host it anyw
 ## PDF
 
 **Save as PDF** opens your browser's print window. Choose "Save as PDF" as the printer, then save. The exact wording differs between browsers.
+
+## Word (DOCX)
+
+**Save as DOCX** downloads a document for Word and other editors that open `.docx` files. Headings are real Word headings, so the Navigation pane works, and links stay clickable.
+
+- Dark themes use light colours, because Word pages are white.
+- Pictures written into the document as `data:` addresses (PNG, JPEG, GIF) are included. Pictures on the web are never downloaded: you see `[Image: description]` with a link.
+- Mermaid diagrams become pictures. If one cannot be drawn, its source is shown as code.
+- Spoilers are shown, lightly shaded, and folded sections are opened.
 
 ## Save your text as Markdown
 

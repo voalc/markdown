@@ -105,3 +105,21 @@ test('the Mermaid library is loaded with an integrity hash', async () => {
   assert.match(script.integrity || script.getAttribute('integrity') || '', /^sha384-/);
   assert.equal(script.crossOrigin, 'anonymous');
 });
+
+test('Save as DOCX downloads a Word file', async () => {
+  const { d, errors } = await bootApp();
+  const w = d.defaultView;
+  const saved = [];
+  w.TextEncoder = TextEncoder; // jsdom lacks the one every browser has
+  w.URL.createObjectURL = (blob) => (saved.push(blob), 'blob:test');
+  w.URL.revokeObjectURL = () => {};
+  w.HTMLAnchorElement.prototype.click = () => {};
+  d.querySelector('[data-act=export]').click();
+  d.getElementById('exDocx').click();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(errors, []);
+  assert.equal(saved.length, 1);
+  assert.match(saved[0].type, /wordprocessingml/);
+  assert.ok(saved[0].size > 1000);
+  assert.match(d.getElementById('toast').textContent, /^Saved .+\.docx$/);
+});

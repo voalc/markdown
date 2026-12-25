@@ -418,11 +418,13 @@ a.mi {
 }
 .exbtns {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
 .exbtns .btn.pri {
-  flex: 1;
+  /* On a phone the third button takes a line of its own instead of squeezing all three. */
+  flex: 1 1 130px;
   margin-top: 0;
 }
 .dlg .exbtns + p {
