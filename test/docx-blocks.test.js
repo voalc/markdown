@@ -174,3 +174,12 @@ test('an empty document is still a document, and settings name a compatibility m
   assert.equal(all(body, 'w:p').length, 1);
   assert.equal(val(parts.get('word/settings.xml'), 'w:compatSetting'), '15');
 });
+
+test('task boxes are check box content controls that keep their state', () => {
+  const { body } = open('- [x] done\n- [ ] todo');
+  assert.deepEqual(
+    all(body, 'w14:checked').map((box) => box.getAttribute('w14:val')),
+    ['1', '0']
+  );
+  assert.equal(all(body, 'w:sdtContent').length, 2);
+});

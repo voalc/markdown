@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Save as DOCX** in the Export dialog: headings, lists, tables, alerts, code, links, embedded `data:` pictures and Mermaid diagrams (as pictures) in a Word document. It is built in your browser.
+- **Save as DOCX** in the Export dialog: headings, lists, tables, alerts, code, links, embedded `data:` pictures and Mermaid diagrams (as pictures) in a Word document. It is built in your browser. Task list boxes can be ticked in the document.
 
 ### Fixed
 

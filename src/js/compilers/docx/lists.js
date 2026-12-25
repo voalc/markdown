@@ -5,8 +5,7 @@
 
 import { LEVELS, INDENT_STEP, HANGING } from './numbering.js';
 import { paragraph, run } from './runs.js';
-
-const BOX = { true: '☑', false: '☐' };
+import { checkBox } from './checkbox.js';
 
 /**
  * @param {object} node a `list` node
@@ -26,7 +25,7 @@ export function listToDocx(node, context, container, compile) {
       // A box instead of the bullet or number, as in the preview.
       marker = {
         props: { indent: { left, hanging: HANGING } },
-        prefix: run(BOX[item.task], { font: 'Segoe UI Symbol' }) + run('\t'),
+        prefix: checkBox(item.task) + run('\t'),
       };
       // Word would not count this item, so the next numbered one says its number itself.
       if (node.ordered) numId = null;
