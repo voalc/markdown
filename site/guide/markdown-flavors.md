@@ -66,6 +66,10 @@ Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javasc
 
 `==highlighted text==`, front matter and custom syntax are not part of any flavor here until you switch them on. See [extensions](/guide/extensions/).
 
+### Slack Block Kit (JSON)
+
+Apps and webhooks can also take blocks. The [Slack Block Kit extension](/guide/extensions/) writes your document as header, section and divider blocks, so you do not build the JSON by hand.
+
 ## See what will change before you copy
 
 You do not have to remember the table. When your text uses something a flavor cannot show as it is, Markdown Studio tells you:

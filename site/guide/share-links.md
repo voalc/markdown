@@ -36,4 +36,27 @@ The text sits after the `#` in the address, which browsers do not send to the we
 - A shared link cannot be taken back.
 - Pictures in a document load from the sites that host them, so those sites can see that someone opened it.
 
+## Share link, file or export?
+
+| Situation                                    | Best choice                                               |
+| -------------------------------------------- | --------------------------------------------------------- |
+| A short note someone else should edit        | Share link                                                |
+| A long document, or one you must keep        | **Save as .md**                                           |
+| A reader who only needs the finished page    | [HTML, PDF or DOCX export](/guide/export-html-pdf/)       |
+| Text going into Slack, Discord or Reddit     | [Copy in that flavor](/guide/markdown-flavors/)           |
+
+## Common questions
+
+### Why does my share link say it is damaged?
+
+The address was probably cut short on the way. Copy the link again and send it somewhere that keeps long addresses, or send the `.md` file.
+
+### Does editing my draft change a link I already sent?
+
+No. A link holds the text as it was when you copied it.
+
+### Can I take a shared link back?
+
+No. Anyone who has the link can read the document, so do not put passwords or private data in one.
+
 [Open the editor](/) to try it, or read about [drafts and autosave](/guide/drafts-autosave/).

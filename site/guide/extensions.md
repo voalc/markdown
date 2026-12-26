@@ -112,3 +112,60 @@ For a new entry, add `--host gitlab` or `--file path/to/extension.json` if neede
 The [library](/guide/convert-markdown-in-code/) takes the same JSON through `declarativeExtension()`, and also accepts extensions written in JavaScript. It downloads nothing: you read the file and pass it in.
 
 [Open the editor](/) and switch one on.
+
+## JSON output: Slack Block Kit and more
+
+Many platforms take JSON instead of text. Switch on **Slack Block Kit** in the Extensions menu, or use the library or command line, to get a payload for the Slack API:
+
+```bash
+npx @voalc/markdown-studio slack-blocks release.md --extension slack-blocks
+```
+
+For the input `# Release` followed by a paragraph `**Fixed** the bug.`, the result is:
+
+```json
+{
+  "blocks": [
+    { "type": "header", "text": { "type": "plain_text", "text": "Release" } },
+    { "type": "section", "text": { "type": "mrkdwn", "text": "*Fixed* the bug." } }
+  ]
+}
+```
+
+Headings become header blocks, `---` becomes a divider and everything else a section. A section longer than 3,000 characters is split, and more than 50 blocks is an error. Tables arrive as aligned text in a code block.
+
+### Describe your own JSON format
+
+A dialect with a `json` object needs no code. This one writes a Discord webhook body:
+
+```json
+{
+  "format": 1,
+  "name": "discord-embeds",
+  "dialects": [
+    {
+      "name": "discord-embeds",
+      "label": "Discord embeds",
+      "base": "discord",
+      "json": {
+        "root": { "embeds": "{items}" },
+        "default": { "description": "{text}" },
+        "maxText": 4096,
+        "maxItems": 10
+      }
+    }
+  ]
+}
+```
+
+| Key         | Meaning                                                       |
+| ----------- | ------------------------------------------------------------- |
+| `root`      | The whole document; the string `"{items}"` becomes the list   |
+| `default`   | Template for each top-level block                             |
+| `heading`, `divider`, `code`, `quote`, `list`, `table` | Optional templates for that kind of block |
+| `maxText`   | Longer text is split into more items (default 3000)           |
+| `maxPlain`  | Longer `{plain}` text uses `default` instead (default 150)    |
+| `maxItems`  | More items than this is an error (default 50)                 |
+
+`{text}` is the block in the `base` format and `{plain}` is its words only. Save the manifest as a file and load it with `--extension discord-embeds.json`.
+

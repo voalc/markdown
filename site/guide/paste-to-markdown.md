@@ -64,6 +64,13 @@ Open the **Output** tab to see the exact text for GitHub, Reddit, Discord, Slack
 
 [Open the editor](/) and paste something you wrote elsewhere.
 
+## A typical clean-up pass
+
+1. Paste, then read the heading levels: word processors often start at a lower level than you want.
+2. Check tables with merged cells, which Markdown tables cannot express.
+3. Check links and pictures, especially pictures that only existed inside the source file.
+4. Open the **Output** tab for the place you are sending the text.
+
 ## Common questions
 
 ### Why did my text paste without any formatting?

@@ -5,8 +5,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-26
+
 ### Added
 
+- JSON output dialects: a declarative extension can describe formats such as Slack Block Kit or Discord embeds.
+- The built-in `slack-blocks` extension, in the library (`slackBlocks()`), the Extensions menu and the CLI.
+- `--extension` in the command-line tool.
 - **Save as DOCX** in the Export dialog: headings, lists, tables, alerts, code, links, embedded `data:` pictures and Mermaid diagrams (as pictures) in a Word document. It is built in your browser. Task list boxes can be ticked in the document.
 - **Include web pictures** option for DOCX, off by default, and WebP `data:` pictures in DOCX. SVG pictures are not embedded.
 - A picture that cannot be included in a DOCX is named in the Export dialog, where you can choose the downloaded file for it.

@@ -100,7 +100,7 @@ npx @voalc/markdown-studio reddit post.md --strict -o post.reddit.md
 git log -1 --format=%B | npx @voalc/markdown-studio discord --warnings
 ```
 
-The first argument is a format from the table above. Without a file, or with `-`, the text is read from stdin. `-o` writes to a file, `--strict` indents code for Old Reddit, `--warnings` prints what is adapted, lost or filtered out to stderr, and `--help` and `--version` do what they say. The command loads no extensions and cannot switch off the safety policy.
+The first argument is a format from the table above. Without a file, or with `-`, the text is read from stdin. `-o` writes to a file, `--strict` indents code for Old Reddit, `--warnings` prints what is adapted, lost or filtered out to stderr, and `--help` and `--version` do what they say. `--extension` loads `slack-blocks`, `highlight`, `front-matter` or a JSON manifest file. No flag switches off the safety policy.
 
 ## Add extensions
 
@@ -113,6 +113,25 @@ convert('==important==', 'html', { extensions: [highlight()] }); // <p><mark>imp
 ```
 
 See [extensions](/guide/extensions/) for custom syntax written in JSON.
+
+## Send Markdown to the Slack API
+
+`slackBlocks()` adds a `slack-blocks` format that returns a Block Kit payload as a JSON string:
+
+```js
+import { convert, slackBlocks } from '@voalc/markdown-studio';
+
+const body = convert('# Release\n\nFixed the bug.', 'slack-blocks', {
+  extensions: [slackBlocks()],
+});
+await fetch(process.env.SLACK_WEBHOOK_URL, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body,
+});
+```
+
+On the command line, add `--extension slack-blocks`. Other JSON formats can be [described in a manifest](/guide/extensions/).
 
 ## Make a complete HTML page
 

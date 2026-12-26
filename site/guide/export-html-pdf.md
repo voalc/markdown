@@ -34,12 +34,30 @@ PNG, JPEG, GIF and WebP pictures written as `data:` addresses are included. To i
 **Save as DOCX** downloads a document for Word and other editors that open `.docx` files. Headings are real Word headings, so the Navigation pane works, and links stay clickable.
 
 - Dark themes use light colours, because Word pages are white.
-- Pictures written into the document as `data:` addresses (PNG, JPEG, GIF) are included. Pictures on the web are never downloaded: you see `[Image: description]` with a link.
+- A picture that is not included shows as `[Image: description]` with a link.
 - Mermaid diagrams become pictures. If one cannot be drawn, its source is shown as code.
 - Spoilers are shown, lightly shaded, and folded sections are opened.
 
 ## Save your text as Markdown
 
 To keep the Markdown itself, choose **Save as .md** in the **⋮** menu (Ctrl+S). **Open file…** (Ctrl+O) loads a `.md` or `.txt` file back into the editor.
+
+## Which format should you choose?
+
+| You want to                              | Use  | Why                                              |
+| ---------------------------------------- | ---- | ------------------------------------------------ |
+| Publish or email a page that keeps links | HTML | One file that opens in any browser               |
+| Send something that should not reflow    | PDF  | Fixed pages, ready to print                      |
+| Let someone else keep editing            | DOCX | Real headings, lists and tables in a Word editor |
+
+## Common questions
+
+### Are my documents uploaded when I export?
+
+No. The files are built in your browser. With **Include web pictures in DOCX** ticked, your browser also requests those pictures from the sites that host them.
+
+### Why is a picture missing from my Word file?
+
+Its site may not allow the download, it may be over 10 MB, or it may be an SVG, which is not included. The dialog names each missing picture so you can choose the downloaded file for it.
 
 [Open the editor](/) and export your first page.

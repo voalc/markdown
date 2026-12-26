@@ -8,7 +8,9 @@ order: 0
 
 Voalc Markdown Studio is a free Markdown editor that keeps one document and writes it out in the flavor each place needs: rich text, GitHub Markdown, Reddit Markdown, Discord Markdown, Slack mrkdwn, CommonMark, or a themed HTML page or PDF. Nothing you type leaves your browser.
 
-These guides explain how it works and how to get the most out of it. [Open the editor](/) in another tab to follow along.
+These guides explain how it works and how to get the most out of it. Need JSON for an API? The [Slack Block Kit extension](/guide/extensions/) writes a ready payload.
+
+[Open the editor](/) in another tab to follow along.
 It is built by the [Voalc open source workshop](http://voalc.com/).
 
 ## Getting started
