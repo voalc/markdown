@@ -4,6 +4,7 @@
  * markers may not contain "<", and the only tags are the ones declarative.js allows.
  */
 import { ConversionError } from './errors.js';
+import { readJson } from './json-output.js';
 
 export const invalid = (message) => new ConversionError('INVALID_EXTENSION', message);
 
@@ -27,7 +28,7 @@ function checkMarkers(value, where) {
 export function readDialects(list = []) {
   if (!Array.isArray(list) || list.length > 5) throw invalid('dialects is a list of up to 5');
   const seen = new Set();
-  return list.map(({ name, label, base, styles = {} } = {}) => {
+  return list.map(({ name, label, base, styles = {}, json } = {}) => {
     if (!NAME.test(name ?? '') || RESERVED.includes(name) || seen.has(name))
       throw invalid('every dialect needs its own short lower-case name, not a built-in one');
     seen.add(name);
@@ -40,6 +41,7 @@ export function readDialects(list = []) {
       name,
       label: String(label || name).slice(0, 30),
       base,
+      ...(json !== undefined && { json: readJson(json, name) }),
       styles: new Map(Object.entries(styles).map(([key, v]) => [TYPES[key] ?? key, v])),
     };
   });

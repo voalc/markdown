@@ -10,7 +10,7 @@ import { analyze, flavors, formats } from '../index.js';
 export function noteLines(markdown, format, warnings) {
   // Only the chat and Markdown flavors have compatibility notes; txt and HTML have none.
   const notes = flavors().includes(format) ? analyze(markdown).flavors[format] : [];
-  const { label } = formats().find(({ id }) => id === format);
+  const label = formats().find(({ id }) => id === format)?.label ?? format;
   return [
     ...notes.map(
       (note) => `${note.level} in ${label}: ${note.label} (${note.count}x): ${note.fallback}`

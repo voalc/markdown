@@ -94,6 +94,8 @@ export interface Extension {
     label: string;
     base: Flavor | 'txt';
     styles: Map<string, { open: string; close: string }>;
+    /** Write JSON instead of text: templates filled with "{text}", "{plain}" and "{items}". */
+    json?: Record<string, unknown>;
   }[];
   /** Show these although the HTML safety policy filters them out. */
   allow?: { tags?: string[]; attributes?: string[] };
@@ -176,6 +178,8 @@ export function createProcessor(defaults?: ConvertOptions): {
 
 export function frontMatter(): Extension;
 export function highlight(): Extension;
+/** Adds the "slack-blocks" format: a Slack Block Kit payload as JSON. */
+export function slackBlocks(): Extension;
 
 /** Turn a JSON manifest into an extension. It cannot run code or allow unsafe HTML. Throws ConversionError. */
 export function declarativeExtension(manifest: unknown): Extension;

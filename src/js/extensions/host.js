@@ -19,6 +19,7 @@
  */
 
 import { ConversionError } from './errors.js';
+import { writeJson } from './json-output.js';
 import { toMd } from '../compilers/markdown.js';
 import { toSlack } from '../compilers/slack.js';
 import { toPlain } from '../compilers/plain.js';
@@ -252,5 +253,9 @@ export function lower(host, ast, target) {
     if (copy.u && (host.allowUnsafe || host.attributes.has(copy.n?.toLowerCase()))) delete copy.u;
     return copy;
   };
-  return walk(ast);
+  const tree = walk(ast);
+  if (!dialect?.json) return tree;
+  // The whole document becomes one raw node, which the base compiler writes unchanged.
+  const write = (node) => helpersFor(host, { c: [node] }, dialect.base).children();
+  return { ...tree, c: [{ t: 'raw', v: writeJson(tree.c, dialect.json, write), line: 0 }] };
 }

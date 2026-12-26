@@ -147,8 +147,20 @@ test('bad calls fail with a short message', async () => {
   await fails(['gfm', '-o'], /argument missing/);
 });
 
-test('there is no way to allow unsafe HTML or load extensions', async () => {
-  for (const flag of ['--allow-unsafe', '--unsafe', '--extension']) {
+test('--extension loads a built-in or a JSON file', async () => {
+  const built = await cli(['slack-blocks', '--extension', 'slack-blocks'], '# Hi');
+  assert.equal(JSON.parse(built.stdout).blocks[0].type, 'header');
+  const json = { root: { embeds: '{items}' }, default: { description: '{text}' } };
+  const dialects = [{ name: 'embeds', base: 'discord', json }];
+  await writeFile(path.join(dir, 'e.json'), JSON.stringify({ format: 1, name: 'e', dialects }));
+  const own = await cli(['embeds', '--extension', 'e.json'], 'a "quote"');
+  assert.deepEqual(JSON.parse(own.stdout), { embeds: [{ description: 'a "quote"' }] });
+  await fails(['gfm', '--extension', 'nope'], /unknown extension/);
+  await fails(['gfm', '--extension', 'in.md.json'], /cannot read/);
+});
+
+test('there is no way to allow unsafe HTML', async () => {
+  for (const flag of ['--allow-unsafe', '--unsafe']) {
     await fails(['html', flag], /Unknown option/);
   }
 });

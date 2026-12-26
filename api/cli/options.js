@@ -9,6 +9,7 @@ const FLAGS = {
   output: { type: 'string', short: 'o' },
   strict: { type: 'boolean' },
   warnings: { type: 'boolean' },
+  extension: { type: 'string', multiple: true },
   help: { type: 'boolean' },
   version: { type: 'boolean' },
 };
@@ -26,6 +27,7 @@ ${list.join('\n')}
 Options:
   -o, --output <file>  write to a file instead of stdout
   --strict             old Reddit: indent code blocks by 4 spaces (reddit only)
+  --extension <x>      load slack-blocks, highlight, front-matter or a .json file
   --warnings           print what is adapted, lost or filtered out to stderr
   --help               show this help
   --version            show the version
@@ -42,6 +44,17 @@ function split(argv) {
   }
 }
 
+/** Called before any input is read, so a typo never leaves the command waiting on stdin. */
+export function checkFormat(format, extensions) {
+  const ids = [
+    ...formats().map(({ id }) => id),
+    ...extensions.flatMap((extension) => (extension.dialects ?? []).map(({ name }) => name)),
+  ];
+  if (!ids.includes(format)) {
+    throw new CliError(`unknown format "${format}" (use ${ids.join(', ')})`);
+  }
+}
+
 /**
  * @param {string[]} argv the arguments after the command name
  * @returns {{help?: boolean, version?: boolean, format?: string, file?: string,
@@ -55,11 +68,6 @@ export function readOptions(argv) {
 
   const [format, file, ...extra] = positionals;
   if (format === undefined) throw new CliError('no format given (see --help)');
-  const ids = formats().map(({ id }) => id);
-  // Checked here, before any input is read, so a typo never leaves the command waiting on stdin.
-  if (!ids.includes(format)) {
-    throw new CliError(`unknown format "${format}" (use ${ids.join(', ')})`);
-  }
   if (extra.length > 0) throw new CliError('only one input file can be given');
 
   const named = (path) => (path === '-' ? undefined : path);

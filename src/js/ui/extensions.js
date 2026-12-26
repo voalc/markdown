@@ -10,6 +10,7 @@ import { syncView } from './preview.js';
 import { showDialects } from './toolbar.js';
 import { setExtensions, dialects } from './pipeline.js';
 import { frontMatter } from '../extensions/front-matter.js';
+import { slackBlocks } from '../extensions/slack-blocks.js';
 import { highlight } from '../extensions/highlight.js';
 import { APPROVED } from '../extensions/approved.js';
 import { manifestUrl, verifyManifest, downloadManifest } from '../extensions/remote.js';
@@ -23,6 +24,12 @@ const BUILT_IN = [
     title: 'Front matter',
     about: 'Hides the --- settings block at the top',
     make: frontMatter,
+  },
+  {
+    id: 'slackBlocks',
+    title: 'Slack Block Kit',
+    about: 'Adds a JSON output for the Slack API',
+    make: slackBlocks,
   },
 ];
 

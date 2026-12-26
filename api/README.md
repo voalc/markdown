@@ -68,6 +68,7 @@ text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is 
 | `-o, --output <file>` | Write to a file instead of stdout                                  |
 | `--strict`            | Old Reddit: indent code blocks by 4 spaces. Ignored by other formats |
 | `--warnings`          | Print what is adapted, lost or filtered out to stderr              |
+| `--extension <x>`     | `slack-blocks`, `highlight`, `front-matter` or a JSON manifest; repeatable |
 | `--help`              | Show the usage                                                     |
 | `--version`           | Show the version                                                   |
 
@@ -77,7 +78,7 @@ filtered HTML for every format. It does not change the output or the exit code.
 The exit code is `0` on success. A bad call, an unreadable or unwritable file or a conversion error
 prints one line to stderr and exits with `1`; the `-o` file is then left as it was.
 
-The command loads no extensions and cannot turn the safety policy off. The library's
+Extensions are built in or plain JSON, and no flag turns the safety policy off. `slackBlocks()` (or `--extension slack-blocks`) adds the `slack-blocks` format, a Slack Block Kit payload; see the [extensions guide](https://markdown.voalc.com/guide/extensions/) for JSON output manifests. The library's
 200,000-character limit applies. A file literally named `-` is read as `./-`.
 
 ## How to load it

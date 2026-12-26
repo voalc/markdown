@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
  * The markdown-studio command. It only moves text in and out: every conversion is done by the
- * library's public API. No extensions are loaded and unsafe HTML cannot be switched on.
+ * library's public API. Extensions are data or built in, and unsafe HTML cannot be switched on.
  *
  * `npm run build:api` bundles this folder to api/dist/cli.mjs, which imports the built library
  * next to it instead of carrying a second copy of the converter.
  */
 import { readFile } from 'node:fs/promises';
 import { convertDetailed } from '../index.js';
-import { helpText, readOptions } from './options.js';
+import { checkFormat, helpText, readOptions } from './options.js';
+import { loadExtension } from './extensions.js';
 import { readSource, writeResult } from './files.js';
 import { noteLines } from './notes.js';
 
@@ -24,9 +25,12 @@ async function run(argv) {
   if (options.help) return writeResult(undefined, helpText());
   if (options.version) return writeResult(undefined, `${await version()}\n`);
 
+  const extensions = await Promise.all((options.extension ?? []).map(loadExtension));
+  checkFormat(options.format, extensions);
   const markdown = await readSource(options.file);
   const { output, warnings } = convertDetailed(markdown, options.format, {
     strict: options.strict,
+    extensions,
   });
   if (options.warnings) {
     for (const line of noteLines(markdown, options.format, warnings)) {

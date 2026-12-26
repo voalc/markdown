@@ -23,7 +23,17 @@ export function parseDocument(text) {
 }
 
 /** The tree ready to be written as `target` (gfm, html, slack...). */
-export const lowered = (ast, target) => lower(host, ast, target);
+export function lowered(ast, target) {
+  try {
+    return lower(host, ast, target);
+  } catch (error) {
+    // For example too many Slack blocks: say so where the output would have been.
+    return {
+      t: 'doc',
+      c: [{ t: 'raw', v: `Cannot write this format: ${error.message}`, line: 0 }],
+    };
+  }
+}
 
 /** The output formats the switched-on extensions add. */
 export const dialects = () => [...host.dialects.values()];
