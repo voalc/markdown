@@ -1,6 +1,9 @@
 /* Page structure: app bar, editor/output panes, toolbar, status bar. */
 #app {
   height: 100%;
+  box-sizing: border-box;
+  /* The page runs under a notch in landscape (viewport-fit=cover). */
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   display: flex;
   flex-direction: column;
 }
@@ -79,6 +82,7 @@ textarea {
 }
 .sb {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   padding: 5px 14px;
   font-size: 12px;

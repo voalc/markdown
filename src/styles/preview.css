@@ -181,3 +181,9 @@
 #rt input[type='checkbox'] {
   margin-right: 6px;
 }
+
+#pv video,
+#rt video {
+  max-width: 100%;
+  height: auto;
+}

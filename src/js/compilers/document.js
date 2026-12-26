@@ -37,7 +37,7 @@ function themeCss(theme) {
 :root{color-scheme:${theme.dark ? 'dark' : 'light'};--bg:${c.bg};--text:${c.text};--heading:${c.heading || c.text};--muted:${c.muted};--border:${c.border};--accent:${c.accent};--code:${c.code}}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
-body{margin:0;padding:48px 24px 72px;background:var(--bg);color:var(--text);font:${theme.size}/1.65 ${theme.font};overflow-wrap:break-word}
+body{margin:0;padding:clamp(20px,6vw,48px) max(clamp(18px,5vw,24px),env(safe-area-inset-right)) max(clamp(48px,10vw,72px),env(safe-area-inset-bottom)) max(clamp(18px,5vw,24px),env(safe-area-inset-left));background:var(--bg);color:var(--text);font:${theme.size}/1.65 ${theme.font};overflow-wrap:break-word}
 article{max-width:${theme.width};margin:0 auto}
 h1,h2,h3,h4,h5,h6{color:var(--heading);line-height:1.25;margin:1.6em 0 .6em}
 article>:first-child{margin-top:0}
@@ -59,7 +59,9 @@ blockquote>:last-child{margin-bottom:0}
 table{border-collapse:collapse;display:block;max-width:100%;overflow:auto}
 th,td{border:1px solid var(--border);padding:6px 12px}
 th{background:var(--code)}
-img{max-width:100%;height:auto}
+img,video,canvas,svg,iframe{max-width:100%}
+img,video{height:auto}
+audio{width:100%}
 hr{border:0;border-top:1px solid var(--border);margin:2em 0}
 .alert{border-left:4px solid var(--accent);background:var(--code);padding:4px 16px;border-radius:0 8px 8px 0}
 .alert>p:first-child{font-weight:700;margin:.4em 0}
@@ -69,7 +71,16 @@ summary{cursor:pointer;font-weight:600}
 .spoiler.on{background:var(--code);color:inherit}
 .mmd{text-align:center;overflow:auto}
 .mmd svg{max-width:100%;height:auto}
-@media (max-width:600px){body{padding:24px 16px 48px}}
+@media screen and (max-width:600px){
+body{line-height:1.6}
+h1{font-size:1.65em}h2{font-size:1.35em}h3{font-size:1.15em}
+h1,h2,h3,h4,h5,h6{margin-top:1.4em}
+ul,ol{padding-left:1.5em}
+blockquote{padding:0 0 0 .8em}
+pre{padding:12px}
+th,td{padding:6px 10px}
+summary{padding:6px 0}
+}
 @page{margin:18mm 16mm;background:${c.bg}}
 @media print{
 html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -118,7 +129,7 @@ export function toHtmlDocument(ast, options = {}) {
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="${theme.dark ? 'dark' : 'light'}">
 <title>${escapeHtml(title)}</title>
 <style>${themeCss(theme)}</style>

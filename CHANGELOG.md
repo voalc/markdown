@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Better phone layout: larger tap targets, dialogs open from the bottom, 16px text fields so iOS does not zoom, and tighter spacing in exported HTML.
 - **Jira wiki markup** output (`jira`), for Jira Server, Data Center and legacy text fields.
 
 ### Fixed
