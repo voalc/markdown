@@ -19,11 +19,13 @@ import { loadPictures, pictureName } from './export-pictures.js';
 import { THEMES, getTheme, defaultThemeId } from '../compilers/themes.js';
 import { lowered } from './pipeline.js';
 import { toHtmlDocument, findMermaidCodes } from '../compilers/document.js';
+import { toXlsx } from '../compilers/xlsx/xlsx.js';
 import { toDocx } from '../compilers/docx/docx.js';
 import { documentTitle, withExtension } from '../utils/file-names.js';
 
 /** If the browser never reports that printing ended, the hidden frame is removed after this long. */
 const PRINT_FRAME_TTL_MS = 120000;
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const DOCX_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 let themeId = defaultThemeId(false);
@@ -78,6 +80,19 @@ function showMissing(addresses) {
 }
 
 /** The Word compiler reads the tree as parsed, not lowered for HTML. */
+function exportXlsx() {
+  const { ast } = buildAst();
+  const fileName = activeFileName();
+  const xlsxName = withExtension(fileName, '.xlsx');
+  try {
+    const bytes = toXlsx(lowered(ast, 'txt'), { title: withExtension(fileName, '') });
+    downloadFile(xlsxName, bytes, XLSX_TYPE);
+  } catch {
+    return toast('Could not make the Excel file');
+  }
+  toast('Saved ' + xlsxName);
+}
+
 async function exportDocx() {
   const { ast } = buildAst();
   const fileName = activeFileName();
@@ -196,4 +211,5 @@ export function initExport() {
   $('exHtml').onclick = exportHtml;
   $('exPdf').onclick = exportPdf;
   $('exDocx').onclick = exportDocx;
+  $('exXlsx').onclick = exportXlsx;
 }
