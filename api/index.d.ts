@@ -7,6 +7,7 @@ export type OutputFormat =
   | 'slack'
   | 'whatsapp'
   | 'telegram'
+  | 'jira'
   | 'cm'
   | 'txt'
   | 'html'
@@ -14,7 +15,8 @@ export type OutputFormat =
   /** A dialect added by an extension. */
   | (string & {});
 
-export type Flavor = 'gfm' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'cm';
+export type Flavor =
+  'gfm' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'jira' | 'cm';
 
 export interface ConvertOptions {
   /** Reddit only: indent code blocks by 4 spaces (old Reddit). */
@@ -43,7 +45,7 @@ export interface Warning {
 }
 
 export type RenderTarget =
-  'gfm' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'cm' | 'txt' | 'html';
+  'gfm' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'jira' | 'cm' | 'txt' | 'html';
 
 export interface ParseMatch {
   node: AstNode;

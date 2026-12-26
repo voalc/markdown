@@ -3,7 +3,7 @@
 A tool by the [Voalc open source workshop](http://voalc.com/).
 
 **One editor for every kind of Markdown.** Write once, preview live, and copy exactly the format
-each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown, Discord Markdown, Slack mrkdwn or strict CommonMark.
+each place needs: rich text, plain text, GitHub Markdown, Reddit Markdown, Discord Markdown, Slack mrkdwn, Jira wiki markup or strict CommonMark.
 
 [![CI](https://github.com/voalc/markdown/actions/workflows/ci.yml/badge.svg)](https://github.com/voalc/markdown/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -33,7 +33,7 @@ Or convert a file from the command line:
 npx @voalc/markdown-studio slack release.md
 ```
 
-It writes GitHub, Reddit, Discord, Slack and CommonMark Markdown, plain text, HTML fragments and
+It writes GitHub, Reddit, Discord, Slack, Jira and CommonMark markup, plain text, HTML fragments and
 complete themed HTML pages. Every command flag, function, option and error is described in
 [api/README.md](api/README.md).
 
@@ -48,7 +48,7 @@ Markdown Studio parses your text once into a clean structure (an AST) and writes
 - Live preview with GitHub-style alerts, tables, task lists, `<details>` and Mermaid diagrams; headings in `#` or underlined (Setext) style, and spoilers typed as `>!x!<` or `||x||`
 - Copy as **rich text** (HTML + plain text together, for Docs, Notion, Gmail, Slack), **plain text**,
   **GFM**, **Reddit Markdown** (old-Reddit safe 4-space code option), **Discord Markdown**,
-  **Slack mrkdwn** (for bots, webhooks and Block Kit) or **CommonMark**
+  **Slack mrkdwn** (for bots, webhooks and Block Kit), **Jira wiki markup** (Server and Data Center) or **CommonMark**
 - Raw HTML with its attributes is previewed and kept in GitHub output; parts that could run code are filtered out and reported, never deleted from your text
 - [Extensions](https://markdown.voalc.com/guide/extensions/): `==highlight==`, front matter, and reviewed, checksum-pinned JSON extensions from repositories
 - Emoji shortcodes (`:heart:`) and HTML entities (`&hearts;`, `&alpha;`) become real characters in

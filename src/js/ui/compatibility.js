@@ -20,6 +20,7 @@ import { collectWarnings } from '../compilers/warnings.js';
 
 /** How each flavor is named in this UI (the chips say "GFM", the menu says "GitHub Markdown"). */
 const NAMES = {
+  jira: 'Jira',
   gfm: 'GitHub',
   reddit: 'Reddit',
   discord: 'Discord',

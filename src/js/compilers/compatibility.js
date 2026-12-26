@@ -22,7 +22,7 @@ const UNSAFE_ATTR = 'The attribute is filtered out of the output. It stays in yo
 const adapted = (fallback) => ({ level: 'adapted', fallback });
 const lost = (fallback) => ({ level: 'lost', fallback });
 
-/** @typedef {'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'cm'} Flavor */
+/** @typedef {'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'jira'|'cm'} Flavor */
 
 /**
  * @typedef {object} Rule
@@ -455,7 +455,34 @@ for (const rule of RULES) {
   Object.assign(rule.output, { whatsapp: waOutput, telegram: tgOutput });
 }
 
-export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'cm'];
+/** Jira wiki markup, rule by rule, in the same shape as CHAT above. */
+const JIRA = {
+  footnote: ['~Becomes [1], with the notes at the end.', /A\\\[1\\\]/],
+  alert: ['~Becomes a titled panel.', /\{panel:title=Note\}/],
+  details: ['!Becomes a panel titled by the summary. It no longer collapses.', /title=More\}/],
+  spoiler: ['!Shown openly, after a bold "Spoiler:" label.', /\*Spoiler:\* secret/],
+  mermaid: ['!Not drawn. The diagram source shows as plain code.', /\{noformat\}\ngraph TD/],
+  table: [null, /\|\|A\|\|B\|\|/],
+  task: ['~Boxes become characters, so they cannot be ticked.', /\* ☑ done/],
+  del: [null, /-old-/],
+  sup: [null, /mc\{\^\}2\{\^\}/],
+  sub: [null, /H\{~\}2\{~\}O/],
+  html: ['!HTML is ignored; its text stays.', /Press Ctrl now/],
+  comment: ['!The comment is removed.', /^text$/m],
+  'unsafe-tag': ['!' + UNSAFE_TAG, /^Hello {2}there$/m],
+  'unsafe-attr': ['!' + UNSAFE_ATTR, /^Click here$/m],
+  heading: [null, /^h1\. Title$/m],
+  'deep-heading': [null, /^h4\. Deep$/m],
+  image: ['~Web images lose their description; others keep only that.', /^!https:.*logo\.png!$/m],
+  divider: [null, /^----$/m],
+};
+for (const rule of RULES) {
+  const [note, output] = JIRA[rule.id];
+  if (note) rule.fallbacks.jira = chatNote(note);
+  rule.output.jira = output;
+}
+
+export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'jira', 'cm'];
 
 /** How many times each rule's feature appears in the document: { alert: 2, table: 1, ... }. */
 export function countFeatures(ast, rules = RULES) {

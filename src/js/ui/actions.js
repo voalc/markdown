@@ -37,6 +37,7 @@ const ACTIONS = {
   'copy-slack': copyAs('slack', 'Slack mrkdwn'),
   'copy-whatsapp': copyAs('whatsapp', 'WhatsApp text'),
   'copy-telegram': copyAs('telegram', 'Telegram MarkdownV2'),
+  'copy-jira': copyAs('jira', 'Jira wiki markup'),
   'copy-cm': copyAs('cm', 'CommonMark'),
   'copy-dialect': ({ dataset }) => copyAs(dataset.dialect, dataset.label)(),
   // The main Copy button copies whatever the right pane is currently showing.

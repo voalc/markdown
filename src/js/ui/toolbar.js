@@ -12,6 +12,7 @@ export const FM = [
   ['slack', 'Slack'],
   ['whatsapp', 'WhatsApp'],
   ['telegram', 'Telegram'],
+  ['jira', 'Jira'],
   ['cm', 'CommonMark'],
   ['txt', 'Plain text'],
   ['html', 'HTML'],

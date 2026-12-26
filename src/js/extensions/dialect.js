@@ -9,7 +9,7 @@ import { readJson } from './json-output.js';
 export const invalid = (message) => new ConversionError('INVALID_EXTENSION', message);
 
 export const NAME = /^[a-z][a-z0-9-]{0,29}$/;
-const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'cm', 'txt'];
+const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'jira', 'cm', 'txt'];
 /** Flavors that draw inline HTML tags. */
 const HTML_FLAVORS = ['gfm', 'cm'];
 const RESERVED = [...FLAVORS, 'html', 'document', 'ast'];

@@ -22,6 +22,7 @@ import { ConversionError } from './errors.js';
 import { writeJson } from './json-output.js';
 import { toMd } from '../compilers/markdown.js';
 import { toSlack } from '../compilers/slack.js';
+import { toJira } from '../compilers/jira.js';
 import { toPlain } from '../compilers/plain.js';
 import { inlineToHtml, blocksToHtml, escapeHtml } from '../compilers/html.js';
 
@@ -33,6 +34,7 @@ export const TARGETS = [
   'slack',
   'whatsapp',
   'telegram',
+  'jira',
   'cm',
   'txt',
   'html',
@@ -201,9 +203,11 @@ function helpersFor(host, node, target) {
       const compiled =
         target === 'slack'
           ? toSlack(wrapped)
-          : target === 'txt'
-            ? toPlain(wrapped)
-            : toMd(wrapped, target, options);
+          : target === 'jira'
+            ? toJira(wrapped)
+            : target === 'txt'
+              ? toPlain(wrapped)
+              : toMd(wrapped, target, options);
       return compiled.replace(/\n+$/, '');
     },
   };

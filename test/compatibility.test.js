@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { parse } from '../src/js/parser/block.js';
 import { toMd } from '../src/js/compilers/markdown.js';
 import { toSlack } from '../src/js/compilers/slack.js';
+import { toJira } from '../src/js/compilers/jira.js';
 import {
   RULES,
   FLAVORS,
@@ -16,7 +17,7 @@ const notesFor = (source) => analyzeCompatibility(parse(source));
 const ids = (notes) => notes.map((note) => note.id);
 
 /** Compile with the same compiler the app uses for a flavor (chat apps have their own, the rest are dialects). */
-const CHAT_COMPILERS = { slack: toSlack, whatsapp: toWhatsApp, telegram: toTelegram };
+const CHAT_COMPILERS = { slack: toSlack, whatsapp: toWhatsApp, telegram: toTelegram, jira: toJira };
 const compile = (ast, flavor) =>
   CHAT_COMPILERS[flavor]?.(ast) ?? toMd(ast, flavor, { strict: false });
 

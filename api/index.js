@@ -15,6 +15,7 @@
 import { parse as parse$ } from '../src/js/parser/block.js';
 import { toMd } from '../src/js/compilers/markdown.js';
 import { toSlack } from '../src/js/compilers/slack.js';
+import { toJira } from '../src/js/compilers/jira.js';
 import { toWhatsApp } from '../src/js/compilers/whatsapp.js';
 import { toTelegram } from '../src/js/compilers/telegram.js';
 import { toPlain } from '../src/js/compilers/plain.js';
@@ -50,6 +51,7 @@ const OUTPUTS = {
   slack: { label: 'Slack mrkdwn', run: (ast) => toSlack(ast) },
   whatsapp: { label: 'WhatsApp', run: (ast) => toWhatsApp(ast) },
   telegram: { label: 'Telegram MarkdownV2', run: (ast) => toTelegram(ast) },
+  jira: { label: 'Jira wiki markup', run: (ast) => toJira(ast) },
   cm: { label: 'CommonMark', run: (ast, o) => toMd(ast, 'cm', o) },
   txt: { label: 'Plain text', run: (ast) => toPlain(ast) },
   html: {
@@ -117,7 +119,7 @@ function checkOptions(options) {
 /**
  * Convert Markdown to one output format.
  * @param {string} markdown the source text (any of the supported flavors; they are all read at once)
- * @param {string} to a format id from formats(): gfm, reddit, discord, slack, whatsapp, telegram, cm, txt, html, document
+ * @param {string} to a format id from formats(): gfm, reddit, discord, slack, whatsapp, telegram, jira, cm, txt, html, document
  * @param {object} [options]
  * @param {boolean} [options.strict] Reddit only: indent code blocks by 4 spaces (old Reddit)
  * @param {string} [options.theme] `document` only: a theme id from themes() (default 'github')
@@ -228,7 +230,7 @@ export function convertAll(markdown, to, options = {}) {
  * `warnings` for unsafe HTML that every output filters out.
  * @param {string} markdown
  * @param {{maxLength?: number, extensions?: object[]}} [options]
- * @returns {{flavors: Record<'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>, warnings: Warning[]}}
+ * @returns {{flavors: Record<'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'jira'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>, warnings: Warning[]}}
  * @throws {ConversionError}
  */
 export function analyze(markdown, options = {}) {

@@ -71,6 +71,7 @@ export const frontMatter = () => ({
       discord: hidden,
       whatsapp: hidden,
       telegram: hidden,
+      jira: hidden,
       slack: hidden,
       cm: hidden,
       txt: hidden,

@@ -9,6 +9,7 @@ import { parseDocument, lowered, dialects } from './pipeline.js';
 import { blocksToHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 import { toSlack } from '../compilers/slack.js';
+import { toJira } from '../compilers/jira.js';
 import { toWhatsApp } from '../compilers/whatsapp.js';
 import { toTelegram } from '../compilers/telegram.js';
 import { toPlain } from '../compilers/plain.js';
@@ -39,6 +40,7 @@ const OUTPUT_FORMATS = {
   slack: (ast) => toSlack(ast),
   whatsapp: (ast) => toWhatsApp(ast),
   telegram: (ast) => toTelegram(ast),
+  jira: (ast) => toJira(ast),
   cm: (ast, options) => toMd(ast, 'cm', options),
   html: (ast) => blocksToHtml(ast, { nomm: 1 }),
   ast: (ast) => JSON.stringify(ast, null, 2),

@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Jira wiki markup** output (`jira`), for Jira Server, Data Center and legacy text fields.
+
 ### Fixed
 
 - Slack Block Kit: a picture on its own line is now an image block instead of a text link.
