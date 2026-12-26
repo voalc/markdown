@@ -12,6 +12,7 @@
  *   size      base font size
  *   width     widest the text column gets on screen (print uses the whole page)
  *   rules     draw a line under h1 and h2 (default true)
+ *   css       extra CSS for this theme only (HTML and PDF; DOCX does not read it)
  *   colors    bg page background, text body text, heading headings (default: text),
  *             muted quotes and small print, border lines, accent links, code code backgrounds
  *   alerts    colour of each alert kind (> [!NOTE], tip, important, warning, caution); it is the
@@ -21,6 +22,23 @@
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const SERIF = "Georgia, 'Iowan Old Style', 'Times New Roman', 'Noto Serif', serif";
 export const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
+
+const BOOK = "'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif";
+
+/** Premium's finish: a short bronze bar under the title and tables ruled like a printed report. */
+const PREMIUM_CSS = `
+h1,h2,h3{font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h1{font-size:2.4em;line-height:1.15}
+h1::after{content:"";display:block;width:56px;height:3px;margin-top:.45em;background:#a8842f}
+h2{padding-bottom:.35em;border-bottom:1px solid var(--border)}
+th,td{border-width:0 0 1px;padding:10px 14px;text-align:left}
+th{background:none;border-bottom:2px solid var(--heading)}
+th[align=center],td[align=center]{text-align:center}
+th[align=right],td[align=right]{text-align:right}
+blockquote{border-left:2px solid #a8842f;font-style:italic}
+hr{width:96px;margin:2.5em auto;border-top:2px solid #a8842f}
+@media screen and (max-width:600px){h1{font-size:1.9em}th,td{padding:8px 10px}}
+`;
 
 /** Alert colours that stay readable on a light page. */
 const LIGHT_ALERTS = {
@@ -47,7 +65,7 @@ const SEPIA_ALERTS = {
   caution: '#b3202a',
 };
 
-/** @type {{id: string, name: string, dark: boolean, font: string, size: string, width: string, rules?: boolean, colors: Record<string, string>, alerts: Record<string, string>}[]} */
+/** @type {{id: string, name: string, dark: boolean, font: string, size: string, width: string, rules?: boolean, css?: string, colors: Record<string, string>, alerts: Record<string, string>}[]} */
 export const THEMES = [
   {
     id: 'github',
@@ -137,6 +155,26 @@ export const THEMES = [
       code: '#131a33',
     },
     alerts: DARK_ALERTS,
+  },
+  {
+    id: 'premium',
+    name: 'Premium',
+    dark: false,
+    font: BOOK,
+    size: '17px',
+    width: '720px',
+    rules: false,
+    css: PREMIUM_CSS,
+    colors: {
+      bg: '#fdfdfc',
+      text: '#222a38',
+      heading: '#14213d',
+      muted: '#56606f',
+      border: '#e2e0d8',
+      accent: '#765812',
+      code: '#f5f4f0',
+    },
+    alerts: LIGHT_ALERTS,
   },
   {
     id: 'mono',

@@ -81,6 +81,7 @@ pre{padding:12px}
 th,td{padding:6px 10px}
 summary{padding:6px 0}
 }
+${theme.css || ''}
 @page{margin:18mm 16mm;background:${c.bg}}
 @media print{
 html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
