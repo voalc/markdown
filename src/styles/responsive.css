@@ -70,7 +70,48 @@
   .mi {
     min-height: 56px;
   }
-  textarea {
-    font-size: 15px;
+  #edPane {
+    border-right: 0;
+  }
+  /* iOS zooms the page when a field with text under 16px gets the focus. */
+  textarea,
+  #rt,
+  .dlg input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+  #pv,
+  #rt {
+    padding: 14px 16px 24px;
+  }
+  /* Dialogs rise from the bottom like the menus, within reach of a thumb. */
+  .dlg,
+  .dlg.wide {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    transform: none;
+    width: 100%;
+    max-height: 90vh;
+    max-height: 90dvh;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior: contain;
+  }
+}
+/* Fingers need bigger targets than a mouse pointer does. */
+@media (pointer: coarse) {
+  .seg button,
+  .chip,
+  .tchip {
+    min-height: 40px;
+  }
+  .dx {
+    width: 40px;
+    height: 40px;
+  }
+  .sb .lnk,
+  .sb a {
+    display: inline-block;
+    padding: 6px 4px;
   }
 }
