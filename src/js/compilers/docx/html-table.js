@@ -47,8 +47,10 @@ export function htmlTableBlocks(table, align) {
       } else if (CELLS.includes(node.n)) {
         if (!state.row) rows.push((state.row = { cells: [], head: state.head }));
         const nested = [];
+        const content = contentOf(node.c ?? [], nested);
         state.row.cells.push({
-          blocks: htmlToBlocks(contentOf(node.c ?? [], nested), own),
+          nodes: content, // for outputs that only want the words
+          blocks: htmlToBlocks(content, own),
           align: own,
           header: node.n === 'th',
           colSpan: span(node, 'colspan'),

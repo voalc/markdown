@@ -8,6 +8,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - Slack Block Kit: a picture on its own line is now an image block instead of a text link.
+- **Export tables to Excel** now includes HTML `<table>` elements, with their merged cells.
 - Slack: a `data:` or relative picture keeps its description instead of becoming a broken link.
 
 ## [3.2.0] - 2026-12-26

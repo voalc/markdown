@@ -84,7 +84,7 @@ Colons in the second line of a table set the alignment in Markdown: `:---` is le
 
 ## Export your tables to Excel
 
-Open the **⋯** menu and choose **Export tables to Excel**. You get an `.xlsx` file with one tab for each table, named after the heading above it. Other text is left out. Numbers stay numbers, values with leading zeros stay text, and nothing is treated as a formula.
+Open the **⋯** menu and choose **Export tables to Excel**. You get an `.xlsx` file with one tab for each table, Markdown or HTML `<table>`, named after the heading above it. Other text is left out. Numbers stay numbers, values with leading zeros stay text, and nothing is treated as a formula.
 
 ## Prepare the spreadsheet first
 

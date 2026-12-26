@@ -4,11 +4,14 @@
  * No DOM, so it runs in Node.
  */
 import { toPlain } from '../plain.js';
+import { htmlTreeToText } from '../html-nodes.js';
+import { htmlToBlocks } from '../docx/html.js';
 import { XML_HEADER, cleanXml, escapeXml } from '../docx/xml.js';
 import { zipStore } from '../docx/zip.js';
 
 const MAX_TABS = 100;
 const MAX_CELL = 32767; // Excel's limit for one cell
+const MAX_SPAN = 100; // a wider colspan is a mistake, not a table
 const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const PKG = 'http://schemas.openxmlformats.org/package/2006';
@@ -35,19 +38,59 @@ function tabName(title, used) {
   }
 }
 
-/** Every table, also those inside lists, quotes and collapsible sections, with its rows. */
+/**
+ * An HTML table's cells as a grid. A cell covering several rows or columns is merged: its text is
+ * in the first place and the others stay empty, so later cells keep their columns.
+ */
+function htmlGrid({ rows }) {
+  const grid = rows.map(({ header }) => ({ cells: [], bold: header }));
+  const merges = [];
+  rows.forEach((row, r) => {
+    let c = 0;
+    for (const cell of row.cells) {
+      while (grid[r].cells[c] !== undefined) c++;
+      // Stop short of a cell reaching down from above: Excel rejects overlapping merges.
+      let width = 1;
+      while (width < Math.min(cell.colSpan, MAX_SPAN) && grid[r].cells[c + width] === undefined)
+        width++;
+      const height = Math.min(cell.rowSpan, rows.length - r);
+      for (let y = 0; y < height; y++)
+        for (let x = 0; x < width; x++) grid[r + y].cells[c + x] = '';
+      grid[r].cells[c] = htmlTreeToText(cell.nodes);
+      if (width > 1 || height > 1)
+        merges.push(`${column(c)}${r + 1}:${column(c + width - 1)}${r + height}`);
+      c += width;
+    }
+  });
+  // Rows may be of different lengths; fill the holes.
+  for (const row of grid) row.cells = Array.from(row.cells, (value) => value ?? '');
+  return { rows: grid, merges };
+}
+
+function markdownGrid(node) {
+  const rows = [{ cells: node.head.map(inline), bold: true }];
+  for (const row of node.rows) rows.push({ cells: row.map(inline) });
+  return { rows, merges: [] };
+}
+
+/** Every table, Markdown or HTML, also those inside lists, quotes and collapsible sections. */
 function toTabs(blocks) {
   const tabs = [];
   let heading = '';
   const visit = (node) => {
     if (Array.isArray(node)) return node.forEach(visit);
     if (!node || typeof node !== 'object') return;
-    if (node.t === 'h') heading = inline(node.c);
+    if (node.t === 'htmlblock') return visit(htmlToBlocks(node.c));
+    if (node.t === 'h') {
+      const isHtml = node.c.some((child) => child.t === 'htext');
+      heading = isHtml ? htmlTreeToText(node.c) : inline(node.c);
+    }
     if (node.t !== 'table') return Object.values(node).forEach(visit);
     if (tabs.length >= MAX_TABS) throw new RangeError(`more than ${MAX_TABS} tables`);
-    const rows = [{ cells: node.head.map(inline), bold: true }];
-    for (const row of node.rows) rows.push({ cells: row.map(inline) });
-    tabs.push({ title: heading || `Table ${tabs.length + 1}`, rows });
+    const grid = node.model ? htmlGrid(node.model) : markdownGrid(node);
+    tabs.push({ title: heading || `Table ${tabs.length + 1}`, ...grid });
+    // A table inside a cell of this one gets its own tab too.
+    node.model?.rows.forEach((row) => row.cells.forEach((cell) => visit(cell.blocks)));
   };
   visit(blocks);
   return tabs;
@@ -68,15 +111,19 @@ function cell(value, ref, bold) {
   return `<c r="${ref}" t="inlineStr"${style}><is><t xml:space="preserve">${text}</t></is></c>`;
 }
 
-function sheetXml({ rows }) {
+function sheetXml({ rows, merges }) {
   const data = rows
     .map(({ cells, bold }, r) => {
       const xml = cells.map((value, c) => cell(value, column(c) + (r + 1), bold)).join('');
       return `<row r="${r + 1}">${xml}</row>`;
     })
     .join('');
-  const cols = `<cols><col min="1" max="${rows[0].cells.length}" width="24" customWidth="1"/></cols>`;
-  return `${XML_HEADER}<worksheet xmlns="${MAIN}">${cols}<sheetData>${data}</sheetData></worksheet>`;
+  const width = Math.max(...rows.map((row) => row.cells.length));
+  const cols = `<cols><col min="1" max="${width}" width="24" customWidth="1"/></cols>`;
+  const merged = merges.length
+    ? `<mergeCells count="${merges.length}">${merges.map((ref) => `<mergeCell ref="${ref}"/>`).join('')}</mergeCells>`
+    : '';
+  return `${XML_HEADER}<worksheet xmlns="${MAIN}">${cols}<sheetData>${data}</sheetData>${merged}</worksheet>`;
 }
 
 const rels = (list) =>

@@ -29,3 +29,20 @@ test('formulas and leading zeros stay text', () => {
   assert.match(xml, /<c r="C2" t="inlineStr">.*?=1\+1/);
   assert.ok(!xml.includes('<f>'));
 });
+
+test('HTML tables get tabs too, with merged cells kept in their columns', () => {
+  const xml = read(
+    '<h2>Prices</h2>\n<table>\n<tr><th colspan="2">Item</th></tr>\n' +
+      '<tr><td rowspan="2"><b>Tea</b> &amp; co</td><td>5</td></tr>\n<tr><td>6</td></tr>\n</table>'
+  );
+  assert.deepEqual(names(xml), ['Prices']);
+  assert.match(xml, /<mergeCell ref="A1:B1"\/><mergeCell ref="A2:A3"\/>/);
+  assert.match(xml, /<c r="A2" t="inlineStr">.*?Tea &amp; co</);
+  assert.match(xml, /<c r="B3"><v>6<\/v>/);
+});
+
+test('HTML tables are found inside wrappers, and unsafe content stays out', () => {
+  const xml = read('> <div>\n> <table><tr><td>a<script>bad()</script></td></tr></table>\n> </div>');
+  assert.deepEqual(names(xml), ['Table 1']);
+  assert.ok(!xml.includes('bad()'));
+});
