@@ -4,6 +4,7 @@
  * spreadsheet), lists use bullets. Entities are already decoded by the parser.
  */
 
+import { expandFootnotes } from '../parser/footnotes.js';
 import { ALERT } from './alerts.js';
 import { blocksOf } from './ast.js';
 import { visibility, htmlTreeToText } from './html-nodes.js';
@@ -105,6 +106,6 @@ function blocksToPlain(blocks, tight) {
  * @returns {string}
  */
 export const toPlain = (ast) =>
-  blocksToPlain(blocksOf(ast), false)
+  blocksToPlain(expandFootnotes(blocksOf(ast)), false)
     .replace(/\n{3,}/g, '\n\n')
     .trim() + '\n';

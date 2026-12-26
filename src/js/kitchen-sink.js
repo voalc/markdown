@@ -344,6 +344,14 @@ const EXTENSIONS = [
 ];
 
 /** The whole document. Sections are separated by a blank line. */
+const FOOTNOTES = [
+  '## Footnotes',
+  '',
+  'A claim with a footnote[^source].',
+  '',
+  '[^source]: Where the claim comes from.',
+];
+
 export const KITCHEN_SINK = [
   HEADINGS,
   INLINE,
@@ -359,6 +367,7 @@ export const KITCHEN_SINK = [
   RAW_HTML,
   LAYOUT,
   EXTENSIONS,
+  FOOTNOTES,
 ]
   .map((section) => section.join('\n'))
   .join('\n\n');

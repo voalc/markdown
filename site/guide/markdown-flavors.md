@@ -70,6 +70,26 @@ Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javasc
 
 Apps and webhooks can also take blocks. The [Slack Block Kit extension](/guide/extensions/) writes your document as header, section and divider blocks, so you do not build the JSON by hand.
 
+## WhatsApp and Telegram
+
+Both are output formats, in the Output tab, the Copy menu, the library and the command line.
+
+| You write     | WhatsApp             | Telegram (MarkdownV2)  |
+| ------------- | -------------------- | ---------------------- |
+| `**bold**`    | `*bold*`             | `*bold*`               |
+| `*italic*`    | `_italic_`           | `_italic_`             |
+| `~~strike~~`  | `~strike~`           | `~strike~`             |
+| `[text](url)` | `text (url)`         | `[text](url)`          |
+| `\|\|hidden\|\|`  | shown, with a label  | `\|\|hidden\|\|`           |
+| Heading       | bold line            | bold line              |
+| Table         | text grid in a block | text grid in a block   |
+
+Telegram output is for bots: send it with `parse_mode` set to `MarkdownV2`. Characters such as `.`, `!` and `-` are escaped with a backslash, which the Bot API requires.
+
+## Footnotes
+
+GitHub footnotes (`text[^1]` with `[^1]: the note`) stay as they are in GitHub output and become linked notes in HTML. Other formats show `[1]` and list the notes at the end. In the rich editor the notes are read-only; edit them in Markdown mode.
+
 ## See what will change before you copy
 
 You do not have to remember the table. When your text uses something a flavor cannot show as it is, Markdown Studio tells you:

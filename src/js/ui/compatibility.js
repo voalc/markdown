@@ -23,6 +23,8 @@ const NAMES = {
   gfm: 'GitHub',
   reddit: 'Reddit',
   discord: 'Discord',
+  whatsapp: 'WhatsApp',
+  telegram: 'Telegram',
   slack: 'Slack',
   cm: 'CommonMark',
 };

@@ -70,7 +70,7 @@ export function collectDefinitions(lines) {
       continue;
     }
     const match = DEFINITION.exec(line);
-    if (match && !defs.has(normalizeLabel(match[1]))) {
+    if (match && match[1][0] !== '^' && !defs.has(normalizeLabel(match[1]))) {
       defs.set(normalizeLabel(match[1]), definitionFields(match));
     }
   }

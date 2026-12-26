@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- WhatsApp and Telegram (Bot API MarkdownV2) output formats.
+- A clearer message when a document is too long for a JSON format.
 - JSON output dialects: a declarative extension can describe formats such as Slack Block Kit or Discord embeds.
 - The built-in `slack-blocks` extension, in the library (`slackBlocks()`), the Extensions menu and the CLI.
 - `--extension` in the command-line tool.
@@ -19,6 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- GitHub footnotes were read as link definitions, so a note became an address.
 - Bold text inside italics (`*a **b** c*`) no longer breaks the italics apart.
 - Text tables line up when cells hold Korean, Chinese, Japanese, full-width or emoji characters.
 - Reddit and Discord keep the summary of a `<details>` section, as a bold line, and hide the words

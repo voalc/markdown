@@ -118,6 +118,8 @@ function inlineNodeToMd(node, active) {
   const tag = tagOf(node);
   // Editor only (see compilers/html-editor.js): hidden source, and elements written as HTML.
   if (tag === 'template') return node.getAttribute('data-md-raw') || '';
+  const footnote = node.getAttribute('data-md-footnote');
+  if (footnote && /^[^\s\]]+$/.test(footnote)) return `[^${footnote}]`;
   if (isKept(node)) return openTag(node) + inlineNodesToMd(node.childNodes, {}) + closeTag(node);
   const style = styleOf(node);
   if (/display:\s*none/.test(style)) return '';
@@ -257,6 +259,8 @@ function detailsToMd(element) {
 function blockToMd(element) {
   const tag = tagOf(element);
   if (tag === 'template') return element.getAttribute('data-md-raw') || '';
+  // The notes are shown as their source in the rich editor, so the text is the Markdown.
+  if (element.hasAttribute('data-md-footnotes')) return element.textContent.replace(/\n+$/, '');
   if (isKept(element)) return keptBlock(element, blocksToMd);
   if (/^h[1-6]$/.test(tag)) return headingToMd(element, tag);
   if (tag === 'p') {

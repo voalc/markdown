@@ -26,7 +26,17 @@ import { toPlain } from '../compilers/plain.js';
 import { inlineToHtml, blocksToHtml, escapeHtml } from '../compilers/html.js';
 
 /** Output formats a renderer can be written for (`document` uses `html`). */
-export const TARGETS = ['gfm', 'reddit', 'discord', 'slack', 'cm', 'txt', 'html'];
+export const TARGETS = [
+  'gfm',
+  'reddit',
+  'discord',
+  'slack',
+  'whatsapp',
+  'telegram',
+  'cm',
+  'txt',
+  'html',
+];
 
 const CORE_TYPES = new Set(
   'doc p h hr code quote alert details table list item htmlblock def text htext br strong em del sup sub spoiler link img auto el comment raw'.split(
@@ -257,5 +267,8 @@ export function lower(host, ast, target) {
   if (!dialect?.json) return tree;
   // The whole document becomes one raw node, which the base compiler writes unchanged.
   const write = (node) => helpersFor(host, { c: [node] }, dialect.base).children();
-  return { ...tree, c: [{ t: 'raw', v: writeJson(tree.c, dialect.json, write), line: 0 }] };
+  return {
+    ...tree,
+    c: [{ t: 'raw', v: writeJson(tree.c, dialect.json, write, dialect.label), line: 0 }],
+  };
 }

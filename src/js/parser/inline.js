@@ -169,6 +169,13 @@ function tryLinkOrImage(text, i, context) {
   const label = text.slice(bracketStart + 1, bracketEnd);
   const destination =
     text[bracketEnd + 1] === '(' ? LINK_DESTINATION.exec(text.slice(bracketEnd + 1)) : null;
+  if (!destination && !isImage && /^\^[^\s\]]+$/.test(label) && text[bracketEnd + 1] !== '[') {
+    const id = label.slice(1).toLowerCase();
+    const node = context.notes?.has(id)
+      ? { t: 'fnref', id, label: label.slice(1) }
+      : { t: 'text', v: `[${label}]` }; // no note: stays as written, not a superscript
+    return { node, next: bracketEnd + 1 };
+  }
   if (!destination) return tryReference(text, label, bracketStart, bracketEnd, isImage, context);
   const url = destination[1].replace(/^<|>$/g, '');
   const title = destination[2];

@@ -1,3 +1,5 @@
+import { toWhatsApp } from '../src/js/compilers/whatsapp.js';
+import { toTelegram } from '../src/js/compilers/telegram.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/js/parser/block.js';
@@ -13,9 +15,10 @@ import {
 const notesFor = (source) => analyzeCompatibility(parse(source));
 const ids = (notes) => notes.map((note) => note.id);
 
-/** Compile with the same compiler the app uses for a flavor (Slack has its own, the rest are dialects). */
+/** Compile with the same compiler the app uses for a flavor (chat apps have their own, the rest are dialects). */
+const CHAT_COMPILERS = { slack: toSlack, whatsapp: toWhatsApp, telegram: toTelegram };
 const compile = (ast, flavor) =>
-  flavor === 'slack' ? toSlack(ast) : toMd(ast, flavor, { strict: false });
+  CHAT_COMPILERS[flavor]?.(ast) ?? toMd(ast, flavor, { strict: false });
 
 /** The result for a document with nothing to report: every flavor has an empty list. */
 const NOTHING = Object.fromEntries(FLAVORS.map((flavor) => [flavor, []]));

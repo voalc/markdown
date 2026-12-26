@@ -19,6 +19,7 @@
  * `options.allowUnsafe` is set.
  */
 
+import { expandFootnotes } from '../parser/footnotes.js';
 import { ALERT } from './alerts.js';
 import { blocksOf } from './ast.js';
 import { isUnsafeUrl } from '../utils/safe-url.js';
@@ -77,6 +78,8 @@ function inlineToMd(nodes, dialect, options) {
     .map((node) => {
       const children = node.c ? inlineToMd(node.c, dialect, options) : '';
       switch (node.t) {
+        case 'fnref': // GitHub only: toMd() expands footnotes for the other dialects
+          return `[^${node.label}]`;
         case 'raw': // an extension's own output for this format
           return node.v;
         case 'text':
@@ -336,6 +339,17 @@ function blockToMd(node, dialect, options) {
       return (dialect === 'gfm' && node.m) || '---';
     case 'htmlblock':
       return htmlBlockToMd(node, dialect, options);
+    case 'footnotes':
+      return node.c
+        .map((note) => {
+          const [first, ...rest] = note.c
+            .map((block) => toMd([block], 'gfm', options).trimEnd())
+            .join('\n\n')
+            .split('\n');
+          const more = rest.map((line) => (line ? '    ' + line : line));
+          return [`[^${note.label}]: ${first}`, ...more].join('\n');
+        })
+        .join('\n');
     case 'def':
       // A definition with an unsafe address is as hidden as the links that use it.
       if (isUnsafeUrl(node.url) && !options.allowUnsafe) return '';
@@ -363,5 +377,7 @@ function blockToMd(node, dialect, options) {
  * @param {{strict?: boolean, allowUnsafe?: boolean}} options strict = Reddit: indent code blocks by 4 spaces (old Reddit); allowUnsafe = keep HTML that is labelled unsafe (set only by an extension)
  * @returns {string}
  */
-export const toMd = (ast, dialect, options = {}) =>
-  blocksToMd(blocksOf(ast), dialect, options, false) + '\n';
+export const toMd = (ast, dialect, options = {}) => {
+  const blocks = dialect === 'gfm' ? blocksOf(ast) : expandFootnotes(blocksOf(ast));
+  return blocksToMd(blocks, dialect, options, false) + '\n';
+};

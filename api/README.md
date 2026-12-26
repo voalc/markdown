@@ -59,7 +59,7 @@ git log -1 --format=%B | npx @voalc/markdown-studio discord --warnings
 npx @voalc/markdown-studio <format> [file.md] [options]
 ```
 
-`<format>` is one of `gfm`, `reddit`, `discord`, `slack`, `cm`, `txt`, `html` or `document` (see the
+`<format>` is one of `gfm`, `reddit`, `discord`, `slack`, `whatsapp`, `telegram`, `cm`, `txt`, `html` or `document` (see the
 table under [`convert()`](#convertmarkdown-to-options---string)). Without a file, or with `-`, the
 text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is `markdown-studio`.
 
@@ -170,6 +170,8 @@ Parses `markdown` (every supported flavor is read at once) and writes it as one 
 | `reddit`   | Reddit Markdown (`>!spoilers!<`, `^(superscript)`)                      |
 | `discord`  | Discord (`\|\|spoilers\|\|`, headings up to level 3, no tables)         |
 | `slack`    | Slack mrkdwn (for the Slack API, webhooks and Block Kit)                |
+| `whatsapp` | WhatsApp formatting |
+| `telegram` | Telegram Bot API MarkdownV2 |
 | `cm`       | Strict CommonMark (everything non-standard is downgraded)               |
 | `txt`      | Plain text                                                              |
 | `html`     | An HTML fragment (no `<html>` wrapper)                                  |

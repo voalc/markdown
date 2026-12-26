@@ -66,7 +66,9 @@ test('convertAll parses once and returns every format but document by default', 
     'html',
     'reddit',
     'slack',
+    'telegram',
     'txt',
+    'whatsapp',
   ]);
   assert.equal(all.reddit, convert(SOURCE, 'reddit'));
   assert.deepEqual(Object.keys(convertAll(SOURCE, ['slack', 'document'])), ['slack', 'document']);
@@ -89,7 +91,7 @@ test('analyze lists what a flavor changes or loses', () => {
 test('formats, themes and flavors describe what is available', () => {
   assert.deepEqual(
     formats().map((f) => f.id),
-    ['gfm', 'reddit', 'discord', 'slack', 'cm', 'txt', 'html', 'document']
+    ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'cm', 'txt', 'html', 'document']
   );
   assert.ok(formats().every((f) => f.label));
   assert.ok(themes().some((t) => t.id === 'github' && t.dark === false));

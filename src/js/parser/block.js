@@ -19,6 +19,12 @@
  * heading text is handed to parseInline.  Node shapes are documented in docs/ast.md.
  */
 
+import {
+  FOOTNOTE_DEF,
+  arrangeFootnotes,
+  collectFootnoteLabels,
+  readFootnote,
+} from './footnotes.js';
 import { parseInline } from './inline.js';
 import { parseList } from './list.js';
 import { htmlBlockKind, parseHtmlBlock, parseDetails, DETAILS_START } from './html-block.js';
@@ -181,7 +187,8 @@ function parseParagraph(lines, start, ctx) {
       i++;
       break;
     }
-    if (interruptsParagraph(lines[i]) || interruptedByExtension(lines, i, ctx)) break;
+    if (interruptsParagraph(lines[i]) || FOOTNOTE_DEF.test(lines[i])) break;
+    if (interruptedByExtension(lines, i, ctx)) break;
     paragraphLines.push(lines[i]);
     i++;
   }
@@ -234,6 +241,11 @@ export function parseBlocks(lines, offset = 0, ctx = { defs: new Map() }) {
       i++;
     } else if (QUOTE_LINE.test(line)) {
       [node, i] = parseQuote(lines, i, offset, ctx);
+    } else if ((match = FOOTNOTE_DEF.exec(line))) {
+      const { body, next } = readFootnote(lines, i, interruptsParagraph);
+      const id = match[1].toLowerCase();
+      node = { t: 'fndef', id, label: match[1], c: parseBlocks(body, offset + i, ctx) };
+      i = next;
     } else if ((match = DEFINITION.exec(line))) {
       node = { t: 'def', label: match[1], ...definitionFields(match), raw: line.trim() };
       i++;
@@ -266,5 +278,6 @@ export function parse(src, ext) {
     .split('\n')
     .map((line) => line.replace(/^\t+/, (tabs) => '    '.repeat(tabs.length)));
   // Definitions can come after the links that use them, so they are collected before parsing.
-  return { t: 'doc', c: parseBlocks(lines, 0, { defs: collectDefinitions(lines), ext }) };
+  const ctx = { defs: collectDefinitions(lines), notes: collectFootnoteLabels(lines), ext };
+  return arrangeFootnotes({ t: 'doc', c: parseBlocks(lines, 0, ctx) });
 }

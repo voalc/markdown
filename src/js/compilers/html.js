@@ -9,6 +9,7 @@
  * website never does, keeps them.
  */
 
+import { toMd } from './markdown.js';
 import { isUnsafeUrl } from '../utils/safe-url.js';
 import { ALERT } from './alerts.js';
 import { blocksOf } from './ast.js';
@@ -154,6 +155,13 @@ export function inlineToHtml(nodes, options, topLevel) {
     .map((node) => {
       const children = node.c && node.t !== 'el' ? inlineToHtml(node.c, options) : '';
       switch (node.t) {
+        case 'fnref':
+          // The rich editor shows the source, so switching back to Markdown loses nothing.
+          if (options.editor) {
+            const label = escapeHtml(node.label);
+            return `<sup data-md-footnote="${label}" contenteditable="false">[^${label}]</sup>`;
+          }
+          return `<sup><a href="#fn-${node.n}">${node.n}</a></sup>`;
         case 'raw':
           return node.v;
         case 'text':
@@ -275,6 +283,20 @@ export function blocksToHtml(blocks, options, tight) {
   );
 }
 
+/** The notes at the end of the page. In the rich editor they stay as their Markdown source. */
+function footnotesToHtml(notes, options) {
+  if (options.editor) {
+    // Read-only here: the notes are edited in Markdown mode.
+    const source = toMd([{ t: 'footnotes', c: notes }], 'gfm');
+    return `<pre data-md-footnotes contenteditable="false">${escapeHtml(source)}</pre>`;
+  }
+  const items = notes
+    .filter((note) => note.n)
+    .map((note) => `<li id="fn-${note.n}">${blocksToHtml(note.c, options)}</li>`)
+    .join('');
+  return items ? `<section class="footnotes"><hr><ol>${items}</ol></section>` : '';
+}
+
 function blockToHtml(node, options, tight) {
   const line = lineAttr(options, node.line);
   switch (node.t) {
@@ -302,6 +324,8 @@ function blockToHtml(node, options, tight) {
       return listToHtml(node, options);
     case 'htmlblock':
       return (options.editor ? BLOCK_START : '') + inlineToHtml(node.c, options, true);
+    case 'footnotes':
+      return footnotesToHtml(node.c, options);
     case 'def':
       // A link definition draws nothing.
       return options.editor ? hiddenSource(node.raw, true) : '';

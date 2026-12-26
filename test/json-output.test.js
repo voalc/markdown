@@ -32,7 +32,10 @@ test('unsafe content stays filtered and too many blocks is an error', () => {
       'javascript:'
     )
   );
-  assert.throws(() => blocks('a\n\n'.repeat(51)), /51 items/);
+  assert.throws(
+    () => blocks('a\n\n'.repeat(51)),
+    /Too long for Slack Block Kit: 51 items, limit 50/
+  );
 });
 
 test('a bad json description is refused', () => {

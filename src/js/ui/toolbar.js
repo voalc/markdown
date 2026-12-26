@@ -10,6 +10,8 @@ export const FM = [
   ['reddit', 'Reddit'],
   ['discord', 'Discord'],
   ['slack', 'Slack'],
+  ['whatsapp', 'WhatsApp'],
+  ['telegram', 'Telegram'],
   ['cm', 'CommonMark'],
   ['txt', 'Plain text'],
   ['html', 'HTML'],

@@ -4,6 +4,7 @@
  * directly.
  */
 
+import { expandFootnotes } from '../../parser/footnotes.js';
 import { blocksOf } from '../ast.js';
 import { findMermaidCodes } from '../document.js';
 import { documentTitle } from '../../utils/file-names.js';
@@ -25,7 +26,8 @@ import { SETTINGS_XML } from './settings.js';
  * @returns {Uint8Array}
  */
 export function toDocx(ast, options = {}) {
-  const blocks = blocksOf(ast);
+  const mark = (n) => ({ t: 'sup', c: [{ t: 'text', v: String(n) }] });
+  const blocks = expandFootnotes(blocksOf(ast), mark);
   const { theme, mermaidImages, pictures } = options;
   const mermaidCodes = Array.isArray(mermaidImages) ? findMermaidCodes(blocks) : [];
   const context = createContext({ theme, mermaidImages, mermaidCodes, pictures, blocks });

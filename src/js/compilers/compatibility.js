@@ -22,7 +22,7 @@ const UNSAFE_ATTR = 'The attribute is filtered out of the output. It stays in yo
 const adapted = (fallback) => ({ level: 'adapted', fallback });
 const lost = (fallback) => ({ level: 'lost', fallback });
 
-/** @typedef {'gfm'|'reddit'|'discord'|'slack'|'cm'} Flavor */
+/** @typedef {'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'cm'} Flavor */
 
 /**
  * @typedef {object} Rule
@@ -38,6 +38,19 @@ const lost = (fallback) => ({ level: 'lost', fallback });
 
 /** @type {Rule[]} */
 export const RULES = [
+  {
+    id: 'footnote',
+    label: 'Footnote',
+    uses: (node) => node.t === 'fnref',
+    fallbacks: Object.fromEntries(
+      ['reddit', 'discord', 'slack', 'cm'].map((flavor) => [
+        flavor,
+        adapted('Becomes [1] in the text, with the notes listed at the end.'),
+      ])
+    ),
+    example: 'A[^1]\n\n[^1]: Note.',
+    output: { gfm: /\[\^1\]/, reddit: /A\[1\]/, discord: /A\[1\]/, slack: /A\[1\]/, cm: /A\[1\]/ },
+  },
   {
     id: 'alert',
     label: 'GitHub alert',
@@ -355,7 +368,94 @@ export const RULES = [
 ];
 
 /** The flavors a document can be copied as, in the order the app lists them. */
-export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'cm'];
+/**
+ * WhatsApp and Telegram, rule by rule: the note (null when the feature survives) and what the
+ * compiler writes for the rule's example.
+ */
+const CHAT = {
+  footnote: [
+    '~Becomes [1], with the notes at the end.',
+    /A\[1\]/,
+    '~Becomes [1], with the notes at the end.',
+    /A\\\[1\\\]/,
+  ],
+  alert: [
+    '~Becomes a quote with a bold label.',
+    /> \*Note\*/,
+    '~Becomes a quote with a bold label.',
+    />\*Note\*/,
+  ],
+  details: [
+    '~Shown open, as a quote with a bold summary.',
+    /Hidden text/,
+    '~Shown open, as a quote with a bold summary.',
+    /Hidden text/,
+  ],
+  spoiler: [
+    '!Shown openly, after a bold "Spoiler:" label.',
+    /\*Spoiler:\* secret/,
+    null,
+    /\|\|secret\|\|/,
+  ],
+  mermaid: [
+    '!Not drawn. The diagram source shows as a code block.',
+    /graph TD/,
+    '!Not drawn. The diagram source shows as a code block.',
+    /```mermaid/,
+  ],
+  table: [
+    '~Becomes an aligned text grid in a code block.',
+    /A {3}\| B/,
+    '~Becomes an aligned text grid in a code block.',
+    /A {3}\| B/,
+  ],
+  task: [
+    '~Boxes become characters, so they cannot be ticked.',
+    /☑ done/,
+    '~Boxes become characters, so they cannot be ticked.',
+    /☑ done/,
+  ],
+  del: [null, /~old~/, null, /~old~/],
+  sup: ['!Shown as normal text.', /mc2 here/, '!Shown as normal text.', /mc2 here/],
+  sub: ['!Shown as normal text.', /^H2O$/m, '!Shown as normal text.', /^H2O$/m],
+  html: [
+    '!HTML is ignored; its text stays.',
+    /Press Ctrl now/,
+    '!HTML is ignored; its text stays.',
+    /Press Ctrl now/,
+  ],
+  comment: ['!The comment is removed.', /^text$/m, '!The comment is removed.', /^text$/m],
+  'unsafe-tag': ['!' + UNSAFE_TAG, /^Hello {2}there$/m, '!' + UNSAFE_TAG, /^Hello {2}there$/m],
+  'unsafe-attr': ['!' + UNSAFE_ATTR, /^Click here$/m, '!' + UNSAFE_ATTR, /^Click here$/m],
+  heading: ['~Becomes a bold line.', /^\*Title\*$/m, '~Becomes a bold line.', /^\*Title\*$/m],
+  'deep-heading': [
+    '~All heading levels become a bold line.',
+    /^\*Deep\*$/m,
+    '~All heading levels become a bold line.',
+    /^\*Deep\*$/m,
+  ],
+  image: [
+    '~Becomes the description and address.',
+    /Logo \(https/,
+    '~Becomes a link to the picture.',
+    /^\[Logo\]/m,
+  ],
+  divider: [
+    '~Becomes a line of characters.',
+    /^─{12}$/m,
+    '~Becomes a line of characters.',
+    /^─{12}$/m,
+  ],
+};
+const chatNote = (note) => (note[0] === '!' ? lost : adapted)(note.slice(1));
+for (const rule of RULES) {
+  const [waNote, waOutput, tgNote, tgOutput] = CHAT[rule.id];
+  if (waNote) rule.fallbacks.whatsapp = chatNote(waNote);
+  if (tgNote) rule.fallbacks.telegram = chatNote(tgNote);
+  Object.assign(rule.output, { whatsapp: waOutput, telegram: tgOutput });
+}
+
+export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'cm'];
 
 /** How many times each rule's feature appears in the document: { alert: 2, table: 1, ... }. */
 export function countFeatures(ast, rules = RULES) {

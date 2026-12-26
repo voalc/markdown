@@ -85,7 +85,7 @@ function split(text, limit) {
  * @returns {string} the JSON document
  * @throws {ConversionError} when there are more items than the platform accepts
  */
-export function writeJson(nodes, json, write) {
+export function writeJson(nodes, json, write, label = 'this format') {
   const items = nodes.flatMap((node) => {
     const kind = KINDS[node.t];
     const plain = plainText(node).trim();
@@ -106,7 +106,8 @@ export function writeJson(nodes, json, write) {
   if (items.length > json.maxItems)
     throw new ConversionError(
       'EXTENSION_FAILED',
-      `the output has ${items.length} items, but the format holds ${json.maxItems}`
+      `Too long for ${label}: ${items.length} items, limit ${json.maxItems}. ` +
+        'Convert one section at a time.'
     );
   const out = fill(json.root, (s) => (s === '{items}' ? items : s));
   return JSON.stringify(out, null, 2);

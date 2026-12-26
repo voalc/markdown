@@ -69,6 +69,8 @@ export const frontMatter = () => ({
       gfm: (node) => node.raw,
       reddit: hidden,
       discord: hidden,
+      whatsapp: hidden,
+      telegram: hidden,
       slack: hidden,
       cm: hidden,
       txt: hidden,
