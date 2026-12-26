@@ -1,7 +1,7 @@
 /**
- * AST -> .xlsx bytes. Each level 1 or 2 heading starts a tab. Text goes in column A, one line per
- * row, and tables become real cells. Text is stored as inline strings, so nothing in a document
- * can run as a formula. No DOM, so it runs in Node.
+ * AST -> .xlsx bytes, for tables only: one tab per table, named after the heading above it.
+ * Text is stored as inline strings, so nothing in a document can run as a formula.
+ * No DOM, so it runs in Node.
  */
 import { toPlain } from '../plain.js';
 import { XML_HEADER, cleanXml, escapeXml } from '../docx/xml.js';
@@ -16,8 +16,7 @@ const TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml';
 /** A number Excel can hold exactly: no leading zeros (phone numbers, codes) and short. */
 const NUMBER = /^-?(0|[1-9]\d{0,14})(\.\d{1,10})?$/;
 
-const plain = (blocks) => toPlain({ t: 'doc', c: blocks }).replace(/\n+$/, '');
-const inline = (nodes) => plain([{ t: 'p', c: nodes }]);
+const inline = (nodes) => toPlain({ t: 'doc', c: [{ t: 'p', c: nodes }] }).replace(/\n+$/, '');
 
 /** A tab name Excel accepts: 31 characters, none of []:*?/\\, unique whatever the case. */
 function tabName(title, used) {
@@ -36,27 +35,21 @@ function tabName(title, used) {
   }
 }
 
-/** The document as tabs of rows: `[{ title, rows: [{ cells, bold }] }]`. */
-function toTabs(blocks, title) {
+/** Every table, also those inside lists, quotes and collapsible sections, with its rows. */
+function toTabs(blocks) {
   const tabs = [];
-  let tab = null;
-  const open = (name) => tabs.push((tab = { title: name, rows: [] }));
-  for (const block of blocks) {
-    // Past the limit, later headings stay in the last tab.
-    if (block.t === 'h' && block.n <= 2 && tabs.length < MAX_TABS) open(inline(block.c));
-    else if (!tab) open(title);
-    if (block.t === 'table') {
-      tab.rows.push({ cells: block.head.map(inline), bold: true });
-      for (const row of block.rows) tab.rows.push({ cells: row.map(inline) });
-    } else {
-      const text = plain([block]);
-      if (!text) continue;
-      const bold = block.t === 'h';
-      for (const line of text.split('\n')) tab.rows.push({ cells: [line], bold });
-    }
-    tab.rows.push({ cells: [] }); // a gap between blocks
-  }
-  if (!tabs.length) open(title);
+  let heading = '';
+  const visit = (node) => {
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (!node || typeof node !== 'object') return;
+    if (node.t === 'h') heading = inline(node.c);
+    if (node.t !== 'table') return Object.values(node).forEach(visit);
+    if (tabs.length >= MAX_TABS) throw new RangeError(`more than ${MAX_TABS} tables`);
+    const rows = [{ cells: node.head.map(inline), bold: true }];
+    for (const row of node.rows) rows.push({ cells: row.map(inline) });
+    tabs.push({ title: heading || `Table ${tabs.length + 1}`, rows });
+  };
+  visit(blocks);
   return tabs;
 }
 
@@ -82,9 +75,7 @@ function sheetXml({ rows }) {
       return `<row r="${r + 1}">${xml}</row>`;
     })
     .join('');
-  const width = Math.max(1, ...rows.map((row) => row.cells.length));
-  // Lone text lines may spill to the right; tables get readable columns.
-  const cols = `<cols><col min="1" max="${width}" width="${width > 1 ? 24 : 90}" customWidth="1"/></cols>`;
+  const cols = `<cols><col min="1" max="${rows[0].cells.length}" width="24" customWidth="1"/></cols>`;
   return `${XML_HEADER}<worksheet xmlns="${MAIN}">${cols}<sheetData>${data}</sheetData></worksheet>`;
 }
 
@@ -102,12 +93,12 @@ const STYLES = `${XML_HEADER}<styleSheet xmlns="${MAIN}"><fonts count="2"><font>
 
 /**
  * @param {{c: object[]}} ast
- * @param {{title?: string}} [options] names the tab for text before the first heading
- * @returns {Uint8Array}
+ * @returns {Uint8Array|null} null when the document has no table
  */
-export function toXlsx(ast, { title = 'Sheet' } = {}) {
+export function toXlsx(ast) {
   const used = new Set();
-  const tabs = toTabs(ast.c, title).map((tab) => ({ ...tab, name: tabName(tab.title, used) }));
+  const tabs = toTabs(ast.c).map((tab) => ({ ...tab, name: tabName(tab.title, used) }));
+  if (!tabs.length) return null;
   const part = (name, type) =>
     `<Override PartName="/xl/${name}" ContentType="${TYPE}.${type}+xml"/>`;
   const types =

@@ -15,7 +15,7 @@ import { openMenu, closeMenu } from './menus.js';
 import { formatSelection, FL } from './toolbar.js';
 import { openFile, saveFile } from './files.js';
 import { newDraft, openInNewDraft, renameDraftInTabs, closeDraft } from './drafts.js';
-import { openExport } from './export.js';
+import { exportExcel, openExport } from './export.js';
 import { copyShareLink } from './share.js';
 import { changeSuffix } from './compatibility.js';
 
@@ -49,6 +49,7 @@ const ACTIONS = {
   'open-file': openFile,
   'save-file': saveFile,
   export: openExport,
+  excel: exportExcel,
   'share-link': copyShareLink,
   extensions: openExtensions,
   // Loaded only on request: the kitchen sink is test material, not page content (see kitchen-sink.js).

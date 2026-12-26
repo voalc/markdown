@@ -11,7 +11,7 @@ Voalc Markdown Studio can turn your document into a finished page: a standalone 
 
 ## Export a page
 
-1. Open the **⋮** menu and choose **Export as HTML, PDF, DOCX or XLSX…**.
+1. Open the **⋮** menu and choose **Export as HTML, PDF or DOCX…**.
 2. Pick a theme. The preview updates as you choose.
 3. Click **Download HTML**, **Save as PDF** or **Save as DOCX**.
 
@@ -37,10 +37,6 @@ PNG, JPEG, GIF and WebP pictures written as `data:` addresses are included. To i
 - A picture that is not included shows as `[Image: description]` with a link.
 - Mermaid diagrams become pictures. If one cannot be drawn, its source is shown as code.
 - Spoilers are shown, lightly shaded, and folded sections are opened.
-
-## Excel (XLSX)
-
-**Save as XLSX** makes a workbook with one tab for each level 1 or level 2 heading. Tables become real cells, and other content is written as plain text in column A. Pictures, colours and themes are not carried over. Text is never treated as a formula.
 
 ## Save your text as Markdown
 

@@ -80,12 +80,14 @@ function showMissing(addresses) {
 }
 
 /** The Word compiler reads the tree as parsed, not lowered for HTML. */
-function exportXlsx() {
+/** The menu's "Export tables to Excel": no dialog, as themes do not apply to a spreadsheet. */
+export function exportExcel() {
   const { ast } = buildAst();
   const fileName = activeFileName();
   const xlsxName = withExtension(fileName, '.xlsx');
   try {
-    const bytes = toXlsx(lowered(ast, 'txt'), { title: withExtension(fileName, '') });
+    const bytes = toXlsx(lowered(ast, 'txt'));
+    if (!bytes) return toast('There is no table to export');
     downloadFile(xlsxName, bytes, XLSX_TYPE);
   } catch {
     return toast('Could not make the Excel file');
@@ -211,5 +213,4 @@ export function initExport() {
   $('exHtml').onclick = exportHtml;
   $('exPdf').onclick = exportPdf;
   $('exDocx').onclick = exportDocx;
-  $('exXlsx').onclick = exportXlsx;
 }

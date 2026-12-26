@@ -82,6 +82,10 @@ Colons in the second line of a table set the alignment in Markdown: `:---` is le
 | Notebook | 4 | 2.50 |
 ```
 
+## Export your tables to Excel
+
+Open the **⋯** menu and choose **Export tables to Excel**. You get an `.xlsx` file with one tab for each table, named after the heading above it. Other text is left out. Numbers stay numbers, values with leading zeros stay text, and nothing is treated as a formula.
+
 ## Prepare the spreadsheet first
 
 - Keep one header row at the top of your selection, with a name in every column.
