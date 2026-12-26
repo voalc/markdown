@@ -132,7 +132,7 @@ For the input `# Release` followed by a paragraph `**Fixed** the bug.`, the resu
 }
 ```
 
-Headings become header blocks, `---` becomes a divider and everything else a section. A section longer than 3,000 characters is split, and more than 50 blocks is an error. Tables arrive as aligned text in a code block.
+Headings become header blocks, `---` becomes a divider, a picture on its own line becomes an image block and everything else a section. Slack downloads pictures itself, so only `http` and `https` addresses work: a `data:` or relative picture keeps just its description. A picture inside a sentence or a link stays a link. A section longer than 3,000 characters is split, and more than 50 blocks is an error. Tables arrive as aligned text in a code block.
 
 ### Describe your own JSON format
 
@@ -163,6 +163,7 @@ A dialect with a `json` object needs no code. This one writes a Discord webhook 
 | `root`      | The whole document; the string `"{items}"` becomes the list   |
 | `default`   | Template for each top-level block                             |
 | `heading`, `divider`, `code`, `quote`, `list`, `table` | Optional templates for that kind of block |
+| `image`     | Template for each web picture on its own, using `{url}` and `{alt}` |
 | `maxText`   | Longer text is split into more items (default 3000)           |
 | `maxPlain`  | Longer `{plain}` text uses `default` instead (default 150)    |
 | `maxItems`  | More items than this is an error (default 50)                 |

@@ -15,6 +15,21 @@ test('headings, dividers and text become their Block Kit types', () => {
   ]);
 });
 
+test('web pictures on their own become image blocks', () => {
+  assert.deepEqual(blocks('![A](https://x.com/a.png)\n![](http://x.com/b.gif)'), [
+    { type: 'image', image_url: 'https://x.com/a.png', alt_text: 'A' },
+    { type: 'image', image_url: 'http://x.com/b.gif', alt_text: 'Image' },
+  ]);
+  assert.equal(blocks('See ![A](https://x.com/a.png)')[0].type, 'section');
+});
+
+test('pictures Slack cannot fetch keep their description', () => {
+  for (const url of ['data:image/gif;base64,R0lGOD', 'img/a.png'])
+    assert.deepEqual(blocks(`![A & B](${url})`), [
+      { type: 'section', text: { type: 'mrkdwn', text: 'A &amp; B' } },
+    ]);
+});
+
 test('long text is split, fences stay closed and a long heading is a section', () => {
   const out = blocks('```\n' + 'x'.repeat(50).concat('\n').repeat(150) + '```');
   assert.ok(out.length > 1);

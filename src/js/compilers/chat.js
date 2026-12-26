@@ -39,7 +39,8 @@ function inline(nodes, style, inside = {}) {
           // The label is plain text: no chat app draws formatting inside a link label.
           return node.unsafe ? children : style.link(node.url, inlineToPlain(node.c));
         case 'img':
-          return node.unsafe ? style.text(node.alt) : style.link(node.url, node.alt);
+          if (node.unsafe) return style.text(node.alt);
+          return style.image ? style.image(node.url, node.alt) : style.link(node.url, node.alt);
         case 'auto':
           if (node.kind === 'email') return style.link('mailto:' + node.url, node.url);
           if (node.kind === 'url') return style.link(node.url);

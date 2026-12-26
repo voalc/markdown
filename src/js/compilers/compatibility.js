@@ -337,7 +337,7 @@ export const RULES = [
     uses: (node) => node.t === 'img',
     fallbacks: {
       discord: adapted('Becomes the bare image address, which Discord may preview.'),
-      slack: adapted('Becomes a link to the image. Slack does not draw Markdown images.'),
+      slack: adapted('Becomes a link to a web image, otherwise only its description.'),
     },
     example: '![Logo](https://x.y/logo.png)',
     output: {

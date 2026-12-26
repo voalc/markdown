@@ -42,6 +42,8 @@ const STYLE = {
   /** `<url|label>`, or just `<url>` when there is no label or it is the address. */
   link: (url, label) =>
     label && label !== url ? `<${slackUrl(url)}|${escapeSlack(label)}>` : `<${slackUrl(url)}>`,
+  // Slack can only open web addresses, so a data: or relative picture keeps its description.
+  image: (url, alt) => (/^https?:\/\//i.test(url) ? STYLE.link(url, alt) : escapeSlack(alt)),
   quote: blockquote,
   bullet: '•',
   number: (n) => `${n}.`,

@@ -5,6 +5,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Slack Block Kit: a picture on its own line is now an image block instead of a text link.
+- Slack: a `data:` or relative picture keeps its description instead of becoming a broken link.
+
 ## [3.2.0] - 2026-12-26
 
 ### Added

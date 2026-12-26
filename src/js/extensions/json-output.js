@@ -6,6 +6,8 @@
  *
  * Every top-level Markdown block becomes one item, from the template named after its kind or from
  * "default". "{text}" is the block in the dialect's base format, "{plain}" its words only.
+ * With an "image" template, a paragraph holding only web pictures becomes one item per picture,
+ * filled with "{url}" and "{alt}".
  * Values are placed into objects and then serialised, so they can never break the JSON.
  */
 import { ConversionError } from './errors.js';
@@ -18,6 +20,9 @@ const KINDS = {
   list: 'list',
   table: 'table',
 };
+// Slack's limits for an image block; a longer address stays a link in a text block.
+const MAX_URL = 3000;
+const MAX_ALT = 2000;
 const LIMITS = { maxText: 3000, maxPlain: 150, maxItems: 50 };
 const MAX_DEPTH = 8;
 
@@ -34,7 +39,7 @@ function checkDepth(value, name, depth = 0) {
 export function readJson(json, name) {
   if (!isObject(json) || !isObject(json.default) || !isObject(json.root))
     throw invalid(`"${name}": json needs "root" and "default" objects`);
-  const allowed = ['root', 'default', ...Object.values(KINDS), ...Object.keys(LIMITS)];
+  const allowed = ['root', 'default', 'image', ...Object.values(KINDS), ...Object.keys(LIMITS)];
   for (const [key, value] of Object.entries(json)) {
     if (!allowed.includes(key)) throw invalid(`"${name}": json can hold ${allowed.join(', ')}`);
     if (key in LIMITS) {
@@ -56,6 +61,24 @@ function fill(template, swap) {
 }
 
 const plainText = (node) => node.v ?? (node.c ?? node.sum ?? []).map(plainText).join('');
+
+/** A platform fetches the picture itself, so only a public web address will do. */
+const isWebPicture = (node) =>
+  node.t === 'img' && !node.unsafe && /^https?:\/\//i.test(node.url) && node.url.length <= MAX_URL;
+
+/** The pictures of a paragraph with nothing else in it, or an empty list. */
+function picturesOf(node) {
+  if (node.t !== 'p') return [];
+  const rest = node.c.filter(
+    (child) => child.t !== 'br' && !(child.t === 'text' && !child.v.trim())
+  );
+  return rest.every(isWebPicture) ? rest : [];
+}
+
+const imageItem = (template, { url, alt }) => {
+  const values = { url, alt: (alt.trim() || 'Image').slice(0, MAX_ALT) };
+  return fill(template, (s) => s.replace(/\{(url|alt)\}/g, (_, key) => values[key]));
+};
 
 /** Cut long text at line breaks, closing and reopening a code fence that gets cut. */
 function split(text, limit) {
@@ -87,6 +110,8 @@ function split(text, limit) {
  */
 export function writeJson(nodes, json, write, label = 'this format') {
   const items = nodes.flatMap((node) => {
+    const pictures = json.image ? picturesOf(node) : [];
+    if (pictures.length) return pictures.map((picture) => imageItem(json.image, picture));
     const kind = KINDS[node.t];
     const plain = plainText(node).trim();
     let template = (Object.hasOwn(json, kind) && json[kind]) || json.default;

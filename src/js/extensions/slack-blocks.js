@@ -15,6 +15,7 @@ export const SLACK_BLOCKS = {
         root: { blocks: '{items}' },
         heading: { type: 'header', text: { type: 'plain_text', text: '{plain}' } },
         divider: { type: 'divider' },
+        image: { type: 'image', image_url: '{url}', alt_text: '{alt}' },
         default: section,
         maxText: 3000,
         maxPlain: 150,
