@@ -6,6 +6,7 @@ import { blockquote } from './markdown.js';
 import { toChat } from './chat.js';
 
 const STYLE = {
+  guard: true, // no backslash escape here
   text: (v) => v,
   code: (v) => '`' + v + '`',
   fence: (v) => '```\n' + v + '\n```',

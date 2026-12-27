@@ -139,3 +139,52 @@ test('the preview imitates the format whose chip is chosen', async () => {
   assert.ok(d.querySelector('#pv h1, #pv h2'), 'with its headings');
   assert.deepEqual(errors, []);
 });
+
+test('Preview warns about the length limit too, and keeps the preview on screen', async () => {
+  const { d, errors } = await bootApp();
+  const editor = d.getElementById('ed');
+  editor.value = 'word '.repeat(500); // 2,499 characters, over Discord's 2,000
+  d.querySelector('.seg [data-p=preview]').click();
+  d.querySelector('.chip[data-fmt=discord]').click();
+  const line = d.getElementById('lim');
+  assert.equal(line.hidden, false);
+  assert.equal(line.dataset.level, 'over');
+  assert.match(line.textContent, /^Too long for one Discord message/);
+  assert.equal(line.querySelector('button'), null, 'splitting stays in the Output tab');
+  assert.equal(d.getElementById('pv').hidden, false);
+
+  // Parts chosen in Output must not take the place of the preview.
+  d.querySelector('[data-p=output]').click();
+  line.querySelector('button').click();
+  d.querySelector('.seg [data-p=preview]').click();
+  assert.equal(d.getElementById('pv').hidden, false);
+  assert.equal(d.getElementById('parts').hidden, true);
+  assert.equal(d.getElementById('raw').hidden, true);
+
+  d.querySelector('.chip[data-fmt=gfm]').click();
+  assert.equal(line.hidden, true, 'GitHub has no limit here');
+  assert.deepEqual(errors, []);
+});
+
+test('Slack Block Kit shows its block count in Preview and Output', async () => {
+  const { d, errors } = await bootApp();
+  const editor = d.getElementById('ed');
+  d.querySelector('[data-act=extensions]').click();
+  d.querySelector('[data-ext=slackBlocks]').click();
+  const line = d.getElementById('lim');
+  for (const [text, level, message] of [
+    ['one\n\ntwo', 'ok', /^2 \/ 50 blocks/],
+    ['word\n\n'.repeat(51), 'over', /^Too long for Slack Block Kit: 51 items, limit 50/],
+  ]) {
+    editor.value = text;
+    for (const view of ['preview', 'output']) {
+      d.querySelector(`.seg [data-p=${view}]`).click();
+      d.querySelector('.chip[data-fmt=slack-blocks]').click();
+      assert.equal(line.hidden, false, view);
+      assert.equal(line.dataset.level, level, view);
+      assert.match(line.textContent, message, view);
+      assert.equal(line.querySelector('button'), null, 'JSON cannot be split as text');
+    }
+  }
+  assert.deepEqual(errors, []);
+});

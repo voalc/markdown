@@ -139,7 +139,7 @@ For the input `# Release` followed by a paragraph `**Fixed** the bug.`, the resu
 }
 ```
 
-Headings become header blocks, `---` becomes a divider, a picture on its own line becomes an image block and everything else a section. Slack downloads pictures itself, so only `http` and `https` addresses work: a `data:` or relative picture keeps just its description. A picture inside a sentence or a link stays a link. A section longer than 3,000 characters is split, and more than 50 blocks is an error. Tables arrive as aligned text in a code block.
+Headings become header blocks, `---` becomes a divider, a picture on its own line becomes an image block and everything else a section. Slack downloads pictures itself, so only `http` and `https` addresses work: a `data:` or relative picture keeps just its description. A picture inside a sentence or a link stays a link. A section longer than 3,000 characters is split, and more than 50 blocks is an error. The **Preview** and **Output** tabs show the block count. Tables arrive as aligned text in a code block.
 
 ### Describe your own JSON format
 

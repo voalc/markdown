@@ -22,6 +22,7 @@
 import { expandFootnotes } from '../parser/footnotes.js';
 import { ALERT } from './alerts.js';
 import { blocksOf } from './ast.js';
+import { hug } from './hug.js';
 import { isUnsafeUrl } from '../utils/safe-url.js';
 import {
   visibility,
@@ -49,7 +50,10 @@ export const codeMd = (text) => {
 export const DIVIDER_LINE = '─'.repeat(12);
 
 /** URLs containing spaces or parentheses must be wrapped in <...>. */
-export const urlMd = (url) => (/[\s()]/.test(url) ? `<${url}>` : url);
+export const urlMd = (url) => {
+  const safe = url.replace(/[<>]/g, encodeURIComponent);
+  return /[\s()]/.test(safe) ? `<${safe}>` : safe;
+};
 
 /** Prefix every line with "> " (empty lines become a bare ">"). */
 export const blockquote = (text) =>
@@ -93,14 +97,14 @@ function inlineToMd(nodes, dialect, options) {
           return codeMd(node.v);
         case 'strong': {
           const marker = (dialect === 'gfm' && node.m) || '**';
-          return marker + children + marker;
+          return hug(children, (body) => marker + body + marker);
         }
         case 'em': {
           const marker = (dialect === 'gfm' && node.m) || '*';
-          return marker + children + marker;
+          return hug(children, (body) => marker + body + marker);
         }
         case 'del':
-          return dialect === 'cm' ? children : `~~${children}~~`;
+          return dialect === 'cm' ? children : hug(children, (body) => `~~${body}~~`);
         case 'sup':
           if (dialect === 'gfm') return `<sup>${children}</sup>`;
           return dialect === 'reddit' ? `^(${children})` : children;

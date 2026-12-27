@@ -3,6 +3,7 @@
  * how it writes bold, links, code and so on; what a chat app cannot draw is typed out.
  */
 import { ALERT } from './alerts.js';
+import { hug } from './hug.js';
 import { alignedGrid, DIVIDER_LINE } from './markdown.js';
 import { inlineToPlain } from './plain.js';
 import { blocksOf } from './ast.js';
@@ -10,9 +11,33 @@ import { visibility, htmlTreeToText } from './html-nodes.js';
 import { expandFootnotes } from '../parser/footnotes.js';
 import { tableList } from './table-list.js';
 
+const GUARD = '\uE000';
+const GUARDED = /\uE000([*_~`])/g;
+
+/**
+ * For chats without a backslash escape: a zero-width space on each side stops a sign the author
+ * escaped from starting or ending formatting. Inside a word it cannot, so it is left alone.
+ */
+const unguard = (text) =>
+  text.replace(GUARDED, (found, sign, at) => {
+    const word = /[\p{L}\p{N}]/u;
+    const inWord = word.test(text[at - 1] ?? '') && word.test(text[at + found.length] ?? '');
+    return inWord ? sign : `\u200B${sign}\u200B`;
+  });
+
+/** A chat app can only open an address with a scheme, not `/docs`, `#part` or nothing. */
+const opens = (url) => /^[a-z][a-z0-9+.-]+:/i.test(url);
+
+/** A link as the format writes it, or in words when the app could not open it. */
+function link(style, url, label) {
+  if (opens(url)) return style.link(url, label);
+  if (!url) return style.text(label ?? '');
+  return style.text(label && label !== url ? `${label} (${url})` : url);
+}
+
 /** `inside` names the runs already open, so a nested one adds no second pair of markers. */
 function inline(nodes, style, inside = {}) {
-  const wrap = (key, text) => (inside[key] ? text : style[key](text));
+  const wrap = (key, text) => (inside[key] ? text : hug(text, style[key]));
   return nodes
     .map((node) => {
       const nested = { ...inside };
@@ -23,6 +48,8 @@ function inline(nodes, style, inside = {}) {
         case 'raw':
           return node.v;
         case 'text':
+          // Marked now, settled by toChat() once the characters on both sides are known.
+          if (node.esc && style.guard && /^[*_~`]$/.test(node.v)) return GUARD + node.v;
           return style.text(node.v);
         case 'br':
           return '\n';
@@ -33,15 +60,15 @@ function inline(nodes, style, inside = {}) {
         case 'em':
           return wrap('italic', children);
         case 'del':
-          return style.strike(children);
+          return hug(children, style.strike);
         case 'spoiler':
           return style.spoiler(children, (label) => wrap('bold', label));
         case 'link':
           // The label is plain text: no chat app draws formatting inside a link label.
-          return node.unsafe ? children : style.link(node.url, inlineToPlain(node.c));
+          return node.unsafe ? children : link(style, node.url, inlineToPlain(node.c));
         case 'img':
           if (node.unsafe) return style.text(node.alt);
-          return style.image ? style.image(node.url, node.alt) : style.link(node.url, node.alt);
+          return style.image ? style.image(node.url, node.alt) : link(style, node.url, node.alt);
         case 'auto':
           if (node.kind === 'email') return style.link('mailto:' + node.url, node.url);
           if (node.kind === 'url') return style.link(node.url);
@@ -140,4 +167,4 @@ function blocks(list_, style, tight) {
  * @returns {string}
  */
 export const toChat = (ast, style, { tables } = {}) =>
-  blocks(expandFootnotes(blocksOf(ast)), { ...style, tables }, false) + '\n';
+  unguard(blocks(expandFootnotes(blocksOf(ast)), { ...style, tables }, false)) + '\n';

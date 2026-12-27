@@ -16,7 +16,7 @@
 import { decodeEntity } from '../utils/entities.js';
 import { EMOJI } from '../utils/emoji.js';
 import { isUnsafeUrl } from '../utils/safe-url.js';
-import { normalizeLabel } from './lines.js';
+import { normalizeLabel, readUrl } from './lines.js';
 import { tryHtmlTag } from './inline-html.js';
 
 const ASCII_PUNCTUATION = /[!-\/:-@\[-`{-~]/;
@@ -177,7 +177,7 @@ function tryLinkOrImage(text, i, context) {
     return { node, next: bracketEnd + 1 };
   }
   if (!destination) return tryReference(text, label, bracketStart, bracketEnd, isImage, context);
-  const url = destination[1].replace(/^<|>$/g, '');
+  const url = readUrl(destination[1]);
   const title = destination[2];
   const node = isImage
     ? { t: 'img', alt: label, url, title }

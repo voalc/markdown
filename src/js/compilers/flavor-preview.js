@@ -93,6 +93,7 @@ const RULES = {
   ],
 };
 const matchers = {};
+const SIGNS = '*_~`';
 
 /** One line of text with its formatting. The earliest match wins, then the order of the rules. */
 function inline(text, format) {
@@ -205,6 +206,14 @@ function jira(lines) {
  * @returns {string} HTML
  */
 export function chatPreview(output, format) {
-  const lines = output.replace(/\n+$/, '').split('\n');
-  return `<div class="chat">${format === 'jira' ? jira(lines) : chat(lines, format)}</div>`;
+  // Signs fenced with zero-width spaces (see compilers/chat.js) format nothing, so they are
+  // swapped for stand-ins while the text is read.
+  const hidden = output.replace(
+    /\u200B([*_~`])\u200B/g,
+    (_, sign) => `\u200B${String.fromCharCode(0xe000 + SIGNS.indexOf(sign))}\u200B`
+  );
+  const lines = hidden.replace(/\n+$/, '').split('\n');
+  const html = format === 'jira' ? jira(lines) : chat(lines, format);
+  const shown = html.replace(/[\uE000-\uE003]/g, (c) => SIGNS[c.charCodeAt(0) - 0xe000]);
+  return `<div class="chat">${shown}</div>`;
 }
