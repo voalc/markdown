@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Better phone layout: larger tap targets, dialogs open from the bottom, 16px text fields so iOS does not zoom, and tighter spacing in exported HTML.
 - **Jira wiki markup** output (`jira`), for Jira Server, Data Center and legacy text fields.
 - A **Paste as plain text / Markdown** toolbar button, which skips rich-text conversion.
+- **Read Discord messages** extension (`discordInput()` in the library, `discord-input` on the command line).
 
 ### Changed
 

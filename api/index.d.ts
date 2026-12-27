@@ -201,6 +201,8 @@ export function frontMatter(): Extension;
 export function highlight(): Extension;
 /** Reads the text as Slack mrkdwn, so it can be converted to any format. */
 export function slackInput(): Extension;
+/** Reads the text as a Discord message, so it can be converted to any format. */
+export function discordInput(): Extension;
 /** Adds the "slack-blocks" format: a Slack Block Kit payload as JSON. */
 export function slackBlocks(): Extension;
 

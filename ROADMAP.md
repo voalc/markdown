@@ -109,7 +109,7 @@ that field.
 Slack is done: the **Read Slack mrkdwn** extension reads it, and the draft can then be copied in any
 format. Discord and Jira can be added the same way, so no separate convert action is needed.
 
-- [ ] Discord: most of it is Markdown already. Handle `__underline__`, `||spoilers||`, `-#` small
+- [x] Discord: most of it is Markdown already. Handle `__underline__`, `||spoilers||`, `-#` small
       text and `<@id>` mentions, and say what Markdown cannot keep.
 - [ ] Jira wiki markup: a new reader for headings, lists, links, tables and code blocks.
 - [ ] Each is switched on by the person. The syntaxes clash (`*text*` is bold in Jira, italic in

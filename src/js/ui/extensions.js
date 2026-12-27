@@ -13,6 +13,7 @@ import { frontMatter } from '../extensions/front-matter.js';
 import { slackBlocks } from '../extensions/slack-blocks.js';
 import { highlight } from '../extensions/highlight.js';
 import { slackInput } from '../extensions/slack-input.js';
+import { discordInput } from '../extensions/discord-input.js';
 import { APPROVED } from '../extensions/approved.js';
 import { manifestUrl, verifyManifest, downloadManifest } from '../extensions/remote.js';
 
@@ -24,6 +25,12 @@ const BUILT_IN = [
     title: 'Read Slack mrkdwn',
     about: 'Treats your text as Slack: *bold*, <url|link>',
     make: slackInput,
+  },
+  {
+    id: 'discordInput',
+    title: 'Read Discord messages',
+    about: 'Underline, -# small text and mentions',
+    make: discordInput,
   },
   { id: 'highlight', title: 'Highlighted text', about: '==text== is highlighted', make: highlight },
   {

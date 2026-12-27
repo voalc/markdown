@@ -1,5 +1,12 @@
 /** --extension: a built-in name or a JSON manifest. No file can run code or allow unsafe HTML. */
-import { declarativeExtension, frontMatter, highlight, slackBlocks, slackInput } from '../index.js';
+import {
+  declarativeExtension,
+  discordInput,
+  frontMatter,
+  highlight,
+  slackBlocks,
+  slackInput,
+} from '../index.js';
 import { CliError } from './options.js';
 import { readSource } from './files.js';
 
@@ -8,6 +15,7 @@ const BUILT_IN = {
   'front-matter': frontMatter,
   'slack-blocks': slackBlocks,
   'slack-input': slackInput,
+  'discord-input': discordInput,
 };
 
 export async function loadExtension(value) {

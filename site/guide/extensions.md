@@ -14,6 +14,7 @@ Extensions add syntax that GitHub, Reddit and the other flavors do not share. Op
 | Extension | What it does |
 | --- | --- |
 | Read Slack mrkdwn | Treats your text as a Slack message, so you can copy it as any format. `*bold*`, `~strike~`, `<url\|label>`, mentions, `•` bullets and line breaks are understood. |
+| Read Discord messages | Treats your text as a Discord message. `__underline__`, `-#` small text, mentions, custom emoji, timestamps, quotes and line breaks are understood. |
 | Highlighted text | `==text==` is highlighted in the preview and HTML. GitHub output keeps the `==` signs; other formats keep the words. |
 | Front matter | The `---` settings block at the very top is hidden. GitHub output keeps it as written; other formats leave it out. |
 
@@ -22,6 +23,16 @@ Extensions add syntax that GitHub, Reddit and the other flavors do not share. Op
 In Voalc Markdown Studio, open **Extensions**, turn on **Read Slack mrkdwn**, paste the message into the **Markdown** editor and pick a format chip. While it is on, `*one asterisk*` means bold, so turn it off for ordinary Markdown, and do not edit in **Rich text** mode, which writes ordinary Markdown.
 
 On the command line: `npx @voalc/markdown-studio gfm message.txt --extension slack-input`.
+
+### Convert a Discord message to another format
+
+Turn on **Read Discord messages** and paste into the **Markdown** editor. Some things cannot be carried over:
+
+- A message holds ids, not names, so mentions become `@user`, `@role` and `#channel`.
+- Custom emoji become `:name:`, and timestamps become a date in UTC.
+- Small text is written as `<sub>`, and underline as `<u>`. Formats without them keep only the words.
+
+Turn it off for ordinary Markdown, where `__text__` means bold, and do not use it together with **Read Slack mrkdwn**.
 
 ## Extensions from a repository
 
