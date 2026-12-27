@@ -25,6 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A space at the edge of bold, italic or strikethrough no longer lands inside the markers.
 - Backslash escapes and entities in a link address no longer end up in the address.
 - Extensions: a dialect based on Telegram or WhatsApp, and a renderer's `children()` for those formats, now write that format instead of plain Markdown (which Telegram could reject).
 - Slack Block Kit: a picture on its own line is now an image block instead of a text link.

@@ -3,6 +3,7 @@
  * how it writes bold, links, code and so on; what a chat app cannot draw is typed out.
  */
 import { ALERT } from './alerts.js';
+import { hug } from './hug.js';
 import { alignedGrid, DIVIDER_LINE } from './markdown.js';
 import { inlineToPlain } from './plain.js';
 import { blocksOf } from './ast.js';
@@ -12,7 +13,7 @@ import { tableList } from './table-list.js';
 
 /** `inside` names the runs already open, so a nested one adds no second pair of markers. */
 function inline(nodes, style, inside = {}) {
-  const wrap = (key, text) => (inside[key] ? text : style[key](text));
+  const wrap = (key, text) => (inside[key] ? text : hug(text, style[key]));
   return nodes
     .map((node) => {
       const nested = { ...inside };
@@ -33,7 +34,7 @@ function inline(nodes, style, inside = {}) {
         case 'em':
           return wrap('italic', children);
         case 'del':
-          return style.strike(children);
+          return hug(children, style.strike);
         case 'spoiler':
           return style.spoiler(children, (label) => wrap('bold', label));
         case 'link':
