@@ -96,11 +96,13 @@ export function update() {
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
-    showLength(null);
     const flavor = previewFlavor();
+    const output = flavor ? generateOutput(state.ofmt, ast, options) : '';
     pv.innerHTML = flavor
-      ? flavorHtml(flavor, generateOutput(state.ofmt, ast, options))
+      ? flavorHtml(flavor, output)
       : blocksToHtml(lowered(ast, 'html'), { lines: true, userContent: true });
+    // Before alignPanes(), because the length line changes the height of the preview.
+    showLength(flavor && state.ofmt, output);
     mermaidPass();
     alignPanes();
   } else {

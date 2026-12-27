@@ -139,3 +139,29 @@ test('the preview imitates the format whose chip is chosen', async () => {
   assert.ok(d.querySelector('#pv h1, #pv h2'), 'with its headings');
   assert.deepEqual(errors, []);
 });
+
+test('Preview warns about the length limit too, and keeps the preview on screen', async () => {
+  const { d, errors } = await bootApp();
+  const editor = d.getElementById('ed');
+  editor.value = 'word '.repeat(500); // 2,499 characters, over Discord's 2,000
+  d.querySelector('.seg [data-p=preview]').click();
+  d.querySelector('.chip[data-fmt=discord]').click();
+  const line = d.getElementById('lim');
+  assert.equal(line.hidden, false);
+  assert.equal(line.dataset.level, 'over');
+  assert.match(line.textContent, /^Too long for one Discord message/);
+  assert.equal(line.querySelector('button'), null, 'splitting stays in the Output tab');
+  assert.equal(d.getElementById('pv').hidden, false);
+
+  // Parts chosen in Output must not take the place of the preview.
+  d.querySelector('[data-p=output]').click();
+  line.querySelector('button').click();
+  d.querySelector('.seg [data-p=preview]').click();
+  assert.equal(d.getElementById('pv').hidden, false);
+  assert.equal(d.getElementById('parts').hidden, true);
+  assert.equal(d.getElementById('raw').hidden, true);
+
+  d.querySelector('.chip[data-fmt=gfm]').click();
+  assert.equal(line.hidden, true, 'GitHub has no limit here');
+  assert.deepEqual(errors, []);
+});

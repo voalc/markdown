@@ -28,10 +28,8 @@ Checked against `main` in December 2026. Sizes are relative: S, M, L.
 Confirm each against the platform's documentation when building. Slack Block Kit already splits
 long sections and refuses more than 50 blocks.
 
-- [ ] Show the same warning in the Preview tab of Discord, Slack and Telegram. Today `update()`
-      in `ui/preview.js` hides it there.
-- [ ] In Preview, keep the preview on screen. Splitting into parts stays in the Output tab, because
-      `ui/parts.js` replaces the output text with the parts.
+- [x] Show the same warning in the Preview tab of Discord, Slack and Telegram.
+- [x] In Preview, keep the preview on screen. Splitting into parts stays in the Output tab.
 
 **Done when:** the Output and Preview tabs both warn before a message is too long.
 

@@ -19,7 +19,7 @@ const button = (label, onClick) => {
  * Draw the length line and, when asked for, the parts in place of the whole output.
  * @param {string|null} format null hides both
  * @param {string} output
- * @param {() => void} redraw
+ * @param {() => void} [redraw] leave out to show the length line only, as the preview does
  */
 export function showLength(format, output, redraw) {
   const line = $('lim');
@@ -31,7 +31,7 @@ export function showLength(format, output, redraw) {
   if (!status) return;
   line.textContent = status.text + ' ';
   line.dataset.level = status.level;
-  if (status.level === 'ok') return;
+  if (status.level === 'ok' || !redraw) return;
   const toggle = () => {
     split = !split;
     redraw();
