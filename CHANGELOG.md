@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The **Output** tab shows each message's length against the Discord, Slack and Telegram limits.
 - A light/dark button on the guides; the editor and guides remember the choice.
 - `npm run dev` now serves the guides' pictures and other files.
 - The online guides are easier to read on phones and take their look from the export themes.

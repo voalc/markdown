@@ -110,7 +110,7 @@ The Markdown that is copied is the same with or without the warnings. They only 
 2. Open the **Copy** menu at the top right.
 3. Choose **GitHub Markdown**, **Reddit Markdown**, **Discord Markdown**, **Slack mrkdwn** or **CommonMark**. The converted text is on your clipboard.
 
-For old Reddit, turn on **Old Reddit strict mode** in the same menu. The **Output** tab next to **Preview** shows the converted text for each format before you copy it.
+For old Reddit, turn on **Old Reddit strict mode** in the same menu. The **Output** tab next to **Preview** shows the converted text for each format before you copy it. For Discord, Slack and Telegram, a line above the text compares its length with the limit: 2,000 characters for a Discord message without Nitro, 4,096 for Telegram (not counting formatting signs), and 4,000 recommended for Slack.
 ![Markdown Studio Copy menu showing Old Reddit strict mode toggle](/guide/markdown-flavors/assets/image.png)
 
 The menu also has **Rich text**, which copies formatted text for Docs, Notion, Gmail and Slack, and **Plain text**, which copies the words without any formatting.

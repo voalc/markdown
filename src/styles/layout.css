@@ -140,3 +140,22 @@ textarea {
   flex: none;
   background: var(--pn2);
 }
+
+/* The converted text's length against the platform's limit. The words say what is wrong, so the
+   colour is only a second signal. */
+.lim {
+  flex: none;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--bd);
+  color: var(--mu);
+  font-size: 12px;
+}
+.lim[data-level='warn'],
+.lim[data-level='over'] {
+  color: var(--fg);
+  font-weight: 600;
+  border-left: 3px solid var(--wn);
+}
+.lim[data-level='over'] {
+  border-left-color: #cf222e;
+}

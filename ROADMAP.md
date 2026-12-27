@@ -15,7 +15,7 @@ Checked against `main` in December 2026. Sizes are relative: S, M, L.
 
 ## 1. Message length counter (S)
 
-- [ ] Show the length of the converted text against the target's limit.
+- [x] Show the length of the converted text against the target's limit.
 
 | Target   | Limit to use                                          |
 | -------- | ----------------------------------------------------- |
