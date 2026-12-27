@@ -199,6 +199,8 @@ export function createProcessor(defaults?: ConvertOptions): {
 
 export function frontMatter(): Extension;
 export function highlight(): Extension;
+/** Reads the text as Slack mrkdwn, so it can be converted to any format. */
+export function slackInput(): Extension;
 /** Adds the "slack-blocks" format: a Slack Block Kit payload as JSON. */
 export function slackBlocks(): Extension;
 

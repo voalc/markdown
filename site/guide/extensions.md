@@ -13,8 +13,15 @@ Extensions add syntax that GitHub, Reddit and the other flavors do not share. Op
 
 | Extension | What it does |
 | --- | --- |
+| Read Slack mrkdwn | Treats your text as a Slack message, so you can copy it as any format. `*bold*`, `~strike~`, `<url\|label>`, mentions, `•` bullets and line breaks are understood. |
 | Highlighted text | `==text==` is highlighted in the preview and HTML. GitHub output keeps the `==` signs; other formats keep the words. |
 | Front matter | The `---` settings block at the very top is hidden. GitHub output keeps it as written; other formats leave it out. |
+
+### Convert a Slack message to another format
+
+In Voalc Markdown Studio, open **Extensions**, turn on **Read Slack mrkdwn**, paste the message into the **Markdown** editor and pick a format chip. While it is on, `*one asterisk*` means bold, so turn it off for ordinary Markdown, and do not edit in **Rich text** mode, which writes ordinary Markdown.
+
+On the command line: `npx @voalc/markdown-studio gfm message.txt --extension slack-input`.
 
 ## Extensions from a repository
 

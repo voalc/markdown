@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Read Slack mrkdwn**, a built-in extension: convert a Slack message to any format, in the app, the library (`slackInput()`) and the CLI (`--extension slack-input`).
 - The **Preview** tab follows the format chips: see the message as Discord, Slack, WhatsApp, Telegram, Jira, Reddit, CommonMark or plain text would show it. **Copy** then copies that format.
 - Tables can be written as a list instead of a code grid for Discord, Slack, WhatsApp and Telegram: **Tables as** in the Output tab, the `tables` option in the library and `--tables` in the CLI.
 - A long Discord, Slack or Telegram message can be split into parts that fit, in the Output tab, the library (`convertParts`) and the CLI (`--split`).

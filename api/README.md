@@ -69,7 +69,7 @@ text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is 
 | `--strict`            | Old Reddit: indent code blocks by 4 spaces. Ignored by other formats |
 | `--tables <style>`    | `grid` (default) or `list`, for `discord`, `slack`, `whatsapp` and `telegram` |
 | `--warnings`          | Print what is adapted, lost or filtered out to stderr              |
-| `--extension <x>`     | `slack-blocks`, `highlight`, `front-matter` or a JSON manifest; repeatable |
+| `--extension <x>`     | `slack-input`, `slack-blocks`, `highlight`, `front-matter` or a JSON manifest; repeatable |
 | `--help`              | Show the usage                                                     |
 | `--version`           | Show the version                                                   |
 
@@ -157,6 +157,15 @@ function toDiscord(text) {
     throw error;
   }
 }
+```
+
+## Read Slack mrkdwn
+
+```js
+import { convert, slackInput } from '@voalc/markdown-studio';
+
+convert('*Hi* <https://voalc.com|Voalc>', 'gfm', { extensions: [slackInput()] });
+// '**Hi** [Voalc](https://voalc.com)\n'
 ```
 
 ## Split a long chat message

@@ -32,7 +32,7 @@ Options:
   -o, --output <file>  write to a file instead of stdout
   --strict             old Reddit: indent code blocks by 4 spaces (reddit only)
   --tables <style>     grid (default) or list, for discord, slack, whatsapp, telegram
-  --extension <x>      load slack-blocks, highlight, front-matter or a .json file
+  --extension <x>      load slack-input, slack-blocks, highlight, front-matter or .json
   --split              discord, slack or telegram: print the parts as a JSON array
   --limit <n>          characters per part (with --split)
   --number             start each part with (1/3) (with --split)

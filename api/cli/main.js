@@ -34,7 +34,10 @@ async function run(argv) {
     extensions,
   });
   if (options.warnings) {
-    for (const line of noteLines(markdown, options.format, warnings, options.tables)) {
+    for (const line of noteLines(markdown, options.format, warnings, {
+      tables: options.tables,
+      extensions,
+    })) {
       process.stderr.write(`markdown-studio: ${line}\n`);
     }
   }
