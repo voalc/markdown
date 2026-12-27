@@ -176,7 +176,7 @@ bring the previous draft back into this one).
 `api/index.js` is a thin front door to the same parser and compilers: it checks the input (type, size),
 picks the compiler for the requested format and turns failures into a `ConversionError` with a `code`.
 It adds no conversion logic of its own, so the editor and the library cannot disagree.
-`scripts/build-api.mjs` bundles it into one dependency-free ES module. It is published to npm as `@voalc/markdown-studio` (see [recipes.md](recipes.md#publish-the-library-to-npm)).
+`scripts/build-api.mjs` bundles it into one dependency-free ES module. It is published to npm as `@voalc/markdown-studio` (see [recipes.md](recipes.md#release-the-library-and-the-app-maintainers)).
 See [api/README.md](../api/README.md).
 
 ## Build

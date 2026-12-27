@@ -124,10 +124,9 @@ New here? Read [docs/architecture.md](docs/architecture.md) (10 minutes) and the
   The guides, `sitemap.xml` and `robots.txt` are published with it. The site address used in the canonical
   link, social tags and sitemap is `https://markdown.voalc.com`; if you host a fork somewhere else, build with
   `SITE_URL=https://your.address npm run build` (set it in the workflow's `npm run build` step).
-- **Release file:** push a tag such as `v1.0.0` and a workflow attaches `markdown-studio.html` to a
-  GitHub Release.
-- **npm library:** when a push to `main` changes what the package contains, a workflow publishes a new
-  version of `@voalc/markdown-studio` (see [docs/recipes.md](docs/recipes.md#publish-the-library-to-npm)).
+- **Releases:** merging publishes nothing to npm. Run the *Publish library to npm* workflow when you
+  want a release; it numbers, tags and publishes it (see
+  [docs/recipes.md](docs/recipes.md#release-the-library-and-the-app-maintainers)).
 
 ## Contributing
 

@@ -18,6 +18,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Better phone layout: larger tap targets, dialogs open from the bottom, 16px text fields so iOS does not zoom, and tighter spacing in exported HTML.
 - **Jira wiki markup** output (`jira`), for Jira Server, Data Center and legacy text fields.
 
+### Changed
+
+- Releases are started by hand and number themselves; merging to `main` no longer publishes to npm.
+
 ### Fixed
 
 - Extensions: a dialect based on Telegram or WhatsApp, and a renderer's `children()` for those formats, now write that format instead of plain Markdown (which Telegram could reject).

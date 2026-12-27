@@ -142,27 +142,25 @@ changing a variable to adding a new colour.
 2. Find the branch for that dialect in `compilers/markdown.js` (`dialect === 'reddit'`, ...).
 3. Fix, run `npm test`, and mention the platform behaviour in a comment (links to docs help).
 
-## Publish the library to npm
+## Release the library and the app (maintainers)
 
-`.github/workflows/publish-api.yml` runs on every push to `main` that touches the library's sources.
-It runs the tests, builds the package and compares it, file by file, with the latest version on npm
-(`scripts/release-api.mjs`). Nothing is published when they match.
+Nothing is published by merging. When you want a release, open **Actions -> Publish library to npm ->
+Run workflow** on `main`. You do not edit any version number. The workflow:
 
-When they differ, the version is:
+1. runs the tests and compares the built package with the latest one on npm (`scripts/release-api.mjs`),
+   and stops if nothing in the library changed;
+2. raises the patch number (choose `minor` or `major` for more), writes it to `package.json`,
+   `api/package.json` and `package-lock.json`, and dates the `[Unreleased]` notes in `CHANGELOG.md`;
+3. commits that to `main` with a `v` tag, publishes to npm and creates the GitHub Release with
+   `markdown-studio.html`.
 
-- the `version` in `api/package.json`, if it is higher than the one on npm;
-- otherwise the npm version with the patch number raised by one.
-
-For a new feature or a breaking change, raise the minor or major number in `api/package.json` in the
-same pull request. The workflow does not commit back to the repository, so after automatic releases
-the number in `api/package.json` is behind npm. That is expected.
+If `package.json` in `api/` holds a higher version than the computed one, it is used as written. If a
+run fails after the commit, run it again. The workflow must be allowed to push to `main`; a branch
+rule that requires pull requests stops it before anything is published.
 
 One-time setup (package owner): on npmjs.com, open the package's **Settings -> Trusted Publisher**,
 choose **GitHub Actions** and enter organisation `voalc`, repository `markdown` and workflow
 `publish-api.yml`. No token or secret is needed.
 
-## Cut a release (maintainers)
-
-1. Update `version` in `package.json` and move the `[Unreleased]` notes in `CHANGELOG.md`.
-2. Commit, then `git tag v1.1.0 && git push --tags`.
-3. The *Release* workflow attaches `markdown-studio.html` to a GitHub Release.
+For a release of the app alone, when the library did not change, push a tag such as `v3.3.1`; the
+*Release* workflow attaches the file.
