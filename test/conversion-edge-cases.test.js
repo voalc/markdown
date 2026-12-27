@@ -24,6 +24,13 @@ test('an escaped sign cannot start formatting in Slack or WhatsApp', () => {
   }
 });
 
+test('relative, anchor and empty links are written as words in chat formats', () => {
+  const text = '[a](/docs) [b](#part) [c]()';
+  assert.equal(convert(text, 'slack'), 'a (/docs) b (#part) c\n');
+  assert.equal(convert(text, 'whatsapp'), 'a (/docs) b (#part) c\n');
+  assert.equal(convert(text, 'telegram'), 'a \\(/docs\\) b \\(\\#part\\) c\n');
+});
+
 test('the Slack and WhatsApp previews show a guarded sign as typed', () => {
   for (const to of ['slack', 'whatsapp']) {
     const html = chatPreview(convert('\\*a\\* \\`b\\` **\\*c**', to), to);

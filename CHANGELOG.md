@@ -25,6 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Slack, WhatsApp and Telegram: relative, anchor and empty links are written as words, not as broken link syntax.
 - Slack and WhatsApp: an escaped `*`, `_`, `~` or backtick stays literal instead of formatting the text.
 - Slack and WhatsApp: an escaped `*`, `_`, `~` or backtick stays literal instead of formatting the text.
 - A space at the edge of bold, italic or strikethrough no longer lands inside the markers.

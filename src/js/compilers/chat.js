@@ -25,6 +25,16 @@ const unguard = (text) =>
     return inWord ? sign : `\u200B${sign}\u200B`;
   });
 
+/** A chat app can only open an address with a scheme, not `/docs`, `#part` or nothing. */
+const opens = (url) => /^[a-z][a-z0-9+.-]+:/i.test(url);
+
+/** A link as the format writes it, or in words when the app could not open it. */
+function link(style, url, label) {
+  if (opens(url)) return style.link(url, label);
+  if (!url) return style.text(label ?? '');
+  return style.text(label && label !== url ? `${label} (${url})` : url);
+}
+
 /** `inside` names the runs already open, so a nested one adds no second pair of markers. */
 function inline(nodes, style, inside = {}) {
   const wrap = (key, text) => (inside[key] ? text : hug(text, style[key]));
@@ -55,10 +65,10 @@ function inline(nodes, style, inside = {}) {
           return style.spoiler(children, (label) => wrap('bold', label));
         case 'link':
           // The label is plain text: no chat app draws formatting inside a link label.
-          return node.unsafe ? children : style.link(node.url, inlineToPlain(node.c));
+          return node.unsafe ? children : link(style, node.url, inlineToPlain(node.c));
         case 'img':
           if (node.unsafe) return style.text(node.alt);
-          return style.image ? style.image(node.url, node.alt) : style.link(node.url, node.alt);
+          return style.image ? style.image(node.url, node.alt) : link(style, node.url, node.alt);
         case 'auto':
           if (node.kind === 'email') return style.link('mailto:' + node.url, node.url);
           if (node.kind === 'url') return style.link(node.url);
