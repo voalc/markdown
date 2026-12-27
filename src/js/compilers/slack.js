@@ -14,7 +14,8 @@
  *   code         `x` and ``` fences, with no language name
  *   tables, spoilers, sub/superscript, HTML, dividers: none
  *   & < >        must be written &amp; &lt; &gt; everywhere, because Slack reads < as the start of a
- *                link or mention. Slack has no backslash escape, so an escaped `\*` is just `*`.
+ *                link or mention. Slack has no backslash escape, so an escaped `\*` is written with zero-width
+ *                spaces around it, which keep it from formatting anything.
  *
  * What each missing feature becomes is described in compilers/compatibility.js.
  */
@@ -30,6 +31,7 @@ const escapeSlack = (text) =>
 const slackUrl = (url) => url.replace(/[<>|\s]/g, (character) => encodeURIComponent(character));
 
 const STYLE = {
+  guard: true, // no backslash escape here
   text: escapeSlack,
   code: (v) => '`' + escapeSlack(v) + '`',
   // Slack shows a language name as text inside the block, so it is dropped.

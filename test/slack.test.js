@@ -38,8 +38,8 @@ test('Slack: a code block drops its language name and escapes its text', () => {
   assert.equal(slack('```js\nif (a < b) {}\n```'), '```\nif (a &lt; b) {}\n```\n');
 });
 
-test('Slack has no backslash escape, so an escaped character loses its backslash', () => {
-  assert.equal(slack('\\*x\\*'), '*x*\n');
+test('Slack has no backslash escape, so an escaped sign is fenced with zero-width spaces', () => {
+  assert.equal(slack('\\*x\\*'), '\u200B*\u200Bx\u200B*\u200B\n');
 });
 
 test('Slack: lists use bullets and typed numbers, nested items are indented, tasks get boxes', () => {
