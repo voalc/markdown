@@ -10,6 +10,9 @@ const FLAGS = {
   strict: { type: 'boolean' },
   warnings: { type: 'boolean' },
   extension: { type: 'string', multiple: true },
+  split: { type: 'boolean' },
+  limit: { type: 'string' },
+  number: { type: 'boolean' },
   help: { type: 'boolean' },
   version: { type: 'boolean' },
 };
@@ -28,6 +31,9 @@ Options:
   -o, --output <file>  write to a file instead of stdout
   --strict             old Reddit: indent code blocks by 4 spaces (reddit only)
   --extension <x>      load slack-blocks, highlight, front-matter or a .json file
+  --split              discord, slack or telegram: print the parts as a JSON array
+  --limit <n>          characters per part (with --split)
+  --number             start each part with (1/3) (with --split)
   --warnings           print what is adapted, lost or filtered out to stderr
   --help               show this help
   --version            show the version
@@ -69,6 +75,10 @@ export function readOptions(argv) {
   const [format, file, ...extra] = positionals;
   if (format === undefined) throw new CliError('no format given (see --help)');
   if (extra.length > 0) throw new CliError('only one input file can be given');
+
+  if (!values.split && (values.limit !== undefined || values.number)) {
+    throw new CliError('--limit and --number need --split');
+  }
 
   const named = (path) => (path === '-' ? undefined : path);
   return { ...values, format, file: named(file), output: named(values.output) };

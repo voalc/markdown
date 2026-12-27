@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A long Discord, Slack or Telegram message can be split into parts that fit, in the Output tab, the library (`convertParts`) and the CLI (`--split`).
 - The **Output** tab shows each message's length against the Discord, Slack and Telegram limits.
 - A light/dark button on the guides; the editor and guides remember the choice.
 - `npm run dev` now serves the guides' pictures and other files.

@@ -27,6 +27,7 @@ import { THEMES } from '../src/js/compilers/themes.js';
 import { stripByteOrderMark, documentTitle } from '../src/js/utils/file-names.js';
 import { ConversionError } from '../src/js/extensions/errors.js';
 import { compileExtensions, parseWith, lower, keptWarnings } from '../src/js/extensions/host.js';
+import { splitMessage } from '../src/js/utils/split-message.js';
 
 export { ConversionError };
 export { slackBlocks } from '../src/js/extensions/slack-blocks.js';
@@ -133,6 +134,28 @@ function checkOptions(options) {
  */
 export function convert(markdown, to, options = {}) {
   return convertDetailed(markdown, to, options).output;
+}
+
+/**
+ * Convert to a chat format and cut the message into parts that each fit the platform's limit.
+ * @param {string} markdown
+ * @param {string} to discord, slack or telegram
+ * @param {object} [options] as for convert(), and: `limit` characters per part (default 2,000 for
+ *   Discord, 4,000 for Slack, 4,096 for Telegram), `number` to start each part with "(1/3)"
+ * @returns {string[]}
+ * @throws {ConversionError}
+ */
+export function convertParts(markdown, to, options = {}) {
+  const { limit, number } = options;
+  if (limit !== undefined && !(limit >= 50)) {
+    throw new ConversionError('INVALID_INPUT', 'limit must be at least 50');
+  }
+  const parts = splitMessage(convert(markdown, to, options), to, { limit, number });
+  if (!parts) {
+    const message = `"${to}" has no message limit (use discord, slack or telegram)`;
+    throw new ConversionError('INVALID_INPUT', message);
+  }
+  return parts;
 }
 
 /**

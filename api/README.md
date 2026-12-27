@@ -158,6 +158,16 @@ function toDiscord(text) {
 }
 ```
 
+## Split a long chat message
+
+```js
+import { convertParts } from '@voalc/markdown-studio';
+
+const parts = convertParts(markdown, 'discord', { number: true });
+```
+
+On the command line, `markdown-studio discord notes.md --split --number` prints the parts as a JSON array.
+
 ## Functions
 
 ### `convert(markdown, to, options?)` -> `string`

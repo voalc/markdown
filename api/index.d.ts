@@ -44,6 +44,19 @@ export interface Warning {
   message: string;
 }
 
+/** Convert to a chat format, cut into parts that each fit the platform's limit. */
+export function convertParts(
+  markdown: string,
+  to: 'discord' | 'slack' | 'telegram',
+  options?: {
+    limit?: number;
+    number?: boolean;
+    maxLength?: number;
+    extensions?: Extension[];
+    onWarning?: (warning: Warning) => void;
+  }
+): string[];
+
 export type RenderTarget =
   'gfm' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'jira' | 'cm' | 'txt' | 'html';
 

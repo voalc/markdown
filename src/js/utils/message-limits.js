@@ -18,7 +18,7 @@ export const telegramText = (source) =>
     return (block ?? code ?? '').replace(/\\([\s\S])/g, '$1');
   });
 
-const LIMITS = {
+export const LIMITS = {
   discord: { name: 'Discord', max: 2000 },
   telegram: { name: 'Telegram', max: 4096, measure: telegramText },
   slack: { name: 'Slack', max: 40000, advised: 4000 },

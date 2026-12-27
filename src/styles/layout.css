@@ -159,3 +159,42 @@ textarea {
 .lim[data-level='over'] {
   border-left-color: #cf222e;
 }
+.lim .lnk,
+.part-h .lnk {
+  text-decoration: underline;
+}
+#parts {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 14px 24px;
+}
+.part-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  color: var(--mu);
+  font-size: 12px;
+}
+#parts pre {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  font:
+    12.5px/1.55 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@media (pointer: coarse) {
+  .lim .lnk,
+  .part-h .lnk {
+    min-height: 40px;
+    padding: 0 8px;
+  }
+}

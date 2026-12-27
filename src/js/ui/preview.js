@@ -18,7 +18,7 @@ import { richToMd } from './rich-editor.js';
 import { alignPanes } from './scroll-sync.js';
 import { showCompatibility } from './compatibility.js';
 import { noteTextChange } from './drafts.js';
-import { lengthStatus } from '../utils/message-limits.js';
+import { showLength } from './parts.js';
 
 const UPDATE_DELAY_MS = 80;
 let updateTimer;
@@ -56,15 +56,6 @@ export function generateOutput(formatKey, ast, options) {
   return format(format === OUTPUT_FORMATS.ast ? ast : lowered(ast, formatKey), options);
 }
 
-/** The line above the output that compares its length with the platform's limit. */
-function showLength(status) {
-  const line = $('lim');
-  line.hidden = !status;
-  if (!status) return;
-  line.textContent = status.text;
-  line.dataset.level = status.level;
-}
-
 /**
  * Redraw counts and the active view (preview or output).
  */
@@ -84,7 +75,7 @@ export function update() {
     alignPanes();
   } else {
     raw.textContent = generateOutput(state.ofmt, ast, options);
-    showLength(lengthStatus(state.ofmt, raw.textContent));
+    showLength(state.ofmt, raw.textContent, update);
   }
 }
 

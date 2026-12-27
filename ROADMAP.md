@@ -30,10 +30,10 @@ long sections and refuses more than 50 blocks.
 
 ## 2. Thread splitter (M)
 
-- [ ] Split between blocks first, then lines, then words.
-- [ ] Close and reopen code fences across parts. Never cut a link or a Telegram escape.
-- [ ] Copy each part separately, with optional `(1/3)` numbering counted in the limit.
-- [ ] Offer it in the library and CLI.
+- [x] Split between blocks first, then lines, then words.
+- [x] Close and reopen code fences across parts. Never cut a link or a Telegram escape.
+- [x] Copy each part separately, with optional `(1/3)` numbering counted in the limit.
+- [x] Offer it in the library and CLI.
 
 **Done when:** every part is within its limit and valid on its own.
 
