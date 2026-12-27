@@ -104,16 +104,15 @@ YAML to the raw text. It does not read TOML (`+++`, used by Hugo).
 **Done when:** opening and closing the form changes nothing, and editing one field changes only
 that field.
 
-## 8. Convert Discord and Jira text to Markdown (M)
+## 8. Read Discord and Jira syntax (M)
 
-Feasible, as more readers like the Slack one. The result can then be copied as CommonMark or GFM.
+Slack is done: the **Read Slack mrkdwn** extension reads it, and the draft can then be copied in any
+format. Discord and Jira can be added the same way, so no separate convert action is needed.
 
-- [ ] Add a one-time "Convert to Markdown" action that rewrites the draft and can be undone. Start
-      with Slack, which is already read by an extension.
 - [ ] Discord: most of it is Markdown already. Handle `__underline__`, `||spoilers||`, `-#` small
       text and `<@id>` mentions, and say what Markdown cannot keep.
-- [ ] Jira wiki markup: a new importer for headings, lists, links, tables and code blocks.
-- [ ] Let the person choose the source. The syntaxes clash (`*text*` is bold in Slack and Jira,
-      italic in Markdown), so do not guess on paste.
+- [ ] Jira wiki markup: a new reader for headings, lists, links, tables and code blocks.
+- [ ] Each is switched on by the person. The syntaxes clash (`*text*` is bold in Jira, italic in
+      Markdown), so do not guess on paste.
 
 **Done when:** each source has tests, and code blocks come through unchanged.
