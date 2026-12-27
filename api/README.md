@@ -69,7 +69,7 @@ text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is 
 | `--strict`            | Old Reddit: indent code blocks by 4 spaces. Ignored by other formats |
 | `--tables <style>`    | `grid` (default) or `list`, for `discord`, `slack`, `whatsapp` and `telegram` |
 | `--warnings`          | Print what is adapted, lost or filtered out to stderr              |
-| `--extension <x>`     | `slack-input`, `discord-input`, `slack-blocks`, `highlight`, `front-matter` or a JSON manifest; repeatable |
+| `--extension <x>`     | `slack-input`, `discord-input`, `jira-input`, `slack-blocks`, `highlight`, `front-matter` or a JSON manifest; repeatable |
 | `--help`              | Show the usage                                                     |
 | `--version`           | Show the version                                                   |
 

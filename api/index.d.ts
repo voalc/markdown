@@ -203,6 +203,8 @@ export function highlight(): Extension;
 export function slackInput(): Extension;
 /** Reads the text as a Discord message, so it can be converted to any format. */
 export function discordInput(): Extension;
+/** Reads the text as Jira wiki markup, so it can be converted to any format. */
+export function jiraInput(): Extension;
 /** Adds the "slack-blocks" format: a Slack Block Kit payload as JSON. */
 export function slackBlocks(): Extension;
 

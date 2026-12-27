@@ -36,6 +36,7 @@ export { declarativeExtension } from '../src/js/extensions/declarative.js';
 export { highlight } from '../src/js/extensions/highlight.js';
 export { slackInput } from '../src/js/extensions/slack-input.js';
 export { discordInput } from '../src/js/extensions/discord-input.js';
+export { jiraInput } from '../src/js/extensions/jira-input.js';
 export { rawHtml, RAW_HTML_WARNING } from '../src/js/extensions/raw-html.js';
 
 /** @typedef {{code: 'tag-stripped'|'attr-stripped'|'unsafe-kept', tag: string, attr?: string, line: number, message: string}} Warning */

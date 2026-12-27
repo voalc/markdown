@@ -14,6 +14,7 @@ import { slackBlocks } from '../extensions/slack-blocks.js';
 import { highlight } from '../extensions/highlight.js';
 import { slackInput } from '../extensions/slack-input.js';
 import { discordInput } from '../extensions/discord-input.js';
+import { jiraInput } from '../extensions/jira-input.js';
 import { APPROVED } from '../extensions/approved.js';
 import { manifestUrl, verifyManifest, downloadManifest } from '../extensions/remote.js';
 
@@ -31,6 +32,12 @@ const BUILT_IN = [
     title: 'Read Discord messages',
     about: 'Underline, -# small text and mentions',
     make: discordInput,
+  },
+  {
+    id: 'jiraInput',
+    title: 'Read Jira markup',
+    about: 'h1. headings, *bold*, [label|url], {code}',
+    make: jiraInput,
   },
   { id: 'highlight', title: 'Highlighted text', about: '==text== is highlighted', make: highlight },
   {

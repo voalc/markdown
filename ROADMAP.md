@@ -111,8 +111,8 @@ format. Discord and Jira can be added the same way, so no separate convert actio
 
 - [x] Discord: most of it is Markdown already. Handle `__underline__`, `||spoilers||`, `-#` small
       text and `<@id>` mentions, and say what Markdown cannot keep.
-- [ ] Jira wiki markup: a new reader for headings, lists, links, tables and code blocks.
-- [ ] Each is switched on by the person. The syntaxes clash (`*text*` is bold in Jira, italic in
+- [x] Jira wiki markup: a new reader for headings, lists, links, tables and code blocks.
+- [x] Each is switched on by the person. The syntaxes clash (`*text*` is bold in Jira, italic in
       Markdown), so do not guess on paste.
 
 **Done when:** each source has tests, and code blocks come through unchanged.

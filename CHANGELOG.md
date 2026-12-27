@@ -20,6 +20,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **Jira wiki markup** output (`jira`), for Jira Server, Data Center and legacy text fields.
 - A **Paste as plain text / Markdown** toolbar button, which skips rich-text conversion.
 - **Read Discord messages** extension (`discordInput()` in the library, `discord-input` on the command line).
+- **Read Jira markup** extension (`jiraInput()` in the library, `jira-input` on the command line).
 
 ### Changed
 

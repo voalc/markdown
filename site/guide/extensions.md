@@ -15,6 +15,7 @@ Extensions add syntax that GitHub, Reddit and the other flavors do not share. Op
 | --- | --- |
 | Read Slack mrkdwn | Treats your text as a Slack message, so you can copy it as any format. `*bold*`, `~strike~`, `<url\|label>`, mentions, `•` bullets and line breaks are understood. |
 | Read Discord messages | Treats your text as a Discord message. `__underline__`, `-#` small text, mentions, custom emoji, timestamps, quotes and line breaks are understood. |
+| Read Jira markup | Treats your text as Jira wiki markup: headings, formatting, links, lists, tables, quotes, panels and code. Colours are dropped. Turn it off for ordinary Markdown. |
 | Highlighted text | `==text==` is highlighted in the preview and HTML. GitHub output keeps the `==` signs; other formats keep the words. |
 | Front matter | The `---` settings block at the very top is hidden. GitHub output keeps it as written; other formats leave it out. |
 
@@ -32,7 +33,7 @@ Turn on **Read Discord messages** and paste into the **Markdown** editor. Some t
 - Custom emoji become `:name:`, and timestamps become a date in UTC.
 - Small text is written as `<sub>`, and underline as `<u>`. Formats without them keep only the words.
 
-Turn it off for ordinary Markdown, where `__text__` means bold, and do not use it together with **Read Slack mrkdwn**.
+Turn it off for ordinary Markdown, where `__text__` means bold, and do not use it together with **Read Slack mrkdwn** or **Read Jira markup**.
 
 ## Extensions from a repository
 

@@ -2,6 +2,7 @@
 import {
   declarativeExtension,
   discordInput,
+  jiraInput,
   frontMatter,
   highlight,
   slackBlocks,
@@ -16,6 +17,7 @@ const BUILT_IN = {
   'slack-blocks': slackBlocks,
   'slack-input': slackInput,
   'discord-input': discordInput,
+  'jira-input': jiraInput,
 };
 
 export async function loadExtension(value) {
