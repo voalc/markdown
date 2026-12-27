@@ -46,7 +46,7 @@ const ACTIONS = {
     const { ast, options } = buildAst();
     copyText(
       generateOutput(state.ofmt, ast, options),
-      FL[state.ofmt] + changeSuffix(ast, state.ofmt)
+      FL[state.ofmt] + changeSuffix(ast, state.ofmt, options)
     );
   },
   'open-file': openFile,

@@ -49,9 +49,9 @@ const OUTPUTS = {
   gfm: { label: 'GitHub Flavored Markdown', run: (ast, o) => toMd(ast, 'gfm', o) },
   reddit: { label: 'Reddit Markdown', run: (ast, o) => toMd(ast, 'reddit', o) },
   discord: { label: 'Discord', run: (ast, o) => toMd(ast, 'discord', o) },
-  slack: { label: 'Slack mrkdwn', run: (ast) => toSlack(ast) },
-  whatsapp: { label: 'WhatsApp', run: (ast) => toWhatsApp(ast) },
-  telegram: { label: 'Telegram MarkdownV2', run: (ast) => toTelegram(ast) },
+  slack: { label: 'Slack mrkdwn', run: (ast, o) => toSlack(ast, o) },
+  whatsapp: { label: 'WhatsApp', run: (ast, o) => toWhatsApp(ast, o) },
+  telegram: { label: 'Telegram MarkdownV2', run: (ast, o) => toTelegram(ast, o) },
   jira: { label: 'Jira wiki markup', run: (ast) => toJira(ast) },
   cm: { label: 'CommonMark', run: (ast, o) => toMd(ast, 'cm', o) },
   txt: { label: 'Plain text', run: (ast) => toPlain(ast) },
@@ -111,6 +111,9 @@ function readInput(markdown, options) {
 
 /** Reject an unknown option value early, with the list of valid ones in the message. */
 function checkOptions(options) {
+  if (options.tables !== undefined && !['grid', 'list'].includes(options.tables)) {
+    throw new ConversionError('INVALID_INPUT', 'tables must be "grid" or "list"');
+  }
   if (options.theme !== undefined && !THEMES.some((theme) => theme.id === options.theme)) {
     const valid = THEMES.map((theme) => theme.id).join(', ');
     throw new ConversionError('UNKNOWN_THEME', `unknown theme "${options.theme}" (use ${valid})`);
@@ -123,6 +126,8 @@ function checkOptions(options) {
  * @param {string} to a format id from formats(): gfm, reddit, discord, slack, whatsapp, telegram, jira, cm, txt, html, document
  * @param {object} [options]
  * @param {boolean} [options.strict] Reddit only: indent code blocks by 4 spaces (old Reddit)
+ * @param {'grid'|'list'} [options.tables] Discord, Slack, WhatsApp and Telegram: a table as a code
+ *   grid (default) or as a list
  * @param {string} [options.theme] `document` only: a theme id from themes() (default 'github')
  * @param {string} [options.title] `document` only: the page title (default: the first heading)
  * @param {boolean} [options.forPrint] `document` only: no script; spoilers and folds are shown
@@ -204,7 +209,7 @@ const read = (text, host) => parseWith(host, text, parse$);
 const write = (ast, to, options, host) =>
   // A dialect is written by the compiler of the format it is built on.
   OUTPUTS[host.dialects.get(to)?.base ?? to].run(
-    lower(host, ast, to === 'document' ? 'html' : to),
+    lower(host, ast, to === 'document' ? 'html' : to, options),
     {
       ...options,
       // The page title is plain text, so it is read before extensions write their HTML.
@@ -252,17 +257,18 @@ export function convertAll(markdown, to, options = {}) {
  * the flavor has to change (`adapted`) or cannot show at all (`lost`), worst first, and the
  * `warnings` for unsafe HTML that every output filters out.
  * @param {string} markdown
- * @param {{maxLength?: number, extensions?: object[]}} [options]
+ * @param {{maxLength?: number, extensions?: object[], tables?: 'grid'|'list'}} [options]
  * @returns {{flavors: Record<'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'jira'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>, warnings: Warning[]}}
  * @throws {ConversionError}
  */
 export function analyze(markdown, options = {}) {
   const host = compileExtensions(options.extensions);
+  checkOptions(options);
   const text = readInput(markdown, options);
   return guarded(() => {
     const ast = read(text, host);
     return {
-      flavors: analyzeCompatibility(ast, host.notes),
+      flavors: analyzeCompatibility(ast, host.notes, options),
       warnings: keptWarnings(host, collectWarnings(ast)),
     };
   });

@@ -30,10 +30,11 @@ async function run(argv) {
   const markdown = await readSource(options.file);
   const { output, warnings } = convertDetailed(markdown, options.format, {
     strict: options.strict,
+    tables: options.tables,
     extensions,
   });
   if (options.warnings) {
-    for (const line of noteLines(markdown, options.format, warnings)) {
+    for (const line of noteLines(markdown, options.format, warnings, options.tables)) {
       process.stderr.write(`markdown-studio: ${line}\n`);
     }
   }
@@ -42,6 +43,7 @@ async function run(argv) {
     ? JSON.stringify(
         convertParts(markdown, options.format, {
           extensions,
+          tables: options.tables,
           number: options.number,
           limit: options.limit === undefined ? undefined : Number(options.limit),
         }),

@@ -8,6 +8,7 @@ import { inlineToPlain } from './plain.js';
 import { blocksOf } from './ast.js';
 import { visibility, htmlTreeToText } from './html-nodes.js';
 import { expandFootnotes } from '../parser/footnotes.js';
+import { tableList } from './table-list.js';
 
 /** `inside` names the runs already open, so a nested one adds no second pair of markers. */
 function inline(nodes, style, inside = {}) {
@@ -74,8 +75,18 @@ function list(node, style) {
   return items.join(node.loose ? '\n\n' : '\n');
 }
 
-/** No chat app has tables, so draw one as an aligned grid inside a code block. */
+/**
+ * No chat app has tables, so draw one as an aligned grid inside a code block, or as a list when
+ * `style.tables` asks for it.
+ */
 function table(node, style) {
+  if (style.tables === 'list') {
+    return tableList(node, {
+      cell: (nodes, isTitle) => inline(nodes, style, isTitle ? { bold: true } : {}),
+      bold: style.bold,
+      bullet: style.bullet,
+    });
+  }
   const rows = [node.head, ...node.rows].map((row) =>
     row.map((cell) => inlineToPlain(cell).replace(/\s+/g, ' '))
   );
@@ -122,5 +133,11 @@ function blocks(list_, style, tight) {
     .join(tight ? '\n' : '\n\n');
 }
 
-/** @param {object|object[]} ast @param {object} style @returns {string} */
-export const toChat = (ast, style) => blocks(expandFootnotes(blocksOf(ast)), style, false) + '\n';
+/**
+ * @param {object|object[]} ast
+ * @param {object} style
+ * @param {{tables?: 'grid'|'list'}} [options]
+ * @returns {string}
+ */
+export const toChat = (ast, style, { tables } = {}) =>
+  blocks(expandFootnotes(blocksOf(ast)), { ...style, tables }, false) + '\n';

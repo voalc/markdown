@@ -31,6 +31,7 @@ import {
   hasUnsafe,
 } from './html-nodes.js';
 import { textWidth, padToWidth } from './text-width.js';
+import { tableList } from './table-list.js';
 
 /** Length of the longest run of backticks in `text` (0 if there are none). */
 export const longestBacktickRun = (text) =>
@@ -266,9 +267,30 @@ function tableAsAlignedText(node, options) {
   );
 }
 
+/** Cells sit in bold titles, so bold of their own is dropped: `****x****` would show as typed. */
+const withoutBold = (nodes) =>
+  nodes.flatMap((node) => {
+    if (node.t === 'strong') return withoutBold(node.c);
+    return node.c ? [{ ...node, c: withoutBold(node.c) }] : [node];
+  });
+
+/** A header such as "# of users" must not turn into a heading, list or quote at a line's start. */
+const escapeLineStart = (line) =>
+  line.replace(/^(\d+)([.)] )/, '$1\\$2').replace(/^(#{1,3} |-# |>|[-*+] )/, '\\$1');
+
+function tableAsDiscordList(node, options) {
+  return tableList(node, {
+    cell: (nodes, isTitle) => inlineToMd(isTitle ? withoutBold(nodes) : nodes, 'discord', options),
+    bold: (text) => `**${text}**`,
+    bullet: '-',
+    line: escapeLineStart,
+  });
+}
+
 const TABLE_DIVIDERS = { center: ':---:', left: ':---', right: '---:' };
 
 function tableToMd(node, dialect, options) {
+  if (dialect === 'discord' && options.tables === 'list') return tableAsDiscordList(node, options);
   if (dialect === 'cm' || dialect === 'discord') return tableAsAlignedText(node, options);
   const cellText = (cell) => inlineToMd(cell, dialect, options).replace(/\|/g, '\\|');
   const dividers = node.al.map((align) => TABLE_DIVIDERS[align] || '---');
@@ -374,7 +396,7 @@ function blockToMd(node, dialect, options) {
  * Compile an AST to Markdown.
  * @param {object|object[]} ast a `doc` node (from parse) or an array of blocks
  * @param {"gfm"|"reddit"|"cm"|"discord"} dialect target dialect
- * @param {{strict?: boolean, allowUnsafe?: boolean}} options strict = Reddit: indent code blocks by 4 spaces (old Reddit); allowUnsafe = keep HTML that is labelled unsafe (set only by an extension)
+ * @param {{strict?: boolean, tables?: 'grid'|'list', allowUnsafe?: boolean}} options tables = Discord: a table as a code grid (default) or a list; strict = Reddit: indent code blocks by 4 spaces (old Reddit); allowUnsafe = keep HTML that is labelled unsafe (set only by an extension)
  * @returns {string}
  */
 export const toMd = (ast, dialect, options = {}) => {

@@ -506,14 +506,20 @@ export function countFeatures(ast, rules = RULES) {
  * @property {string} fallback what it becomes in this flavor
  */
 
+/** The flavors where `tables: 'list'` changes what a table becomes. */
+export const TABLE_STYLE_FLAVORS = ['discord', 'slack', 'whatsapp', 'telegram'];
+
+const TABLE_AS_LIST = adapted('Becomes a list: each row is titled by its first cell.');
+
 /**
  * Features the document uses that do not carry over cleanly, for each flavor.
  * Things that go wrong come first, then things that merely change shape.
  * @param {object[]} ast
  * @param {{type: string, label: string, fallbacks: object}[]} [notes] from extensions
+ * @param {{tables?: 'grid'|'list'}} [options] how tables are written for chat apps
  * @returns {Record<Flavor, Note[]>}
  */
-export function analyzeCompatibility(ast, notes = []) {
+export function analyzeCompatibility(ast, notes = [], { tables } = {}) {
   const rules = [
     ...RULES,
     ...notes.map(({ type, label, fallbacks }) => ({
@@ -532,7 +538,9 @@ export function analyzeCompatibility(ast, notes = []) {
         id: rule.id,
         label: rule.label,
         count: counts[rule.id],
-        ...rule.fallbacks[flavor],
+        ...(rule.id === 'table' && tables === 'list' && TABLE_STYLE_FLAVORS.includes(flavor)
+          ? TABLE_AS_LIST
+          : rule.fallbacks[flavor]),
       }))
       .sort((a, b) => (a.level === b.level ? 0 : a.level === 'lost' ? -1 : 1));
   }

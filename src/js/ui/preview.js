@@ -19,17 +19,21 @@ import { alignPanes } from './scroll-sync.js';
 import { showCompatibility } from './compatibility.js';
 import { noteTextChange } from './drafts.js';
 import { showLength } from './parts.js';
+import { tableStyle, showTableStyle, initTableStyle } from './table-style.js';
 
 const UPDATE_DELAY_MS = 80;
 let updateTimer;
 
 /**
  * Parse the current text. In rich mode, first syncs the textarea from the editor.
- * @returns {{ast: object[], options: {strict: boolean}}}
+ * @returns {{ast: object[], options: {strict: boolean, tables: 'grid'|'list'}}}
  */
 export function buildAst() {
   if (state.emode === 'rich') ed.value = richToMd();
-  return { ast: parseDocument(ed.value), options: { strict: $('strict').checked } };
+  return {
+    ast: parseDocument(ed.value),
+    options: { strict: $('strict').checked, tables: tableStyle() },
+  };
 }
 
 /** One function per output format key (the chips in the Output tab). */
@@ -38,9 +42,9 @@ const OUTPUT_FORMATS = {
   gfm: (ast, options) => toMd(ast, 'gfm', options),
   reddit: (ast, options) => toMd(ast, 'reddit', options),
   discord: (ast, options) => toMd(ast, 'discord', options),
-  slack: (ast) => toSlack(ast),
-  whatsapp: (ast) => toWhatsApp(ast),
-  telegram: (ast) => toTelegram(ast),
+  slack: (ast, options) => toSlack(ast, options),
+  whatsapp: (ast, options) => toWhatsApp(ast, options),
+  telegram: (ast, options) => toTelegram(ast, options),
   jira: (ast) => toJira(ast),
   cm: (ast, options) => toMd(ast, 'cm', options),
   html: (ast) => blocksToHtml(ast, { nomm: 1 }),
@@ -53,7 +57,7 @@ const OUTPUT_FORMATS = {
 export function generateOutput(formatKey, ast, options) {
   const base = dialects().find((dialect) => dialect.name === formatKey)?.base;
   const format = OUTPUT_FORMATS[base ?? formatKey] || OUTPUT_FORMATS.ast;
-  return format(format === OUTPUT_FORMATS.ast ? ast : lowered(ast, formatKey), options);
+  return format(format === OUTPUT_FORMATS.ast ? ast : lowered(ast, formatKey, options), options);
 }
 
 /**
@@ -65,7 +69,8 @@ export function update() {
   const wordCount = text.trim() ? text.trim().split(/\s+/).length : 0;
   $('cnt').textContent = text.length + ' chars · ' + wordCount + ' words';
   noteTextChange(text, ast);
-  showCompatibility(ast);
+  showCompatibility(ast, options);
+  showTableStyle(state.rv === 'output' ? state.ofmt : null, ast);
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
@@ -114,6 +119,7 @@ export function setPane(pane) {
 /** Wire preview-related events. */
 export function initPreview() {
   $('strict').onchange = update;
+  initTableStyle(update);
   pv.addEventListener('click', (event) => {
     const spoiler = event.target.closest('.spoiler');
     if (spoiler) spoiler.classList.toggle('on');

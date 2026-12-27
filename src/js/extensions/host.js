@@ -187,7 +187,7 @@ export function keptWarnings(host, warnings) {
 }
 
 /** What a renderer gets: the format, escaping, and the node's children written in that format. */
-function helpersFor(host, node, target) {
+function helpersFor(host, node, target, { tables } = {}) {
   return {
     target,
     escape: escapeHtml,
@@ -196,13 +196,13 @@ function helpersFor(host, node, target) {
       const children = node.c ?? [];
       const blocks = children.some((child) => BLOCK_TYPES.has(child.t));
       const wrapped = blocks ? children : [{ t: 'p', c: children }];
-      const options = { allowUnsafe: host.allowUnsafe };
+      const options = { allowUnsafe: host.allowUnsafe, tables };
       if (target === 'html') options.nomm = 1;
       if (target === 'html')
         return blocks ? blocksToHtml(children, options) : inlineToHtml(children, options);
       const compiled =
         target === 'slack'
-          ? toSlack(wrapped)
+          ? toSlack(wrapped, options)
           : target === 'jira'
             ? toJira(wrapped)
             : target === 'txt'
@@ -214,21 +214,21 @@ function helpersFor(host, node, target) {
 }
 
 /** A built-in node written with a dialect's own markers. */
-function styleNode(host, node, { base, styles }) {
+function styleNode(host, node, { base, styles }, options) {
   const { open, close } = styles.get(node.t);
-  const { children } = helpersFor(host, node, base);
+  const { children } = helpersFor(host, node, base, options);
   const url = node.url ?? '';
   const fill = (text) => text.replace(/\{url\}/g, () => url);
   return [{ t: 'raw', v: fill(open) + children() + fill(close), line: node.line, gap: node.gap }];
 }
 
 /** One extension node as the compilers' `raw` node, or its children when it has no renderer. */
-function renderNode(host, node, target) {
+function renderNode(host, node, target, options) {
   const { name, targets } = host.render.get(node.t);
   const base = host.dialects.get(target)?.base ?? target;
   const render = targets[target] ?? targets[base];
   if (!render) return node.c ?? [];
-  const helpers = helpersFor(host, node, base);
+  const helpers = helpersFor(host, node, base, options);
   const out = run(name, `render.${node.t}.${target}`, () => {
     const text = render(node, helpers);
     if (typeof text !== 'string') throw new Error('a renderer must return a string');
@@ -238,7 +238,7 @@ function renderNode(host, node, target) {
 }
 
 /** A copy of the tree ready for one output format. The parsed tree itself is not changed. */
-export function lower(host, ast, target) {
+export function lower(host, ast, target, options) {
   const dialect = host.dialects.get(target);
   if (
     !dialect &&
@@ -253,10 +253,10 @@ export function lower(host, ast, target) {
       return value.flatMap((item) => {
         if (!item || typeof item !== 'object' || Array.isArray(item)) return [walk(item)];
         const copy = walk(item);
-        if (host.render.has(copy.t)) return renderNode(host, copy, target);
+        if (host.render.has(copy.t)) return renderNode(host, copy, target, options);
         // An unsafe link is left to the compiler, which hides its address.
         return dialect?.styles.has(copy.t) && !copy.unsafe
-          ? styleNode(host, copy, dialect)
+          ? styleNode(host, copy, dialect, options)
           : [copy];
       });
     if (!value || typeof value !== 'object') return value;
@@ -270,7 +270,7 @@ export function lower(host, ast, target) {
   const tree = walk(ast);
   if (!dialect?.json) return tree;
   // The whole document becomes one raw node, which the base compiler writes unchanged.
-  const write = (node) => helpersFor(host, { c: [node] }, dialect.base).children();
+  const write = (node) => helpersFor(host, { c: [node] }, dialect.base, options).children();
   return {
     ...tree,
     c: [{ t: 'raw', v: writeJson(tree.c, dialect.json, write, dialect.label), line: 0 }],

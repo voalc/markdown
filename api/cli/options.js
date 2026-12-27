@@ -8,6 +8,7 @@ export class CliError extends Error {}
 const FLAGS = {
   output: { type: 'string', short: 'o' },
   strict: { type: 'boolean' },
+  tables: { type: 'string' },
   warnings: { type: 'boolean' },
   extension: { type: 'string', multiple: true },
   split: { type: 'boolean' },
@@ -30,6 +31,7 @@ ${list.join('\n')}
 Options:
   -o, --output <file>  write to a file instead of stdout
   --strict             old Reddit: indent code blocks by 4 spaces (reddit only)
+  --tables <style>     grid (default) or list, for discord, slack, whatsapp, telegram
   --extension <x>      load slack-blocks, highlight, front-matter or a .json file
   --split              discord, slack or telegram: print the parts as a JSON array
   --limit <n>          characters per part (with --split)
@@ -64,7 +66,7 @@ export function checkFormat(format, extensions) {
 /**
  * @param {string[]} argv the arguments after the command name
  * @returns {{help?: boolean, version?: boolean, format?: string, file?: string,
- *   output?: string, strict?: boolean, warnings?: boolean}} `file` and `output` are
+ *   output?: string, strict?: boolean, tables?: string, warnings?: boolean}} `file` and `output` are
  *   undefined for stdin and stdout
  * @throws {CliError}
  */

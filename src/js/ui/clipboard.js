@@ -102,5 +102,5 @@ export async function copyRich() {
  */
 export const copyAs = (flavor, label) => () => {
   const { ast, options } = buildAst();
-  copyText(generateOutput(flavor, ast, options), label + changeSuffix(ast, flavor));
+  copyText(generateOutput(flavor, ast, options), label + changeSuffix(ast, flavor, options));
 };

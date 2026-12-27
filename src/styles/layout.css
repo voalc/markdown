@@ -191,7 +191,23 @@ textarea {
   white-space: pre-wrap;
   word-break: break-word;
 }
+#tstyle[hidden] {
+  display: none;
+}
+#tstyle select {
+  margin-left: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: var(--pn2);
+  color: var(--fg);
+  font: inherit;
+}
 @media (pointer: coarse) {
+  #tstyle select {
+    min-height: 40px;
+    font-size: 16px;
+  }
   .lim .lnk,
   .part-h .lnk {
     min-height: 40px;

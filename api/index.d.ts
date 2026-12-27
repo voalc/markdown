@@ -21,6 +21,8 @@ export type Flavor =
 export interface ConvertOptions {
   /** Reddit only: indent code blocks by 4 spaces (old Reddit). */
   strict?: boolean;
+  /** Discord, Slack, WhatsApp and Telegram: a table as a code grid (default) or as a list. */
+  tables?: 'grid' | 'list';
   /** `document` only: a theme id from `themes()`. Default `'github'`. */
   theme?: string;
   /** `document` only: the page title. Default: the first heading. */
@@ -51,6 +53,7 @@ export function convertParts(
   options?: {
     limit?: number;
     number?: boolean;
+    tables?: 'grid' | 'list';
     maxLength?: number;
     extensions?: Extension[];
     onWarning?: (warning: Warning) => void;
@@ -173,7 +176,7 @@ export function convertDetailed(
 
 export function analyze(
   markdown: string,
-  options?: Pick<ConvertOptions, 'maxLength' | 'extensions'>
+  options?: Pick<ConvertOptions, 'maxLength' | 'extensions' | 'tables'>
 ): { flavors: Record<Flavor, CompatibilityNote[]>; warnings: Warning[] };
 
 export interface Doc extends AstNode {

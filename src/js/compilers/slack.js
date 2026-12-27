@@ -52,6 +52,7 @@ const STYLE = {
 /**
  * Compile an AST to Slack mrkdwn.
  * @param {object|object[]} ast a `doc` node (from parse) or an array of blocks
+ * @param {{tables?: 'grid'|'list'}} [options]
  * @returns {string}
  */
-export const toSlack = (ast) => toChat(ast, STYLE);
+export const toSlack = (ast, options) => toChat(ast, STYLE, options);

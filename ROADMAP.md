@@ -39,9 +39,9 @@ long sections and refuses more than 50 blocks.
 
 ## 3. Table style for chat formats (S)
 
-- [ ] A choice of code grid (default, as today) or list, for Discord, Slack, WhatsApp and Telegram.
-- [ ] List form: the first column as the item title, the other cells as `Header: value`.
-- [ ] Remember the choice and add the same option to the library and CLI.
+- [x] A choice of code grid (default, as today) or list, for Discord, Slack, WhatsApp and Telegram.
+- [x] List form: the first column as the item title, the other cells as `Header: value`.
+- [x] Remember the choice and add the same option to the library and CLI.
 
 **Done when:** both styles have tests for empty cells and wide tables.
 

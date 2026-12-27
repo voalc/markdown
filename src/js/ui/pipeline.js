@@ -23,9 +23,9 @@ export function parseDocument(text) {
 }
 
 /** The tree ready to be written as `target` (gfm, html, slack...). */
-export function lowered(ast, target) {
+export function lowered(ast, target, options) {
   try {
-    return lower(host, ast, target);
+    return lower(host, ast, target, options);
   } catch (error) {
     // For example too many Slack blocks: say so where the output would have been.
     return {

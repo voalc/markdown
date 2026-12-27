@@ -70,6 +70,12 @@ Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javasc
 
 Apps and webhooks can also take blocks. The [Slack Block Kit extension](/guide/extensions/) writes your document as header, section and divider blocks, so you do not build the JSON by hand.
 
+## Tables as a list
+
+A code grid keeps columns lined up, but it wraps badly on a phone and shows no formatting. For Discord, Slack, WhatsApp and Telegram, Voalc Markdown Studio can write a list instead: choose **Tables as: List** in the **Output** tab. The app remembers your choice.
+
+The first cell of each row becomes a bold title, and the other cells follow as `Header: value`. Formatting and links in cells are kept, as far as the chat app supports them, and empty cells are left out. A table with one column becomes its header over a bulleted list. Code grid is the default, and GitHub, Reddit, Jira and CommonMark output does not change.
+
 ## Jira wiki markup
 
 Choose the **Jira** chip, or **Jira wiki markup** in the Copy menu, to turn release notes or a spec into `h1.` headings, `*bold*`, `||table||` rows and `{code}` blocks. Jira Server, Data Center and legacy text fields read it. Jira Cloud's editor does not, so use **Rich text** there.

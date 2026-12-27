@@ -29,5 +29,5 @@ const STYLE = {
   number: (n) => `${n}\\.`,
 };
 
-/** @param {object|object[]} ast @returns {string} */
-export const toTelegram = (ast) => toChat(ast, STYLE);
+/** @param {object|object[]} ast @param {{tables?: 'grid'|'list'}} [options] @returns {string} */
+export const toTelegram = (ast, options) => toChat(ast, STYLE, options);

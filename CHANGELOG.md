@@ -7,6 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Tables can be written as a list instead of a code grid for Discord, Slack, WhatsApp and Telegram: **Tables as** in the Output tab, the `tables` option in the library and `--tables` in the CLI.
 - A long Discord, Slack or Telegram message can be split into parts that fit, in the Output tab, the library (`convertParts`) and the CLI (`--split`).
 - The **Output** tab shows each message's length against the Discord, Slack and Telegram limits.
 - A light/dark button on the guides; the editor and guides remember the choice.

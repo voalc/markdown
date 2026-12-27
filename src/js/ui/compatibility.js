@@ -116,8 +116,8 @@ function showStrip(notes, warnings) {
 }
 
 /** Refresh the counts, tooltips and strip for the document that was just parsed. */
-export function showCompatibility(ast) {
-  const byFlavor = analyzeCompatibility(ast, extensionNotes());
+export function showCompatibility(ast, options) {
+  const byFlavor = analyzeCompatibility(ast, extensionNotes(), options);
   for (const flavor of FLAVORS) {
     setBadge(document.querySelector(`.chip[data-fmt="${flavor}"]`), flavor, byFlavor[flavor]);
     setBadge(document.querySelector(`[data-act="copy-${flavor}"]`), flavor, byFlavor[flavor]);
@@ -126,7 +126,7 @@ export function showCompatibility(ast) {
 }
 
 /** Text to add to the "Copied ..." toast, or '' when nothing changes for that flavor. */
-export function changeSuffix(ast, flavor) {
-  const notes = analyzeCompatibility(ast, extensionNotes())[flavor] || [];
+export function changeSuffix(ast, flavor, options) {
+  const notes = analyzeCompatibility(ast, extensionNotes(), options)[flavor] || [];
   return notes.length ? ` · ${changeText(notes.length)}` : '';
 }
