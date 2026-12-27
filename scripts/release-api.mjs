@@ -1,11 +1,14 @@
 /**
- * Decide whether the library needs a new npm release, and under which version.
+ * Number and prepare a release of the library. Run by the "Publish library to npm" workflow, which
+ * is started by hand.
  *
  *   npm run build:api && node scripts/release-api.mjs
  *
- * It packs api/ and the latest version on npm, and compares the files. When they differ it
- * writes the new version into api/package.json (build again afterwards, so the bundle's banner
- * carries it). The answer is printed, and added to $GITHUB_OUTPUT in a workflow.
+ * It packs api/ and the latest version on npm, and compares the files. When they differ it writes
+ * the new version into both package.json files and package-lock.json, and dates the [Unreleased]
+ * notes in CHANGELOG.md (build again afterwards, so the bundle's banner carries the version).
+ * BUMP=minor or BUMP=major raises more than the patch number. The answer is printed, and added to
+ * $GITHUB_OUTPUT in a workflow.
  */
 import { execFileSync } from 'node:child_process';
 import { appendFile, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -23,14 +26,56 @@ function parseVersion(version) {
   return match.slice(1).map(Number);
 }
 
-/** The version to publish: the repository's if it is ahead of npm, else npm's next patch. */
-export function nextVersion(local, published) {
+/**
+ * The version to publish: npm's latest raised by `bump`, or the repository's when that is higher
+ * (someone set it by hand, to start a new series).
+ */
+export function nextVersion(local, published, bump = 'patch') {
   const mine = parseVersion(local);
   if (published === null) return local;
-  const theirs = parseVersion(published);
-  const first = mine.findIndex((part, i) => part !== theirs[i]);
-  if (first >= 0 && mine[first] > theirs[first]) return local;
-  return `${theirs[0]}.${theirs[1]}.${theirs[2] + 1}`;
+  const [major, minor, patch] = parseVersion(published);
+  const raised = {
+    major: [major + 1, 0, 0],
+    minor: [major, minor + 1, 0],
+    patch: [major, minor, patch + 1],
+  }[bump];
+  if (!raised) throw new Error(`expected patch, minor or major, got "${bump}"`);
+  const first = mine.findIndex((part, i) => part !== raised[i]);
+  return first >= 0 && mine[first] > raised[first] ? local : raised.join('.');
+}
+
+/** Move the [Unreleased] notes under a heading for this version. Nothing to move, nothing changes. */
+export function stampChangelog(text, version, date) {
+  const heading = '## [Unreleased]\n';
+  const rest = text.split(heading)[1];
+  if (rest === undefined || !rest.split('\n## [')[0].trim()) return text;
+  if (text.includes(`## [${version}]`)) return text;
+  return text.replace(heading, `${heading}\n## [${version}] - ${date}\n`);
+}
+
+/** Write the version everywhere the repository records it. */
+async function stamp(version) {
+  const edit = async (file, change) => {
+    const full = path.join(root, file);
+    await writeFile(full, change(await readFile(full, 'utf8')));
+  };
+  const json = (change) => (text) => {
+    const data = JSON.parse(text);
+    change(data);
+    return JSON.stringify(data, null, 2) + '\n';
+  };
+  for (const file of ['package.json', 'api/package.json']) {
+    await edit(
+      file,
+      json((data) => (data.version = version))
+    );
+  }
+  await edit(
+    'package-lock.json',
+    json((data) => (data.version = data.packages[''].version = version))
+  );
+  const today = new Date().toISOString().slice(0, 10);
+  await edit('CHANGELOG.md', (text) => stampChangelog(text, version, today));
 }
 
 /** Take the version number out of a file, so that alone never counts as a change. */
@@ -91,9 +136,10 @@ async function main() {
   const changed =
     published === null ||
     packagesDiffer(await packedFiles(apiDir), await packedFiles(`${pkg.name}@${published}`));
-  const version = changed ? nextVersion(pkg.version, published) : published;
+  const bump = process.env.BUMP || 'patch';
+  const version = changed ? nextVersion(pkg.version, published, bump) : published;
 
-  if (changed) await writeFile(manifest, JSON.stringify({ ...pkg, version }, null, 2) + '\n');
+  if (changed) await stamp(version);
   console.log(changed ? `publish ${pkg.name}@${version}` : `no change since ${published}`);
   if (process.env.GITHUB_OUTPUT) {
     await appendFile(process.env.GITHUB_OUTPUT, `publish=${changed}\nversion=${version}\n`);

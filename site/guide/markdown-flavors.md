@@ -70,6 +70,16 @@ Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javasc
 
 Apps and webhooks can also take blocks. The [Slack Block Kit extension](/guide/extensions/) writes your document as header, section and divider blocks, so you do not build the JSON by hand.
 
+## Preview each format
+
+The format chips also work in the **Preview** tab. Choose **Slack** and Voalc Markdown Studio draws the Slack message it would copy: headings as bold lines, tables as a code grid or a list, spoilers in the open. **GFM** shows the full preview. The other views are a close likeness, not the platform's own renderer, so send a test message when the layout matters.
+
+## Tables as a list
+
+A code grid keeps columns lined up, but it wraps badly on a phone and shows no formatting. For Discord, Slack, WhatsApp and Telegram, Voalc Markdown Studio can write a list instead: choose **Tables as: List** in the **Output** tab. The app remembers your choice.
+
+The first cell of each row becomes a bold title, and the other cells follow as `Header: value`. Formatting and links in cells are kept, as far as the chat app supports them, and empty cells are left out. A table with one column becomes its header over a bulleted list. Code grid is the default, and GitHub, Reddit, Jira and CommonMark output does not change.
+
 ## Jira wiki markup
 
 Choose the **Jira** chip, or **Jira wiki markup** in the Copy menu, to turn release notes or a spec into `h1.` headings, `*bold*`, `||table||` rows and `{code}` blocks. Jira Server, Data Center and legacy text fields read it. Jira Cloud's editor does not, so use **Rich text** there.
@@ -110,7 +120,7 @@ The Markdown that is copied is the same with or without the warnings. They only 
 2. Open the **Copy** menu at the top right.
 3. Choose **GitHub Markdown**, **Reddit Markdown**, **Discord Markdown**, **Slack mrkdwn** or **CommonMark**. The converted text is on your clipboard.
 
-For old Reddit, turn on **Old Reddit strict mode** in the same menu. The **Output** tab next to **Preview** shows the converted text for each format before you copy it.
+For old Reddit, turn on **Old Reddit strict mode** in the same menu. The **Output** tab next to **Preview** shows the converted text for each format before you copy it. For Discord, Slack and Telegram, a line above the text compares its length with the limit: 2,000 characters for a Discord message without Nitro, 4,096 for Telegram (not counting formatting signs), and 4,000 recommended for Slack. When a message is longer, **Split into parts** cuts it between blocks where it can, keeps code blocks and formatting valid in each part, and gives every part its own **Copy** button.
 ![Markdown Studio Copy menu showing Old Reddit strict mode toggle](/guide/markdown-flavors/assets/image.png)
 
 The menu also has **Rich text**, which copies formatted text for Docs, Notion, Gmail and Slack, and **Plain text**, which copies the words without any formatting.

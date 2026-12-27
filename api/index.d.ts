@@ -21,6 +21,8 @@ export type Flavor =
 export interface ConvertOptions {
   /** Reddit only: indent code blocks by 4 spaces (old Reddit). */
   strict?: boolean;
+  /** Discord, Slack, WhatsApp and Telegram: a table as a code grid (default) or as a list. */
+  tables?: 'grid' | 'list';
   /** `document` only: a theme id from `themes()`. Default `'github'`. */
   theme?: string;
   /** `document` only: the page title. Default: the first heading. */
@@ -43,6 +45,20 @@ export interface Warning {
   line: number;
   message: string;
 }
+
+/** Convert to a chat format, cut into parts that each fit the platform's limit. */
+export function convertParts(
+  markdown: string,
+  to: 'discord' | 'slack' | 'telegram',
+  options?: {
+    limit?: number;
+    number?: boolean;
+    tables?: 'grid' | 'list';
+    maxLength?: number;
+    extensions?: Extension[];
+    onWarning?: (warning: Warning) => void;
+  }
+): string[];
 
 export type RenderTarget =
   'gfm' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'jira' | 'cm' | 'txt' | 'html';
@@ -160,7 +176,7 @@ export function convertDetailed(
 
 export function analyze(
   markdown: string,
-  options?: Pick<ConvertOptions, 'maxLength' | 'extensions'>
+  options?: Pick<ConvertOptions, 'maxLength' | 'extensions' | 'tables'>
 ): { flavors: Record<Flavor, CompatibilityNote[]>; warnings: Warning[] };
 
 export interface Doc extends AstNode {
@@ -183,6 +199,8 @@ export function createProcessor(defaults?: ConvertOptions): {
 
 export function frontMatter(): Extension;
 export function highlight(): Extension;
+/** Reads the text as Slack mrkdwn, so it can be converted to any format. */
+export function slackInput(): Extension;
 /** Adds the "slack-blocks" format: a Slack Block Kit payload as JSON. */
 export function slackBlocks(): Extension;
 

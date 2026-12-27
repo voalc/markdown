@@ -27,12 +27,14 @@ import { THEMES } from '../src/js/compilers/themes.js';
 import { stripByteOrderMark, documentTitle } from '../src/js/utils/file-names.js';
 import { ConversionError } from '../src/js/extensions/errors.js';
 import { compileExtensions, parseWith, lower, keptWarnings } from '../src/js/extensions/host.js';
+import { splitMessage } from '../src/js/utils/split-message.js';
 
 export { ConversionError };
 export { slackBlocks } from '../src/js/extensions/slack-blocks.js';
 export { frontMatter } from '../src/js/extensions/front-matter.js';
 export { declarativeExtension } from '../src/js/extensions/declarative.js';
 export { highlight } from '../src/js/extensions/highlight.js';
+export { slackInput } from '../src/js/extensions/slack-input.js';
 export { rawHtml, RAW_HTML_WARNING } from '../src/js/extensions/raw-html.js';
 
 /** @typedef {{code: 'tag-stripped'|'attr-stripped'|'unsafe-kept', tag: string, attr?: string, line: number, message: string}} Warning */
@@ -48,9 +50,9 @@ const OUTPUTS = {
   gfm: { label: 'GitHub Flavored Markdown', run: (ast, o) => toMd(ast, 'gfm', o) },
   reddit: { label: 'Reddit Markdown', run: (ast, o) => toMd(ast, 'reddit', o) },
   discord: { label: 'Discord', run: (ast, o) => toMd(ast, 'discord', o) },
-  slack: { label: 'Slack mrkdwn', run: (ast) => toSlack(ast) },
-  whatsapp: { label: 'WhatsApp', run: (ast) => toWhatsApp(ast) },
-  telegram: { label: 'Telegram MarkdownV2', run: (ast) => toTelegram(ast) },
+  slack: { label: 'Slack mrkdwn', run: (ast, o) => toSlack(ast, o) },
+  whatsapp: { label: 'WhatsApp', run: (ast, o) => toWhatsApp(ast, o) },
+  telegram: { label: 'Telegram MarkdownV2', run: (ast, o) => toTelegram(ast, o) },
   jira: { label: 'Jira wiki markup', run: (ast) => toJira(ast) },
   cm: { label: 'CommonMark', run: (ast, o) => toMd(ast, 'cm', o) },
   txt: { label: 'Plain text', run: (ast) => toPlain(ast) },
@@ -110,6 +112,9 @@ function readInput(markdown, options) {
 
 /** Reject an unknown option value early, with the list of valid ones in the message. */
 function checkOptions(options) {
+  if (options.tables !== undefined && !['grid', 'list'].includes(options.tables)) {
+    throw new ConversionError('INVALID_INPUT', 'tables must be "grid" or "list"');
+  }
   if (options.theme !== undefined && !THEMES.some((theme) => theme.id === options.theme)) {
     const valid = THEMES.map((theme) => theme.id).join(', ');
     throw new ConversionError('UNKNOWN_THEME', `unknown theme "${options.theme}" (use ${valid})`);
@@ -122,6 +127,8 @@ function checkOptions(options) {
  * @param {string} to a format id from formats(): gfm, reddit, discord, slack, whatsapp, telegram, jira, cm, txt, html, document
  * @param {object} [options]
  * @param {boolean} [options.strict] Reddit only: indent code blocks by 4 spaces (old Reddit)
+ * @param {'grid'|'list'} [options.tables] Discord, Slack, WhatsApp and Telegram: a table as a code
+ *   grid (default) or as a list
  * @param {string} [options.theme] `document` only: a theme id from themes() (default 'github')
  * @param {string} [options.title] `document` only: the page title (default: the first heading)
  * @param {boolean} [options.forPrint] `document` only: no script; spoilers and folds are shown
@@ -133,6 +140,28 @@ function checkOptions(options) {
  */
 export function convert(markdown, to, options = {}) {
   return convertDetailed(markdown, to, options).output;
+}
+
+/**
+ * Convert to a chat format and cut the message into parts that each fit the platform's limit.
+ * @param {string} markdown
+ * @param {string} to discord, slack or telegram
+ * @param {object} [options] as for convert(), and: `limit` characters per part (default 2,000 for
+ *   Discord, 4,000 for Slack, 4,096 for Telegram), `number` to start each part with "(1/3)"
+ * @returns {string[]}
+ * @throws {ConversionError}
+ */
+export function convertParts(markdown, to, options = {}) {
+  const { limit, number } = options;
+  if (limit !== undefined && !(limit >= 50)) {
+    throw new ConversionError('INVALID_INPUT', 'limit must be at least 50');
+  }
+  const parts = splitMessage(convert(markdown, to, options), to, { limit, number });
+  if (!parts) {
+    const message = `"${to}" has no message limit (use discord, slack or telegram)`;
+    throw new ConversionError('INVALID_INPUT', message);
+  }
+  return parts;
 }
 
 /**
@@ -181,7 +210,7 @@ const read = (text, host) => parseWith(host, text, parse$);
 const write = (ast, to, options, host) =>
   // A dialect is written by the compiler of the format it is built on.
   OUTPUTS[host.dialects.get(to)?.base ?? to].run(
-    lower(host, ast, to === 'document' ? 'html' : to),
+    lower(host, ast, to === 'document' ? 'html' : to, options),
     {
       ...options,
       // The page title is plain text, so it is read before extensions write their HTML.
@@ -229,17 +258,18 @@ export function convertAll(markdown, to, options = {}) {
  * the flavor has to change (`adapted`) or cannot show at all (`lost`), worst first, and the
  * `warnings` for unsafe HTML that every output filters out.
  * @param {string} markdown
- * @param {{maxLength?: number, extensions?: object[]}} [options]
+ * @param {{maxLength?: number, extensions?: object[], tables?: 'grid'|'list'}} [options]
  * @returns {{flavors: Record<'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'jira'|'cm', {id: string, label: string, level: 'adapted'|'lost', count: number, fallback: string}[]>, warnings: Warning[]}}
  * @throws {ConversionError}
  */
 export function analyze(markdown, options = {}) {
   const host = compileExtensions(options.extensions);
+  checkOptions(options);
   const text = readInput(markdown, options);
   return guarded(() => {
     const ast = read(text, host);
     return {
-      flavors: analyzeCompatibility(ast, host.notes),
+      flavors: analyzeCompatibility(ast, host.notes, options),
       warnings: keptWarnings(host, collectWarnings(ast)),
     };
   });

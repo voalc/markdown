@@ -7,7 +7,7 @@
  * next to it instead of carrying a second copy of the converter.
  */
 import { readFile } from 'node:fs/promises';
-import { convertDetailed } from '../index.js';
+import { convertDetailed, convertParts } from '../index.js';
 import { checkFormat, helpText, readOptions } from './options.js';
 import { loadExtension } from './extensions.js';
 import { readSource, writeResult } from './files.js';
@@ -30,15 +30,31 @@ async function run(argv) {
   const markdown = await readSource(options.file);
   const { output, warnings } = convertDetailed(markdown, options.format, {
     strict: options.strict,
+    tables: options.tables,
     extensions,
   });
   if (options.warnings) {
-    for (const line of noteLines(markdown, options.format, warnings)) {
+    for (const line of noteLines(markdown, options.format, warnings, {
+      tables: options.tables,
+      extensions,
+    })) {
       process.stderr.write(`markdown-studio: ${line}\n`);
     }
   }
   // Only now, so a failed conversion never creates or empties the -o file.
-  await writeResult(options.output, output);
+  const result = options.split
+    ? JSON.stringify(
+        convertParts(markdown, options.format, {
+          extensions,
+          tables: options.tables,
+          number: options.number,
+          limit: options.limit === undefined ? undefined : Number(options.limit),
+        }),
+        null,
+        2
+      ) + '\n'
+    : output;
+  await writeResult(options.output, result);
 }
 
 // A reader that stops early (`markdown-studio gfm big.md | head`) is not an error.

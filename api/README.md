@@ -67,8 +67,9 @@ text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is 
 | --------------------- | ------------------------------------------------------------------ |
 | `-o, --output <file>` | Write to a file instead of stdout                                  |
 | `--strict`            | Old Reddit: indent code blocks by 4 spaces. Ignored by other formats |
+| `--tables <style>`    | `grid` (default) or `list`, for `discord`, `slack`, `whatsapp` and `telegram` |
 | `--warnings`          | Print what is adapted, lost or filtered out to stderr              |
-| `--extension <x>`     | `slack-blocks`, `highlight`, `front-matter` or a JSON manifest; repeatable |
+| `--extension <x>`     | `slack-input`, `slack-blocks`, `highlight`, `front-matter` or a JSON manifest; repeatable |
 | `--help`              | Show the usage                                                     |
 | `--version`           | Show the version                                                   |
 
@@ -158,6 +159,25 @@ function toDiscord(text) {
 }
 ```
 
+## Read Slack mrkdwn
+
+```js
+import { convert, slackInput } from '@voalc/markdown-studio';
+
+convert('*Hi* <https://voalc.com|Voalc>', 'gfm', { extensions: [slackInput()] });
+// '**Hi** [Voalc](https://voalc.com)\n'
+```
+
+## Split a long chat message
+
+```js
+import { convertParts } from '@voalc/markdown-studio';
+
+const parts = convertParts(markdown, 'discord', { number: true });
+```
+
+On the command line, `markdown-studio discord notes.md --split --number` prints the parts as a JSON array.
+
 ## Functions
 
 ### `convert(markdown, to, options?)` -> `string`
@@ -181,6 +201,7 @@ Parses `markdown` (every supported flavor is read at once) and writes it as one 
 | Option      | Applies to | Meaning                                                      |
 | ----------- | ---------- | ------------------------------------------------------------ |
 | `strict`    | `reddit`   | Indent code blocks by 4 spaces (old Reddit)                  |
+| `tables`    | `discord`, `slack`, `whatsapp`, `telegram` | `grid` (default): a table in a code block. `list`: the first cell as a title, the others as `Header: value` |
 | `theme`     | `document` | A theme id from `themes()`; default `github`                 |
 | `title`     | `document` | Page title; default: the first heading                       |
 | `forPrint`  | `document` | No script; spoilers shown and folds opened                   |

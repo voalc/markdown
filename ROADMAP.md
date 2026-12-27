@@ -15,7 +15,7 @@ Checked against `main` in December 2026. Sizes are relative: S, M, L.
 
 ## 1. Message length counter (S)
 
-- [ ] Show the length of the converted text against the target's limit.
+- [x] Show the length of the converted text against the target's limit.
 
 | Target   | Limit to use                                          |
 | -------- | ----------------------------------------------------- |
@@ -30,18 +30,18 @@ long sections and refuses more than 50 blocks.
 
 ## 2. Thread splitter (M)
 
-- [ ] Split between blocks first, then lines, then words.
-- [ ] Close and reopen code fences across parts. Never cut a link or a Telegram escape.
-- [ ] Copy each part separately, with optional `(1/3)` numbering counted in the limit.
-- [ ] Offer it in the library and CLI.
+- [x] Split between blocks first, then lines, then words.
+- [x] Close and reopen code fences across parts. Never cut a link or a Telegram escape.
+- [x] Copy each part separately, with optional `(1/3)` numbering counted in the limit.
+- [x] Offer it in the library and CLI.
 
 **Done when:** every part is within its limit and valid on its own.
 
 ## 3. Table style for chat formats (S)
 
-- [ ] A choice of code grid (default, as today) or list, for Discord, Slack, WhatsApp and Telegram.
-- [ ] List form: the first column as the item title, the other cells as `Header: value`.
-- [ ] Remember the choice and add the same option to the library and CLI.
+- [x] A choice of code grid (default, as today) or list, for Discord, Slack, WhatsApp and Telegram.
+- [x] List form: the first column as the item title, the other cells as `Header: value`.
+- [x] Remember the choice and add the same option to the library and CLI.
 
 **Done when:** both styles have tests for empty cells and wide tables.
 

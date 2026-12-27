@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Read Slack mrkdwn**, a built-in extension: convert a Slack message to any format, in the app, the library (`slackInput()`) and the CLI (`--extension slack-input`).
+- The **Preview** tab follows the format chips: see the message as Discord, Slack, WhatsApp, Telegram, Jira, Reddit, CommonMark or plain text would show it. **Copy** then copies that format.
+- Tables can be written as a list instead of a code grid for Discord, Slack, WhatsApp and Telegram: **Tables as** in the Output tab, the `tables` option in the library and `--tables` in the CLI.
+- A long Discord, Slack or Telegram message can be split into parts that fit, in the Output tab, the library (`convertParts`) and the CLI (`--split`).
+- The **Output** tab shows each message's length against the Discord, Slack and Telegram limits.
 - A light/dark button on the guides; the editor and guides remember the choice.
 - `npm run dev` now serves the guides' pictures and other files.
 - The online guides are easier to read on phones and take their look from the export themes.
@@ -14,8 +19,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Better phone layout: larger tap targets, dialogs open from the bottom, 16px text fields so iOS does not zoom, and tighter spacing in exported HTML.
 - **Jira wiki markup** output (`jira`), for Jira Server, Data Center and legacy text fields.
 
+### Changed
+
+- Releases are started by hand and number themselves; merging to `main` no longer publishes to npm.
+
 ### Fixed
 
+- Extensions: a dialect based on Telegram or WhatsApp, and a renderer's `children()` for those formats, now write that format instead of plain Markdown (which Telegram could reject).
 - Slack Block Kit: a picture on its own line is now an image block instead of a text link.
 - **Export tables to Excel** now includes HTML `<table>` elements, with their merged cells.
 - Slack: a `data:` or relative picture keeps its description instead of becoming a broken link.

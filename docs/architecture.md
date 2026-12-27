@@ -43,6 +43,7 @@ inside it.
 | `src/js/compilers/slack.js`  | AST -> Slack mrkdwn (its syntax differs too much for a dialect branch) |
 | `src/js/compilers/plain.js`  | AST -> plain text                                                   |
 | `src/js/compilers/compatibility.js` | Which features each flavor cannot show cleanly, and what they become |
+| `src/js/compilers/flavor-preview.js` | Chat and Jira output -> HTML, for the preview of each format |
 | `src/js/compilers/document.js` | AST -> complete themed HTML page (export HTML / PDF)              |
 | `src/js/compilers/themes.js` | Colours, fonts and widths of the export themes (data only)          |
 | `src/js/ui/scroll-sync.js`   | Keeps the Markdown pane and preview scrolled to the same place      |
@@ -175,7 +176,7 @@ bring the previous draft back into this one).
 `api/index.js` is a thin front door to the same parser and compilers: it checks the input (type, size),
 picks the compiler for the requested format and turns failures into a `ConversionError` with a `code`.
 It adds no conversion logic of its own, so the editor and the library cannot disagree.
-`scripts/build-api.mjs` bundles it into one dependency-free ES module. It is published to npm as `@voalc/markdown-studio` (see [recipes.md](recipes.md#publish-the-library-to-npm)).
+`scripts/build-api.mjs` bundles it into one dependency-free ES module. It is published to npm as `@voalc/markdown-studio` (see [recipes.md](recipes.md#release-the-library-and-the-app-maintainers)).
 See [api/README.md](../api/README.md).
 
 ## Build
