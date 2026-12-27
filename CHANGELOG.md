@@ -25,6 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Backslash escapes and entities in a link address no longer end up in the address.
 - Extensions: a dialect based on Telegram or WhatsApp, and a renderer's `children()` for those formats, now write that format instead of plain Markdown (which Telegram could reject).
 - Slack Block Kit: a picture on its own line is now an image block instead of a text link.
 - **Export tables to Excel** now includes HTML `<table>` elements, with their merged cells.

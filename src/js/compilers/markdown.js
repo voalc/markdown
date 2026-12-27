@@ -49,7 +49,10 @@ export const codeMd = (text) => {
 export const DIVIDER_LINE = '─'.repeat(12);
 
 /** URLs containing spaces or parentheses must be wrapped in <...>. */
-export const urlMd = (url) => (/[\s()]/.test(url) ? `<${url}>` : url);
+export const urlMd = (url) => {
+  const safe = url.replace(/[<>]/g, encodeURIComponent);
+  return /[\s()]/.test(safe) ? `<${safe}>` : safe;
+};
 
 /** Prefix every line with "> " (empty lines become a bare ">"). */
 export const blockquote = (text) =>

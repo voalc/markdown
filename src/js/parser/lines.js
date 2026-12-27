@@ -4,6 +4,8 @@
  * use them without importing each other.
  */
 
+import { decodeEntity } from '../utils/entities.js';
+
 import { htmlBlockKind, DETAILS_START } from './html-block.js';
 
 export const CODE_FENCE = /^( {0,3})(`{3,}|~{3,})\s*([^`\s]*)[^`]*$/;
@@ -77,9 +79,19 @@ export function collectDefinitions(lines) {
   return defs;
 }
 
+/** A link address as written, without `<>`, backslash escapes or entities. */
+export const readUrl = (written) =>
+  written
+    .replace(/^<|>$/g, '')
+    // One pass, so that an escaped `\\&amp;` stays the six characters.
+    .replace(
+      /\\([!-\/:-@\[-`{-~])|&(?:#\d+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);/g,
+      (found, escaped) => escaped ?? decodeEntity(found)
+    );
+
 /** `{url, title}` from a DEFINITION match. */
 export function definitionFields(match) {
-  const url = match[2].replace(/^<|>$/g, '');
+  const url = readUrl(match[2]);
   const title = match[3] ? match[3].slice(1, -1) : undefined;
   return { url, title };
 }
