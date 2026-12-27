@@ -22,6 +22,8 @@ import { ConversionError } from './errors.js';
 import { writeJson } from './json-output.js';
 import { toMd } from '../compilers/markdown.js';
 import { toSlack } from '../compilers/slack.js';
+import { toWhatsApp } from '../compilers/whatsapp.js';
+import { toTelegram } from '../compilers/telegram.js';
 import { toJira } from '../compilers/jira.js';
 import { toPlain } from '../compilers/plain.js';
 import { inlineToHtml, blocksToHtml, escapeHtml } from '../compilers/html.js';
@@ -186,6 +188,15 @@ export function keptWarnings(host, warnings) {
   });
 }
 
+/** The formats with a compiler of their own; the rest are Markdown dialects. */
+const WRITERS = {
+  slack: toSlack,
+  whatsapp: toWhatsApp,
+  telegram: toTelegram,
+  jira: toJira,
+  txt: toPlain,
+};
+
 /** What a renderer gets: the format, escaping, and the node's children written in that format. */
 function helpersFor(host, node, target, { tables } = {}) {
   return {
@@ -200,14 +211,8 @@ function helpersFor(host, node, target, { tables } = {}) {
       if (target === 'html') options.nomm = 1;
       if (target === 'html')
         return blocks ? blocksToHtml(children, options) : inlineToHtml(children, options);
-      const compiled =
-        target === 'slack'
-          ? toSlack(wrapped, options)
-          : target === 'jira'
-            ? toJira(wrapped)
-            : target === 'txt'
-              ? toPlain(wrapped)
-              : toMd(wrapped, target, options);
+      const write = Object.hasOwn(WRITERS, target) ? WRITERS[target] : null;
+      const compiled = write ? write(wrapped, options) : toMd(wrapped, target, options);
       return compiled.replace(/\n+$/, '');
     },
   };

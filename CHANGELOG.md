@@ -19,6 +19,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Extensions: a dialect based on Telegram or WhatsApp, and a renderer's `children()` for those formats, now write that format instead of plain Markdown (which Telegram could reject).
 - Slack Block Kit: a picture on its own line is now an image block instead of a text link.
 - **Export tables to Excel** now includes HTML `<table>` elements, with their merged cells.
 - Slack: a `data:` or relative picture keeps its description instead of becoming a broken link.

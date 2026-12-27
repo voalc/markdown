@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { convert, convertParts, analyze, slackBlocks, ConversionError } from '../api/index.js';
+import {
+  convert,
+  convertParts,
+  analyze,
+  slackBlocks,
+  declarativeExtension,
+  ConversionError,
+} from '../api/index.js';
 
 const list = (markdown, to, options) => convert(markdown, to, { tables: 'list', ...options });
 const CHATS = ['discord', 'slack', 'whatsapp', 'telegram'];
@@ -108,4 +115,18 @@ test('analyze describes the list, and a wrong style is refused', () => {
   const refused = (error) => error instanceof ConversionError && error.code === 'INVALID_INPUT';
   assert.throws(() => convert(PLANS, 'slack', { tables: 'rows' }), refused);
   assert.throws(() => analyze(PLANS, { tables: 'rows' }), refused);
+});
+
+test('a dialect based on Telegram or WhatsApp writes that format, tables included', () => {
+  const styles = { del: { open: '~', close: '~' } };
+  for (const base of ['telegram', 'whatsapp']) {
+    const extensions = [
+      declarativeExtension({ format: 1, name: 'x', dialects: [{ name: 'bot', base, styles }] }),
+    ];
+    const text = '~~**a.b** (x)!~~\n\n' + PLANS;
+    for (const tables of ['grid', 'list']) {
+      const options = { extensions, tables };
+      assert.equal(convert(text, 'bot', options), convert(text, base, { tables }), base + tables);
+    }
+  }
 });
