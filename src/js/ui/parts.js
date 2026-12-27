@@ -31,7 +31,8 @@ export function showLength(format, output, redraw) {
   if (!status) return;
   line.textContent = status.text + ' ';
   line.dataset.level = status.level;
-  if (status.level === 'ok' || !redraw) return;
+  // Block Kit is JSON, which cannot be cut into messages as text can.
+  if (status.level === 'ok' || !redraw || format === 'slack-blocks') return;
   const toggle = () => {
     split = !split;
     redraw();

@@ -165,3 +165,26 @@ test('Preview warns about the length limit too, and keeps the preview on screen'
   assert.equal(line.hidden, true, 'GitHub has no limit here');
   assert.deepEqual(errors, []);
 });
+
+test('Slack Block Kit shows its block count in Preview and Output', async () => {
+  const { d, errors } = await bootApp();
+  const editor = d.getElementById('ed');
+  d.querySelector('[data-act=extensions]').click();
+  d.querySelector('[data-ext=slackBlocks]').click();
+  const line = d.getElementById('lim');
+  for (const [text, level, message] of [
+    ['one\n\ntwo', 'ok', /^2 \/ 50 blocks/],
+    ['word\n\n'.repeat(51), 'over', /^Too long for Slack Block Kit: 51 items, limit 50/],
+  ]) {
+    editor.value = text;
+    for (const view of ['preview', 'output']) {
+      d.querySelector(`.seg [data-p=${view}]`).click();
+      d.querySelector('.chip[data-fmt=slack-blocks]').click();
+      assert.equal(line.hidden, false, view);
+      assert.equal(line.dataset.level, level, view);
+      assert.match(line.textContent, message, view);
+      assert.equal(line.querySelector('button'), null, 'JSON cannot be split as text');
+    }
+  }
+  assert.deepEqual(errors, []);
+});

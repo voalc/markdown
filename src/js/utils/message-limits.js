@@ -4,6 +4,7 @@
  *
  * Discord: 2,000 per message (more with Nitro). Telegram: 4,096 after the formatting is parsed.
  * Slack: 4,000 recommended for a message's text, cut off past 40,000.
+ * Slack Block Kit: 50 blocks per message. Long sections are already split, so blocks are counted.
  */
 
 // A code block, inline code, an escaped character, a link, a quote sign or a formatting sign.
@@ -26,13 +27,29 @@ export const LIMITS = {
 
 const count = (n) => n.toLocaleString('en-US');
 
+const MAX_BLOCKS = 50;
+
+/** Over the limit there is no JSON, only the converter's message, so that is shown. */
+function blockStatus(output) {
+  try {
+    const { length } = JSON.parse(output).blocks;
+    return { level: 'ok', text: `${length} / ${MAX_BLOCKS} blocks` };
+  } catch {
+    return { level: 'over', text: output.trim().replace(/^Cannot write this format: /, '') };
+  }
+}
+
+/** Whether lengthStatus() has anything to say about a format. */
+export const hasLimit = (format) => format === 'slack-blocks' || Object.hasOwn(LIMITS, format);
+
 /**
  * @param {string} format an output format key
  * @param {string} output the converted text
  * @returns {{text: string, level: 'ok'|'warn'|'over'}|null} null when the format has no limit here
  */
 export function lengthStatus(format, output) {
-  if (!Object.hasOwn(LIMITS, format)) return null;
+  if (!hasLimit(format)) return null;
+  if (format === 'slack-blocks') return blockStatus(output);
   const { name, max, advised, measure } = LIMITS[format];
   const length = (measure ? measure(output.trimEnd()) : output.trimEnd()).length;
   const of = (limit) => `${count(length)} / ${count(limit)} characters`;

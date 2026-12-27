@@ -19,6 +19,7 @@ import { alignPanes } from './scroll-sync.js';
 import { showCompatibility } from './compatibility.js';
 import { noteTextChange } from './drafts.js';
 import { showLength } from './parts.js';
+import { hasLimit } from '../utils/message-limits.js';
 import { chatPreview, CHAT_PREVIEWS } from '../compilers/flavor-preview.js';
 import { parse } from '../parser/block.js';
 import { tableStyle, showTableStyle, initTableStyle } from './table-style.js';
@@ -97,12 +98,13 @@ export function update() {
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
     const flavor = previewFlavor();
-    const output = flavor ? generateOutput(state.ofmt, ast, options) : '';
+    const limited = hasLimit(state.ofmt); // Block Kit has a limit but no flavor preview
+    const output = flavor || limited ? generateOutput(state.ofmt, ast, options) : '';
     pv.innerHTML = flavor
       ? flavorHtml(flavor, output)
       : blocksToHtml(lowered(ast, 'html'), { lines: true, userContent: true });
     // Before alignPanes(), because the length line changes the height of the preview.
-    showLength(flavor && state.ofmt, output);
+    showLength(limited ? state.ofmt : null, output);
     mermaidPass();
     alignPanes();
   } else {
