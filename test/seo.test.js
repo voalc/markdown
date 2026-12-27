@@ -283,3 +283,10 @@ test('front matter: a missing title, description or block is an error that names
   assert.throws(() => parseFrontMatter('---\ndescription: d\n---\n', 'x.md'), /"title"/);
   assert.throws(() => parseFrontMatter('---\ntitle: t\n---\n', 'x.md'), /"description"/);
 });
+
+test('guides are styled by the export themes, with every template token filled', () => {
+  const page = site.get('guide/index.html');
+  assert.ok(!page.includes('@@'));
+  assert.match(page, /--measure:\d+px/);
+  assert.match(page, /prefers-color-scheme:dark/);
+});
