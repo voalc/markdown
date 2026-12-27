@@ -317,6 +317,20 @@ async function pasteRichText() {
   }
 }
 
+/** Plain text read as Markdown, so `**bold**` arrives bold. Any HTML on the clipboard is ignored. */
+async function pasteAsMarkdown() {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) return toast('Clipboard is empty');
+    rt.focus();
+    exec('insertHTML', markdownToEditorHtml(text));
+    scheduleUpdate();
+    toast('Pasted as Markdown');
+  } catch {
+    toast('Clipboard blocked here - switch to the Markdown editor and use Ctrl+Shift+V');
+  }
+}
+
 const TABLE_TEMPLATE_HTML =
   '<table><thead><tr><th>Column 1</th><th>Column 2</th></tr></thead><tbody><tr><td>Cell</td><td>Cell</td></tr></tbody></table><p><br></p>';
 
@@ -329,6 +343,7 @@ const NEXT_HEADING = { h1: 'h2', h2: 'h3', h3: 'p' };
  */
 export function richFormat(action) {
   if (action === 'paste') return pasteRichText();
+  if (action === 'paste-plain') return pasteAsMarkdown();
   if (action === 'link') return richLink();
   rt.focus();
   // The current block type ("h1", "blockquote", "pre"...) lets a button toggle itself off.

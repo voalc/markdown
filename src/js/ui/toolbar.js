@@ -21,6 +21,7 @@ export const FM = [
 export const FL = Object.fromEntries(FM);
 const TB = [
   ['paste', 'paste', 'Paste rich text'],
+  ['paste-plain', 'file', 'Paste as plain text / Markdown'],
   0,
   ['h', 'heading', 'Heading (tap again to change level)'],
   ['b', 'bold', 'Bold (Ctrl+B)'],

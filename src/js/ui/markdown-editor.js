@@ -113,6 +113,18 @@ async function pasteRichText() {
   }
 }
 
+/** The clipboard's plain text exactly as it is: no rich-text or table conversion. */
+async function pastePlainText() {
+  try {
+    const text = await navigator.clipboard.readText();
+    if (!text) return toast('Clipboard is empty');
+    insertText(text);
+    toast('Pasted as plain text');
+  } catch {
+    toast('Clipboard blocked here - use Ctrl+Shift+V in the editor');
+  }
+}
+
 /** Insert `[text](https://)` and select the placeholder address so it can be typed over. */
 function insertLink() {
   const start = ed.selectionStart;
@@ -131,6 +143,8 @@ export function markdownFormat(action) {
   switch (action) {
     case 'paste':
       return pasteRichText();
+    case 'paste-plain':
+      return pastePlainText();
     case 'h':
       return transformSelectedLines(cycleHeadingLevel);
     case 'b':

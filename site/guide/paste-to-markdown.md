@@ -29,7 +29,7 @@ In the **Markdown** editor, Ctrl+V (Cmd+V on a Mac) inserts the converted Markdo
 
 ## Paste plain text instead
 
-Press Ctrl+Shift+V to paste without any conversion. To turn conversion off for good, open the **⋮** menu and clear **Convert pasted rich text**. You can switch it back on from the same menu.
+Press Ctrl+Shift+V to paste without any conversion. To turn conversion off for good, open the **⋮** menu and clear **Convert pasted rich text**. You can switch it back on from the same menu. The **Paste as plain text / Markdown** toolbar button does the same without a shortcut; in the rich-text editor it reads the text as Markdown.
 
 ## Spreadsheet cells
 
