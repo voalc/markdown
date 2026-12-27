@@ -25,16 +25,22 @@ const PAGE_SCRIPT =
   "addEventListener('afterprint',function(){folded.forEach(function(d){d.open=false})})" +
   '</script>';
 
+/** A theme's colours as variables on :root, which is all that differs between light and dark. */
+export function themeVars(theme) {
+  const c = theme.colors;
+  return `:root{color-scheme:${theme.dark ? 'dark' : 'light'};--bg:${c.bg};--text:${c.text};--heading:${c.heading || c.text};--muted:${c.muted};--border:${c.border};--accent:${c.accent};--code:${c.code}}`;
+}
+
 /**
  * CSS for one theme. Colours are variables on :root, so a theme is only a different set of values.
  * The one exception is @page: it cannot see :root variables, and without its own background the
  * browser paints the page margins in its default colour (a grey frame around dark themes).
  */
-function themeCss(theme) {
+export function themeCss(theme) {
   const c = theme.colors;
   const rules = theme.rules !== false;
   return `
-:root{color-scheme:${theme.dark ? 'dark' : 'light'};--bg:${c.bg};--text:${c.text};--heading:${c.heading || c.text};--muted:${c.muted};--border:${c.border};--accent:${c.accent};--code:${c.code}}
+${themeVars(theme)}
 *{box-sizing:border-box}
 html{background:var(--bg);-webkit-text-size-adjust:100%}
 body{margin:0;padding:clamp(20px,6vw,48px) max(clamp(18px,5vw,24px),env(safe-area-inset-right)) max(clamp(48px,10vw,72px),env(safe-area-inset-bottom)) max(clamp(18px,5vw,24px),env(safe-area-inset-left));background:var(--bg);color:var(--text);font:${theme.size}/1.65 ${theme.font};overflow-wrap:break-word}
@@ -81,6 +87,7 @@ pre{padding:12px}
 th,td{padding:6px 10px}
 summary{padding:6px 0}
 }
+${theme.css || ''}
 @page{margin:18mm 16mm;background:${c.bg}}
 @media print{
 html,body{-webkit-print-color-adjust:exact;print-color-adjust:exact}

@@ -17,7 +17,7 @@ Voalc Markdown Studio can turn your document into a finished page: a standalone 
 
 ## Themes
 
-There are six themes, light and dark: GitHub, GitHub Dark, Paper, Sepia, Midnight and Mono. Mermaid diagrams in your document are included in the export.
+There are seven themes, light and dark: GitHub, GitHub Dark, Paper, Sepia, Midnight, Premium and Mono. Mermaid diagrams in your document are included in the export.
 
 ## HTML
 

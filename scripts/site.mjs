@@ -15,7 +15,9 @@ import path from 'node:path';
 import { parse } from '../src/js/parser/block.js';
 import { blocksToHtml, escapeHtml } from '../src/js/compilers/html.js';
 import { toPlain } from '../src/js/compilers/plain.js';
-import { SITE_URL, ORG } from './site.config.mjs';
+import { themeCss, themeVars } from '../src/js/compilers/document.js';
+import { getTheme } from '../src/js/compilers/themes.js';
+import { SITE_URL, ORG, GUIDE_THEMES } from './site.config.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (...p) => path.join(root, ...p);
@@ -210,6 +212,21 @@ function versionSwitcher(versions, current, slug) {
 }
 
 /**
+ * The guides' look comes from the export themes, so improving a theme improves every guide,
+ * old and new. site/template.html adds only the site's own header, cards and footer.
+ */
+function guideLook() {
+  const light = getTheme(GUIDE_THEMES.light);
+  const dark = getTheme(GUIDE_THEMES.dark);
+  const night = (selector) => themeVars(dark).replace(':root', selector);
+  return {
+    THEME_CSS: `:root{--measure:${light.width}}\n${themeCss(light)}\n@media screen and (prefers-color-scheme:dark){${night(':root:not([data-theme=light])')}}\n@media screen{${night(':root[data-theme=dark]')}}`,
+    LIGHT_BG: light.colors.bg,
+    DARK_BG: dark.colors.bg,
+  };
+}
+
+/**
  * Build the guide pages, sitemap.xml and robots.txt.
  * @returns {Promise<Map<string, string>>} file path inside dist/ -> file contents
  */
@@ -218,6 +235,7 @@ export async function buildSite({ siteUrl = SITE_URL } = {}) {
     readFile(at('site/template.html'), 'utf8'),
     readVersions(),
   ]);
+  const look = guideLook();
   const files = new Map();
   for (const { id, guides } of versions) {
     for (const guide of guides) {
@@ -225,6 +243,7 @@ export async function buildSite({ siteUrl = SITE_URL } = {}) {
       files.set(
         guideFile(guide.slug, id),
         fill(template, {
+          ...look,
           TITLE: escapeHtml(guide.meta.title),
           DESCRIPTION: escapeHtml(guide.meta.description),
           URL: siteUrl + guideUrl(guide.slug, id),
