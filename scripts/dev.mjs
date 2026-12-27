@@ -27,6 +27,16 @@ const types = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.json': 'application/json; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.pdf': 'application/pdf',
   '.webmanifest': 'application/manifest+json',
   '.xml': 'application/xml; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
@@ -64,6 +74,16 @@ async function serveSite(url, res) {
     res.writeHead(308, { Location: `${pathname}/${search}`, 'Cache-Control': 'no-store' });
     return res.end();
   }
+  // Pictures and other files that belong to a guide are copied as they are from site/public/.
+  const file = path.join(publicRoot, decodeURIComponent(wanted));
+  const asset = file.startsWith(publicRoot + path.sep) && (await readFile(file).catch(() => null));
+  if (asset)
+    return send(
+      res,
+      200,
+      types[path.extname(file).toLowerCase()] || 'application/octet-stream',
+      asset
+    );
   return send(res, 404, types['.txt'], 'Not found');
 }
 

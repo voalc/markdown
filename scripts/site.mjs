@@ -218,8 +218,9 @@ function versionSwitcher(versions, current, slug) {
 function guideLook() {
   const light = getTheme(GUIDE_THEMES.light);
   const dark = getTheme(GUIDE_THEMES.dark);
+  const night = (selector) => themeVars(dark).replace(':root', selector);
   return {
-    THEME_CSS: `:root{--measure:${light.width}}\n${themeCss(light)}\n@media screen and (prefers-color-scheme:dark){${themeVars(dark)}}`,
+    THEME_CSS: `:root{--measure:${light.width}}\n${themeCss(light)}\n@media screen and (prefers-color-scheme:dark){${night(':root:not([data-theme=light])')}}\n@media screen{${night(':root[data-theme=dark]')}}`,
     LIGHT_BG: light.colors.bg,
     DARK_BG: dark.colors.bg,
   };

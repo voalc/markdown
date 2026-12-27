@@ -22,6 +22,15 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E"
     />
+    <script>
+      // Before the page is painted, so a chosen theme never flashes the other one.
+      try {
+        const saved = localStorage.getItem('md.theme');
+        if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+      } catch {
+        // Storage is blocked: follow the system.
+      }
+    </script>
     <style>
       @@THEME_CSS@@;
     </style>
@@ -61,6 +70,16 @@
       .top nav a {
         color: var(--muted);
         text-decoration: none;
+      }
+      .toggle {
+        min-height: 40px;
+        padding: 6px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: none;
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
       }
       .top nav a.cta {
         padding: 8px 14px;
@@ -126,6 +145,7 @@
       <nav aria-label="Site">
         <a href="/guide/">Guides</a>
         <a href="https://github.com/voalc/markdown">GitHub</a>
+        <button class="toggle" type="button" hidden></button>
         <a class="cta" href="/">Open the editor</a>
       </nav>
     </header>
@@ -139,5 +159,26 @@
         >MIT license</a
       >). Nothing you type in the editor leaves your browser.
     </footer>
+    <script>
+      const root = document.documentElement;
+      const toggle = document.querySelector('.toggle');
+      const isDark = () =>
+        root.dataset.theme
+          ? root.dataset.theme === 'dark'
+          : matchMedia('(prefers-color-scheme: dark)').matches;
+      const label = () => (toggle.textContent = isDark() ? 'Light theme' : 'Dark theme');
+      toggle.addEventListener('click', () => {
+        root.dataset.theme = isDark() ? 'light' : 'dark';
+        try {
+          localStorage.setItem('md.theme', root.dataset.theme);
+        } catch {
+          // The choice lasts for this page only.
+        }
+        label();
+      });
+      matchMedia('(prefers-color-scheme: dark)').addEventListener('change', label);
+      toggle.hidden = false;
+      label();
+    </script>
   </body>
 </html>
