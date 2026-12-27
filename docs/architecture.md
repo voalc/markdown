@@ -43,6 +43,7 @@ inside it.
 | `src/js/compilers/slack.js`  | AST -> Slack mrkdwn (its syntax differs too much for a dialect branch) |
 | `src/js/compilers/plain.js`  | AST -> plain text                                                   |
 | `src/js/compilers/compatibility.js` | Which features each flavor cannot show cleanly, and what they become |
+| `src/js/compilers/flavor-preview.js` | Chat and Jira output -> HTML, for the preview of each format |
 | `src/js/compilers/document.js` | AST -> complete themed HTML page (export HTML / PDF)              |
 | `src/js/compilers/themes.js` | Colours, fonts and widths of the export themes (data only)          |
 | `src/js/ui/scroll-sync.js`   | Keeps the Markdown pane and preview scrolled to the same place      |

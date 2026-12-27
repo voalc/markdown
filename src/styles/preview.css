@@ -187,3 +187,16 @@
   max-width: 100%;
   height: auto;
 }
+
+/* A chat or wiki message as it would show: line breaks and indents are part of the text. */
+#pv .chat {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#pv .chat pre {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+#pv .chat :is(h1, h2, h3, h4, h5, h6, pre, blockquote, table, hr, p) {
+  margin: 0;
+}

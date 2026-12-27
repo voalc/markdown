@@ -5,7 +5,7 @@
  */
 
 import { state } from './state.js';
-import { buildAst, generateOutput, syncView, setPane } from './preview.js';
+import { buildAst, generateOutput, syncView, setPane, previewFlavor } from './preview.js';
 import { toast, copyText, copyRich, copyAs } from './clipboard.js';
 import { lowered } from './pipeline.js';
 import { openExtensions } from './extensions.js';
@@ -42,7 +42,7 @@ const ACTIONS = {
   'copy-dialect': ({ dataset }) => copyAs(dataset.dialect, dataset.label)(),
   // The main Copy button copies whatever the right pane is currently showing.
   'copy-cur': () => {
-    if (state.rv === 'preview') return copyRich();
+    if (state.rv === 'preview' && !previewFlavor()) return copyRich();
     const { ast, options } = buildAst();
     copyText(
       generateOutput(state.ofmt, ast, options),

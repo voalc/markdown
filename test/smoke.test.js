@@ -123,3 +123,19 @@ test('Save as DOCX downloads a Word file', async () => {
   assert.ok(saved[0].size > 1000);
   assert.match(d.getElementById('toast').textContent, /^Saved .+\.docx$/);
 });
+
+test('the preview imitates the format whose chip is chosen', async () => {
+  const { d, errors, copied } = await bootApp();
+  const choose = (format) => d.querySelector(`.chip[data-fmt=${format}]`).click();
+  d.querySelector('.seg [data-p=preview]').click();
+  choose('slack');
+  assert.ok(d.querySelector('#pv .chat'), 'Slack shows the message as chat text');
+  assert.equal(d.querySelector('#pv h1'), null, 'Slack has no headings');
+  d.querySelector('[data-act=copy-cur]').click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.match(copied.at(-1), /^\*/m, 'Copy takes the Slack text, not rich text');
+  choose('gfm');
+  assert.equal(d.querySelector('#pv .chat'), null, 'GitHub shows the full preview again');
+  assert.ok(d.querySelector('#pv h1, #pv h2'), 'with its headings');
+  assert.deepEqual(errors, []);
+});

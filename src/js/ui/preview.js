@@ -6,7 +6,7 @@
 import { $, ed, pv, raw, main, outPane } from './dom.js';
 import { state } from './state.js';
 import { parseDocument, lowered, dialects } from './pipeline.js';
-import { blocksToHtml } from '../compilers/html.js';
+import { blocksToHtml, escapeHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
 import { toSlack } from '../compilers/slack.js';
 import { toJira } from '../compilers/jira.js';
@@ -19,6 +19,8 @@ import { alignPanes } from './scroll-sync.js';
 import { showCompatibility } from './compatibility.js';
 import { noteTextChange } from './drafts.js';
 import { showLength } from './parts.js';
+import { chatPreview, CHAT_PREVIEWS } from '../compilers/flavor-preview.js';
+import { parse } from '../parser/block.js';
 import { tableStyle, showTableStyle, initTableStyle } from './table-style.js';
 
 const UPDATE_DELAY_MS = 80;
@@ -60,6 +62,26 @@ export function generateOutput(formatKey, ast, options) {
   return format(format === OUTPUT_FORMATS.ast ? ast : lowered(ast, formatKey, options), options);
 }
 
+/** The chips whose preview is Markdown the app can read back. */
+const MARKDOWN_PREVIEWS = ['reddit', 'cm'];
+
+/**
+ * The format the preview imitates, or null for the full preview (GFM, HTML and AST, which have
+ * nothing to take away, and JSON dialects, which are not messages).
+ */
+export function previewFlavor() {
+  const dialect = dialects().find(({ name }) => name === state.ofmt);
+  const format = dialect ? !dialect.json && dialect.base : state.ofmt;
+  return [...CHAT_PREVIEWS, ...MARKDOWN_PREVIEWS, 'txt'].includes(format) ? format : null;
+}
+
+/** The converted text drawn as the place it is pasted would show it. */
+function flavorHtml(flavor, output) {
+  if (flavor === 'txt') return `<div class="chat">${escapeHtml(output)}</div>`;
+  if (CHAT_PREVIEWS.includes(flavor)) return chatPreview(output, flavor);
+  return blocksToHtml(parse(output).c, { userContent: true, nomm: 1 });
+}
+
 /**
  * Redraw counts and the active view (preview or output).
  */
@@ -70,12 +92,15 @@ export function update() {
   $('cnt').textContent = text.length + ' chars · ' + wordCount + ' words';
   noteTextChange(text, ast);
   showCompatibility(ast, options);
-  showTableStyle(state.rv === 'output' ? state.ofmt : null, ast);
+  showTableStyle(state.ofmt, ast);
   pv.hidden = state.rv !== 'preview';
   raw.hidden = state.rv === 'preview';
   if (state.rv === 'preview') {
     showLength(null);
-    pv.innerHTML = blocksToHtml(lowered(ast, 'html'), { lines: true, userContent: true });
+    const flavor = previewFlavor();
+    pv.innerHTML = flavor
+      ? flavorHtml(flavor, generateOutput(state.ofmt, ast, options))
+      : blocksToHtml(lowered(ast, 'html'), { lines: true, userContent: true });
     mermaidPass();
     alignPanes();
   } else {

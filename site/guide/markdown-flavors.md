@@ -70,6 +70,10 @@ Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javasc
 
 Apps and webhooks can also take blocks. The [Slack Block Kit extension](/guide/extensions/) writes your document as header, section and divider blocks, so you do not build the JSON by hand.
 
+## Preview each format
+
+The format chips also work in the **Preview** tab. Choose **Slack** and Voalc Markdown Studio draws the Slack message it would copy: headings as bold lines, tables as a code grid or a list, spoilers in the open. **GFM** shows the full preview. The other views are a close likeness, not the platform's own renderer, so send a test message when the layout matters.
+
 ## Tables as a list
 
 A code grid keeps columns lined up, but it wraps badly on a phone and shows no formatting. For Discord, Slack, WhatsApp and Telegram, Voalc Markdown Studio can write a list instead: choose **Tables as: List** in the **Output** tab. The app remembers your choice.

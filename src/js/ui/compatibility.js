@@ -96,7 +96,7 @@ const filteredText = (count) =>
 function showStrip(notes, warnings) {
   const strip = $('compat');
   const flavor = state.ofmt;
-  const flavorView = state.rv === 'output' && FLAVORS.includes(flavor);
+  const flavorView = FLAVORS.includes(flavor);
   const shownNotes = flavorView ? notes : [];
   strip.hidden = shownNotes.length === 0 && warnings.length === 0;
   if (strip.hidden) return;

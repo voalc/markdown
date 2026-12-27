@@ -40,9 +40,6 @@
   #outPane .seg {
     display: none;
   }
-  #outPane[data-rv='preview'] .ph {
-    display: none;
-  }
   .nav {
     display: flex;
   }
