@@ -63,6 +63,7 @@ test('convertAll parses once and returns every format but document by default', 
     'cm',
     'discord',
     'gfm',
+    'github',
     'html',
     'jira',
     'reddit',
@@ -94,6 +95,7 @@ test('formats, themes and flavors describe what is available', () => {
     formats().map((f) => f.id),
     [
       'gfm',
+      'github',
       'reddit',
       'discord',
       'slack',
@@ -125,7 +127,7 @@ test('bad input is a ConversionError with a code to switch on', () => {
   assert.equal(failure(() => analyze({})).code, 'INVALID_INPUT');
   const error = failure(() => convert('x', 'pdf'));
   assert.ok(error instanceof ConversionError && error instanceof Error);
-  assert.match(error.message, /gfm, reddit/, 'the message lists the valid formats');
+  assert.match(error.message, /gfm, github, reddit/, 'the message lists the valid formats');
 });
 
 test('input over the size limit is refused before any parsing', () => {

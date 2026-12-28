@@ -31,7 +31,8 @@ const showEditPane = () => {
 const ACTIONS = {
   'copy-rich': copyRich,
   'copy-txt': () => copyText(toPlain(lowered(buildAst().ast, 'txt')), 'plain text'),
-  'copy-gfm': copyAs('gfm', 'GitHub Markdown'),
+  'copy-gfm': copyAs('gfm', 'GFM'),
+  'copy-github': copyAs('github', 'GitHub Markdown'),
   'copy-reddit': copyAs('reddit', 'Reddit Markdown'),
   'copy-discord': copyAs('discord', 'Discord Markdown'),
   'copy-slack': copyAs('slack', 'Slack mrkdwn'),

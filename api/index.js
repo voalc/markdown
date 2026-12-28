@@ -23,6 +23,7 @@ import { blocksToHtml } from '../src/js/compilers/html.js';
 import { toHtmlDocument } from '../src/js/compilers/document.js';
 import { analyzeCompatibility, FLAVORS } from '../src/js/compilers/compatibility.js';
 import { collectWarnings } from '../src/js/compilers/warnings.js';
+import { forGitHub } from '../src/js/compilers/github.js';
 import { THEMES } from '../src/js/compilers/themes.js';
 import { stripByteOrderMark, documentTitle } from '../src/js/utils/file-names.js';
 import { ConversionError } from '../src/js/extensions/errors.js';
@@ -50,6 +51,7 @@ export const DEFAULT_MAX_LENGTH = 200_000;
  */
 const OUTPUTS = {
   gfm: { label: 'GitHub Flavored Markdown', run: (ast, o) => toMd(ast, 'gfm', o) },
+  github: { label: 'GitHub (as github.com shows it)', run: (ast, o) => toMd(ast, 'github', o) },
   reddit: { label: 'Reddit Markdown', run: (ast, o) => toMd(ast, 'reddit', o) },
   discord: { label: 'Discord', run: (ast, o) => toMd(ast, 'discord', o) },
   slack: { label: 'Slack mrkdwn', run: (ast, o) => toSlack(ast, o) },
@@ -126,7 +128,7 @@ function checkOptions(options) {
 /**
  * Convert Markdown to one output format.
  * @param {string} markdown the source text (any of the supported flavors; they are all read at once)
- * @param {string} to a format id from formats(): gfm, reddit, discord, slack, whatsapp, telegram, jira, cm, txt, html, document
+ * @param {string} to a format id from formats(): gfm, github, reddit, discord, slack, whatsapp, telegram, jira, cm, txt, html, document
  * @param {object} [options]
  * @param {boolean} [options.strict] Reddit only: indent code blocks by 4 spaces (old Reddit)
  * @param {'grid'|'list'} [options.tables] Discord, Slack, WhatsApp and Telegram: a table as a code
@@ -183,7 +185,9 @@ export function convertDetailed(markdown, to, options = {}) {
   const text = readInput(markdown, options);
   return guarded(() => {
     const ast = read(text, host);
-    const warnings = reportWarnings(ast, options, host);
+    // GitHub output removes more than the unsafe HTML, and says so.
+    const checked = to === 'github' && !host.allowUnsafe ? forGitHub(ast) : ast;
+    const warnings = reportWarnings(checked, options, host);
     return { output: write(ast, to, options, host), warnings };
   });
 }

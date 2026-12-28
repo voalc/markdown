@@ -15,13 +15,17 @@ const REASONS = {
   srcdoc: 'it embeds another page',
   'unsafe-url': 'its address could run script',
   'unsafe-style': 'its style could run script',
+  github: 'GitHub does not keep it',
 };
 
-const tagWarning = (tag, line) => ({
+const tagWarning = (tag, line, reason) => ({
   code: 'tag-stripped',
   tag,
   line,
-  message: `<${tag}> is not allowed and is filtered out of the output (it stays in your text).`,
+  message:
+    reason === 'github'
+      ? `<${tag}> is filtered out of the output: GitHub does not keep it (it stays in your text).`
+      : `<${tag}> is not allowed and is filtered out of the output (it stays in your text).`,
 });
 
 const attributeWarning = (tag, attr, reason, line) => ({
@@ -44,7 +48,7 @@ export function collectWarnings(ast) {
     if (!value || typeof value !== 'object') return;
     const here = typeof value.line === 'number' ? value.line : line;
     if (value.t === 'el' && !value.close) {
-      if (value.unsafe) found.push(tagWarning(value.n, here));
+      if (value.unsafe) found.push(tagWarning(value.n, here, value.unsafe));
       for (const attribute of value.a || []) {
         if (attribute.u) {
           found.push(attributeWarning(value.n, attribute.n, REASONS[attribute.u], here));
@@ -54,7 +58,8 @@ export function collectWarnings(ast) {
       found.push(tagWarning(value.n, here));
     } else if ((value.t === 'link' || value.t === 'img') && value.unsafe) {
       const [tag, attr] = value.t === 'link' ? ['a', 'href'] : ['img', 'src'];
-      found.push(attributeWarning(tag, attr, REASONS['unsafe-url'], here));
+      const reason = value.unsafe === 'github' ? 'github' : 'unsafe-url';
+      found.push(attributeWarning(tag, attr, REASONS[reason], here));
     }
     for (const key of Object.keys(value)) if (key !== 'a') visit(value[key], here);
   };

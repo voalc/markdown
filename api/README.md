@@ -59,7 +59,7 @@ git log -1 --format=%B | npx @voalc/markdown-studio discord --warnings
 npx @voalc/markdown-studio <format> [file.md] [options]
 ```
 
-`<format>` is one of `gfm`, `reddit`, `discord`, `slack`, `whatsapp`, `telegram`, `jira`, `cm`, `txt`, `html` or `document` (see the
+`<format>` is one of `gfm`, `github`, `reddit`, `discord`, `slack`, `whatsapp`, `telegram`, `jira`, `cm`, `txt`, `html` or `document` (see the
 table under [`convert()`](#convertmarkdown-to-options---string)). Without a file, or with `-`, the
 text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is `markdown-studio`.
 
@@ -73,7 +73,7 @@ text is read from stdin. After `npm i -g @voalc/markdown-studio` the command is 
 | `--help`              | Show the usage                                                     |
 | `--version`           | Show the version                                                   |
 
-`--warnings` lists compatibility notes for `gfm`, `reddit`, `discord`, `slack` and `cm`, and
+`--warnings` lists compatibility notes for `gfm`, `github`, `reddit`, `discord`, `slack` and `cm`, and
 filtered HTML for every format. It does not change the output or the exit code.
 
 The exit code is `0` on success. A bad call, an unreadable or unwritable file or a conversion error
@@ -196,6 +196,7 @@ Parses `markdown` (every supported flavor is read at once) and writes it as one 
 | `to`       | Output                                                                  |
 | ---------- | ----------------------------------------------------------------------- |
 | `gfm`      | GitHub Flavored Markdown (tables, task lists, alerts, `<details>`)      |
+| `github`   | GFM without the HTML github.com removes (`style`, `class`, `<form>`)    |
 | `reddit`   | Reddit Markdown (`>!spoilers!<`, `^(superscript)`)                      |
 | `discord`  | Discord (`\|\|spoilers\|\|`, headings up to level 3, no tables)         |
 | `slack`    | Slack mrkdwn (for the Slack API, webhooks and Block Kit)                |

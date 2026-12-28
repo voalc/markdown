@@ -22,7 +22,9 @@ const UNSAFE_ATTR = 'The attribute is filtered out of the output. It stays in yo
 const adapted = (fallback) => ({ level: 'adapted', fallback });
 const lost = (fallback) => ({ level: 'lost', fallback });
 
-/** @typedef {'gfm'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'jira'|'cm'} Flavor */
+import { githubRemoves } from './github.js';
+
+/** @typedef {'gfm'|'github'|'reddit'|'discord'|'slack'|'whatsapp'|'telegram'|'jira'|'cm'} Flavor */
 
 /**
  * @typedef {object} Rule
@@ -482,7 +484,42 @@ for (const rule of RULES) {
   rule.output.jira = output;
 }
 
-export const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'jira', 'cm'];
+/** GitHub is GFM, so it shares every note, and it also removes some HTML. */
+for (const rule of RULES) {
+  if (rule.fallbacks.gfm) rule.fallbacks.github = rule.fallbacks.gfm;
+  rule.output.github = rule.output.gfm;
+}
+RULES.push({
+  id: 'github-html',
+  githubOnly: true, // the other flavors' notes for HTML are in the 'html' rule
+  label: 'HTML GitHub removes',
+  uses: (node) => node.t === 'el' && !node.close && !node.unsafe && githubRemoves(node),
+  fallbacks: { github: lost('Removed, as GitHub does. The text stays.') },
+  example: 'A <span style="color:red">red</span> word.',
+  output: {
+    gfm: /style="color:red"/,
+    github: /<span>red<\/span>/,
+    reddit: /^A red word\.$/m,
+    discord: /^A red word\.$/m,
+    slack: /^A red word\.$/m,
+    whatsapp: /^A red word\.$/m,
+    telegram: /^A red word\\\.$/m,
+    jira: /^A red word\.$/m,
+    cm: /style="color:red"/,
+  },
+});
+
+export const FLAVORS = [
+  'gfm',
+  'github',
+  'reddit',
+  'discord',
+  'slack',
+  'whatsapp',
+  'telegram',
+  'jira',
+  'cm',
+];
 
 /** How many times each rule's feature appears in the document: { alert: 2, table: 1, ... }. */
 export function countFeatures(ast, rules = RULES) {

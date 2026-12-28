@@ -1,7 +1,7 @@
 /**
  * Shows where the document does not translate cleanly to a flavor (see
  * compilers/compatibility.js for the rules). Three quiet places, all driven by update():
- *   - a small count on the flavor chips (GFM, Reddit, Discord, Slack, CommonMark) and Copy menu items,
+ *   - a small count on the flavor chips (GFM, GitHub, Reddit, Discord, Slack, CommonMark) and Copy menu items,
  *     amber when something stops working, with the details in the tooltip;
  *   - a strip above the Output text for the flavor being shown: one line naming the features,
  *     and a click away, what each one becomes;
@@ -21,7 +21,8 @@ import { collectWarnings } from '../compilers/warnings.js';
 /** How each flavor is named in this UI (the chips say "GFM", the menu says "GitHub Markdown"). */
 const NAMES = {
   jira: 'Jira',
-  gfm: 'GitHub',
+  gfm: 'GFM',
+  github: 'GitHub',
   reddit: 'Reddit',
   discord: 'Discord',
   whatsapp: 'WhatsApp',

@@ -69,7 +69,7 @@ export const hidesContent = (name) => CODE_CONTENT_TAGS.has(String(name).toLower
  * Decode what a browser would decode in an attribute value before reading its address, so
  * `&#106;avascript&colon;` cannot hide a script address. Numeric references work without `;`.
  */
-function decodeForUrl(value) {
+export function decodeForUrl(value) {
   return String(value)
     .replace(/&(?:Tab|NewLine);/gi, '')
     .replace(/&colon;/gi, ':')

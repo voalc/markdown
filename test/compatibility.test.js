@@ -50,7 +50,7 @@ for (const rule of RULES) {
 // dividers or Slack's mrkdwn, so a round trip would call their native syntax "lost". Those two are
 // held to their `output` signatures above instead.
 const READABLE_FLAVORS = ['gfm', 'reddit', 'cm'];
-for (const rule of RULES.filter((rule) => !rule.textOnly)) {
+for (const rule of RULES.filter((rule) => !rule.textOnly && !rule.githubOnly)) {
   test(`${rule.id}: has a fallback exactly where the feature does not survive a round trip`, () => {
     for (const flavor of READABLE_FLAVORS) {
       const output = compile(parse(rule.example), flavor);

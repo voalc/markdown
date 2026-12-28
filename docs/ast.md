@@ -23,6 +23,13 @@ The only places GFM is **not** exact (each is idempotent, and `test/html-ast.tes
 - A loose list puts a blank line between every item, even if the source did not.
 - Unsafe HTML is filtered out (see below), which is the only intended difference on a normal document.
 
+## The `github` format
+
+`toMd(ast, 'github')` is GFM without what github.com removes: tags and attributes outside its
+allowlist (`compilers/github.js`), such as `style`, `class`, `<form>`, `<button>` and `<font>`, and
+link or picture addresses with a scheme it does not allow. The text inside a removed tag stays.
+`convertDetailed` reports each removal as a warning. `gfm` is not affected.
+
 ## Unsafe HTML: labelled, never removed
 
 Tags and attributes that could run code are **labelled** by the parser, not deleted, so the AST and the

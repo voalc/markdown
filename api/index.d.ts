@@ -2,6 +2,7 @@
 
 export type OutputFormat =
   | 'gfm'
+  | 'github'
   | 'reddit'
   | 'discord'
   | 'slack'
@@ -16,7 +17,7 @@ export type OutputFormat =
   | (string & {});
 
 export type Flavor =
-  'gfm' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'jira' | 'cm';
+  'gfm' | 'github' | 'reddit' | 'discord' | 'slack' | 'whatsapp' | 'telegram' | 'jira' | 'cm';
 
 export interface ConvertOptions {
   /** Reddit only: indent code blocks by 4 spaces (old Reddit). */

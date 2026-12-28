@@ -8,6 +8,7 @@ import { state } from './state.js';
 import { parseDocument, lowered, dialects } from './pipeline.js';
 import { blocksToHtml, escapeHtml } from '../compilers/html.js';
 import { toMd } from '../compilers/markdown.js';
+import { forGitHub } from '../compilers/github.js';
 import { toSlack } from '../compilers/slack.js';
 import { toJira } from '../compilers/jira.js';
 import { toWhatsApp } from '../compilers/whatsapp.js';
@@ -43,6 +44,7 @@ export function buildAst() {
 const OUTPUT_FORMATS = {
   txt: (ast) => toPlain(ast),
   gfm: (ast, options) => toMd(ast, 'gfm', options),
+  github: (ast, options) => toMd(ast, 'github', options),
   reddit: (ast, options) => toMd(ast, 'reddit', options),
   discord: (ast, options) => toMd(ast, 'discord', options),
   slack: (ast, options) => toSlack(ast, options),
@@ -55,7 +57,7 @@ const OUTPUT_FORMATS = {
 };
 
 /**
- * Produce the text shown in the Output tab for one format key (gfm, reddit, discord, slack, cm, txt, html, ast).
+ * Produce the text shown in the Output tab for one format key (gfm, github, reddit, discord, slack, cm, txt, html, ast).
  */
 export function generateOutput(formatKey, ast, options) {
   const base = dialects().find((dialect) => dialect.name === formatKey)?.base;
@@ -67,8 +69,7 @@ export function generateOutput(formatKey, ast, options) {
 const MARKDOWN_PREVIEWS = ['reddit', 'cm'];
 
 /**
- * The format the preview imitates, or null for the full preview (GFM, HTML and AST, which have
- * nothing to take away, and JSON dialects, which are not messages).
+ * The format the preview imitates, or null for the full preview (GFM, GitHub, HTML and AST, and JSON dialects, which are not messages).
  */
 export function previewFlavor() {
   const dialect = dialects().find(({ name }) => name === state.ofmt);
@@ -82,6 +83,9 @@ function flavorHtml(flavor, output) {
   if (CHAT_PREVIEWS.includes(flavor)) return chatPreview(output, flavor);
   return blocksToHtml(parse(output).c, { userContent: true, nomm: 1 });
 }
+
+/** The full preview; for GitHub, without the HTML that GitHub removes. */
+const previewTree = (ast) => (state.ofmt === 'github' ? forGitHub(ast) : ast);
 
 /**
  * Redraw counts and the active view (preview or output).
@@ -102,7 +106,7 @@ export function update() {
     const output = flavor || limited ? generateOutput(state.ofmt, ast, options) : '';
     pv.innerHTML = flavor
       ? flavorHtml(flavor, output)
-      : blocksToHtml(lowered(ast, 'html'), { lines: true, userContent: true });
+      : blocksToHtml(previewTree(lowered(ast, 'html')), { lines: true, userContent: true });
     // Before alignPanes(), because the length line changes the height of the preview.
     showLength(limited ? state.ofmt : null, output);
     mermaidPass();

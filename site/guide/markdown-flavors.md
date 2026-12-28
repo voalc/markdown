@@ -60,7 +60,9 @@ mrkdwn is the format for Slack apps, bots, incoming webhooks and Block Kit. Slac
 
 Slack and WhatsApp have no backslash escape. A `*`, `_`, `~` or backtick that you escaped is copied with invisible zero-width spaces around it, so it shows as typed. Remove them if you paste the result into code.
 
-GitHub output keeps your HTML tags and attributes as written, and entities such as `&copy;` stay as you typed them. The other flavors turn entities into the real characters, and emoji shortcodes become emoji everywhere.
+**GFM** output keeps your HTML tags and attributes as written. **GitHub** output leaves out what github.com removes when it shows a page, such as `style` and `class` attributes and `<form>` tags.
+
+In both, entities such as `&copy;` stay as you typed them. The other flavors turn entities into the real characters, and emoji shortcodes become emoji everywhere.
 
 Parts that could run code, such as `<script>`, `<iframe>`, `onclick` and `javascript:` addresses, are filtered out of every output. They stay in your text, and Markdown Studio lists what it filtered out and on which line.
 

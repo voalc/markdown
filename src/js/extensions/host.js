@@ -244,6 +244,8 @@ function renderNode(host, node, target, options) {
 
 /** A copy of the tree ready for one output format. The parsed tree itself is not changed. */
 export function lower(host, ast, target, options) {
+  // The github format is GFM with less HTML, so extensions write for it as they do for GFM.
+  if (target === 'github') target = 'gfm';
   const dialect = host.dialects.get(target);
   if (
     !dialect &&

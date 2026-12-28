@@ -12,7 +12,8 @@ export const NAME = /^[a-z][a-z0-9-]{0,29}$/;
 const FLAVORS = ['gfm', 'reddit', 'discord', 'slack', 'whatsapp', 'telegram', 'jira', 'cm', 'txt'];
 /** Flavors that draw inline HTML tags. */
 const HTML_FLAVORS = ['gfm', 'cm'];
-const RESERVED = [...FLAVORS, 'html', 'document', 'ast'];
+// `github` is GFM with less HTML (compilers/github.js): rules are written for `gfm`.
+const RESERVED = [...FLAVORS, 'github', 'html', 'document', 'ast'];
 /** Built-in syntax a new dialect may write its own way, and the node type behind each. */
 const STYLES = 'strong em del sup sub spoiler heading link quote'.split(' ');
 const TYPES = { heading: 'h' };

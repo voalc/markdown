@@ -24,6 +24,7 @@ import { ALERT } from './alerts.js';
 import { blocksOf } from './ast.js';
 import { hug } from './hug.js';
 import { isUnsafeUrl } from '../utils/safe-url.js';
+import { forGitHub } from './github.js';
 import {
   visibility,
   openTagSource,
@@ -344,7 +345,15 @@ function headingMd(node, dialect, options) {
 function htmlBlockToMd(node, dialect, options) {
   if (dialect === 'reddit' || dialect === 'discord') return htmlTreeToText(node.c, options);
   const hidingSomething = hasUnsafe(node.c) && !options.allowUnsafe;
-  return hidingSomething || node.raw === undefined ? treeToSource(node.c, options) : node.raw;
+  if (!hidingSomething && node.raw !== undefined) return node.raw;
+  const source = treeToSource(node.c, options);
+  // A removed wrapper leaves blank and indented lines behind, which would read as a code block.
+  if (!options.tidyHtml || /<pre[\s>]/i.test(source)) return source;
+  return source
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .join('\n');
 }
 
 function blockToMd(node, dialect, options) {
@@ -399,11 +408,16 @@ function blockToMd(node, dialect, options) {
 /**
  * Compile an AST to Markdown.
  * @param {object|object[]} ast a `doc` node (from parse) or an array of blocks
- * @param {"gfm"|"reddit"|"cm"|"discord"} dialect target dialect
+ * @param {"gfm"|"github"|"reddit"|"cm"|"discord"} dialect target dialect; "github" is GFM without the
+ *   HTML that github.com removes (github.js)
  * @param {{strict?: boolean, tables?: 'grid'|'list', allowUnsafe?: boolean}} options tables = Discord: a table as a code grid (default) or a list; strict = Reddit: indent code blocks by 4 spaces (old Reddit); allowUnsafe = keep HTML that is labelled unsafe (set only by an extension)
  * @returns {string}
  */
 export const toMd = (ast, dialect, options = {}) => {
+  if (dialect === 'github') {
+    if (options.allowUnsafe) return toMd(ast, 'gfm', options);
+    return toMd(forGitHub(blocksOf(ast)), 'gfm', { ...options, tidyHtml: true });
+  }
   const blocks = dialect === 'gfm' ? blocksOf(ast) : expandFootnotes(blocksOf(ast));
   return blocksToMd(blocks, dialect, options, false) + '\n';
 };

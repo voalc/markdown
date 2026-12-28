@@ -19,10 +19,10 @@ export function visibility(node, options) {
 
 /** True when this node or anything inside it is labelled unsafe. */
 export function hasUnsafe(value) {
-  if (Array.isArray(value)) return value.some(hasUnsafe);
   if (!value || typeof value !== 'object') return false;
   if (value.unsafe || value.u) return true;
-  return hasUnsafe(value.c) || hasUnsafe(value.a) || hasUnsafe(value.sum);
+  // Every property, so that table headers and cells are reached too.
+  return Object.values(value).some(hasUnsafe);
 }
 
 /**
