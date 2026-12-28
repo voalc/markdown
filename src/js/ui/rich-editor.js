@@ -323,9 +323,10 @@ async function pasteAsMarkdown() {
     const text = await navigator.clipboard.readText();
     if (!text) return toast('Clipboard is empty');
     rt.focus();
-    exec('insertHTML', markdownToEditorHtml(text));
+    if (state.raw) exec('insertText', text);
+    else exec('insertHTML', markdownToEditorHtml(text));
     scheduleUpdate();
-    toast('Pasted as Markdown');
+    toast(state.raw ? 'Pasted as plain text' : 'Pasted as Markdown');
   } catch {
     toast('Clipboard blocked here - switch to the Markdown editor and use Ctrl+Shift+V');
   }
@@ -406,6 +407,9 @@ export function richFormat(action) {
   scheduleUpdate();
 }
 
+/** Whether Ctrl+V turns rich text and cells into Markdown. */
+const converts = () => !state.raw && $('rp').checked;
+
 /** Wire rich-editor events. */
 export function initRichEditor() {
   rt.addEventListener('input', scheduleUpdate);
@@ -418,7 +422,7 @@ export function initRichEditor() {
     if (!clipboard) return;
     const html = clipboard.getData('text/html');
     let markdown = null;
-    if (html && html.trim() && $('rp').checked) {
+    if (html && html.trim() && converts()) {
       try {
         markdown = htmlToMd(html);
       } catch {
@@ -426,7 +430,7 @@ export function initRichEditor() {
       }
     }
     // Tab-separated text (Google Sheets, a terminal) becomes a table when there is no richer HTML.
-    if (!(markdown && markdown.trim()) && $('rp').checked) {
+    if (!(markdown && markdown.trim()) && converts()) {
       markdown = tsvToMd(clipboard.getData('text/plain'));
     }
     if (markdown && markdown.trim()) exec('insertHTML', markdownToEditorHtml(markdown));

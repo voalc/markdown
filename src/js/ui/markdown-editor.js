@@ -6,6 +6,7 @@
 
 import { $, ed } from './dom.js';
 import { update, scheduleUpdate } from './preview.js';
+import { state } from './state.js';
 import { htmlToMd } from '../importers/html-to-md.js';
 import { tsvToMd } from '../importers/tsv-to-md.js';
 import { toast } from './clipboard.js';
@@ -187,7 +188,7 @@ const SHORTCUTS = { b: 'b', i: 'i', k: 'link' };
 export function initMarkdownEditor() {
   ed.addEventListener('input', scheduleUpdate);
   ed.addEventListener('paste', (event) => {
-    if (!$('rp').checked || !event.clipboardData) return;
+    if (state.raw || !$('rp').checked || !event.clipboardData) return;
     const html = event.clipboardData.getData('text/html');
     let markdown = null;
     if (html && html.trim()) {

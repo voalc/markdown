@@ -4,6 +4,7 @@
  * are kept in this browser; a saved file is checked against its checksum again on every load.
  */
 import { $ } from './dom.js';
+import { state } from './state.js';
 import { toast } from './clipboard.js';
 import { openMenu } from './menus.js';
 import { syncView } from './preview.js';
@@ -26,18 +27,21 @@ const BUILT_IN = [
     title: 'Read Slack mrkdwn',
     about: 'Treats your text as Slack: *bold*, <url|link>',
     make: slackInput,
+    reads: true,
   },
   {
     id: 'discordInput',
     title: 'Read Discord messages',
     about: 'Underline, -# small text and mentions',
     make: discordInput,
+    reads: true,
   },
   {
     id: 'jiraInput',
     title: 'Read Jira markup',
     about: 'h1. headings, *bold*, [label|url], {code}',
     make: jiraInput,
+    reads: true,
   },
   { id: 'highlight', title: 'Highlighted text', about: '==text== is highlighted', make: highlight },
   {
@@ -66,6 +70,9 @@ function save() {
 }
 
 function apply() {
+  state.raw = BUILT_IN.some((item) => item.reads && active.has(item.id));
+  // Rich-text conversion would escape the signs the extension reads, so only plain paste is left.
+  document.querySelector('[data-f="paste"]').hidden = state.raw;
   setExtensions([...active.values()]);
   showDialects(dialects());
   syncView();

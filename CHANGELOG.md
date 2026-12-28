@@ -5,6 +5,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- While a **Read …** extension is on, pasting keeps the plain text and the **Paste rich text** button is hidden.
+
 ### Added
 
 - **Read Slack mrkdwn**, a built-in extension: convert a Slack message to any format, in the app, the library (`slackInput()`) and the CLI (`--extension slack-input`).

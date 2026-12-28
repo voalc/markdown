@@ -35,6 +35,8 @@ Turn on **Read Discord messages** and paste into the **Markdown** editor. Some t
 
 Turn it off for ordinary Markdown, where `__text__` means bold, and do not use it together with **Read Slack mrkdwn** or **Read Jira markup**.
 
+While a **Read …** extension is on, rich-text paste is switched off: the **Paste rich text** button is hidden and pasting keeps the plain text, so the signs the extension reads are not escaped.
+
 ## Extensions from a repository
 
 The website offers only extensions that its maintainer has reviewed and approved. The list is empty for now.

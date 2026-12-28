@@ -28,3 +28,31 @@ test('Paste as plain text inserts the clipboard text unchanged', async () => {
   assert.equal(editor.value, text);
   assert.deepEqual(errors, []);
 });
+
+test('A "Read ..." extension leaves only plain paste', async () => {
+  const { window } = new JSDOM(await buildHtml(), {
+    url: 'https://example.test/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    beforeParse(w) {
+      w.matchMedia = () => ({ matches: false });
+    },
+  });
+  const { document } = window;
+  const button = document.querySelector('[data-f="paste"]');
+  const pasteIsHandled = () => {
+    const event = new window.Event('paste', { cancelable: true });
+    event.clipboardData = { getData: (type) => (type === 'text/html' ? '<b>x</b>' : 'x') };
+    document.execCommand = () => true;
+    document.getElementById('ed').dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  document.querySelector('[data-act="extensions"]').click();
+  const toggle = document.querySelector('[data-ext="slackInput"]');
+  toggle.click();
+  assert.equal(button.hidden, true);
+  assert.equal(pasteIsHandled(), false); // the browser pastes the plain text itself
+  toggle.click();
+  assert.equal(button.hidden, false);
+  assert.equal(pasteIsHandled(), true);
+});
