@@ -15,7 +15,7 @@ let dir; // the temporary "installed package", also the working folder of every 
 before(async () => {
   dir = await mkdtemp(path.join(tmpdir(), 'markdown-studio-cli-'));
   await mkdir(path.join(dir, 'dist'));
-  await writeFile(path.join(dir, 'dist/markdown-studio.mjs'), await buildApi());
+  for (const [name, code] of await buildApi()) await writeFile(path.join(dir, 'dist', name), code);
   await writeFile(path.join(dir, 'dist/cli.mjs'), await buildCli());
   await copyFile(path.join(api, 'package.json'), path.join(dir, 'package.json'));
   await writeFile(path.join(dir, 'in.md'), '**bold** *it*\n');
@@ -50,7 +50,7 @@ async function fails(args, message, input) {
 test('the command imports the built library and carries no converter of its own', async () => {
   const code = await buildCli();
   assert.ok(code.startsWith('#!/usr/bin/env node\n'));
-  const imports = [...code.matchAll(/^import .* from "([^"]+)";$/gm)].map((match) => match[1]);
+  const imports = [...code.matchAll(/\bfrom\s*"([^"]+)"/g)].map((match) => match[1]);
   assert.ok(imports.includes('./markdown-studio.mjs'));
   assert.deepEqual(
     imports.filter((from) => from !== './markdown-studio.mjs' && !from.startsWith('node:')),

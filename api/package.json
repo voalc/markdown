@@ -16,11 +16,28 @@
     ".": {
       "types": "./index.d.ts",
       "default": "./dist/markdown-studio.mjs"
+    },
+    "./parse": {
+      "types": "./lite/parse.d.ts",
+      "default": "./dist/parse.mjs"
+    },
+    "./html": {
+      "types": "./lite/html.d.ts",
+      "default": "./dist/html.mjs"
+    },
+    "./markdown": {
+      "types": "./lite/markdown.d.ts",
+      "default": "./dist/markdown.mjs"
+    },
+    "./chat": {
+      "types": "./lite/chat.d.ts",
+      "default": "./dist/chat.mjs"
     }
   },
   "files": [
     "dist",
     "index.d.ts",
+    "lite/*.d.ts",
     "README.md"
   ],
   "engines": {

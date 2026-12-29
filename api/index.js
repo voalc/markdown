@@ -25,7 +25,8 @@ import { analyzeCompatibility, FLAVORS } from '../src/js/compilers/compatibility
 import { collectWarnings } from '../src/js/compilers/warnings.js';
 import { forGitHub } from '../src/js/compilers/github.js';
 import { THEMES } from '../src/js/compilers/themes.js';
-import { stripByteOrderMark, documentTitle } from '../src/js/utils/file-names.js';
+import { documentTitle } from '../src/js/utils/file-names.js';
+import { DEFAULT_MAX_LENGTH, readInput, guarded } from './input.js';
 import { ConversionError } from '../src/js/extensions/errors.js';
 import { compileExtensions, parseWith, lower, keptWarnings } from '../src/js/extensions/host.js';
 import { splitMessage } from '../src/js/utils/split-message.js';
@@ -42,8 +43,7 @@ export { rawHtml, RAW_HTML_WARNING } from '../src/js/extensions/raw-html.js';
 
 /** @typedef {{code: 'tag-stripped'|'attr-stripped'|'unsafe-kept', tag: string, attr?: string, line: number, message: string}} Warning */
 
-/** Longest input accepted by default, in characters. Override with the `maxLength` option. */
-export const DEFAULT_MAX_LENGTH = 200_000;
+export { DEFAULT_MAX_LENGTH };
 
 /**
  * Every output format: its key, a label, and the compiler. `options` are the ones passed to
@@ -76,43 +76,11 @@ const OUTPUTS = {
   },
 };
 
-/**
- * Run `work`, turning a stack overflow into a ConversionError. Text nested thousands of levels
- * deep (quotes inside quotes, folds inside folds) overflows the call stack, and a library must
- * not let that escape as an unrelated RangeError. Any other error is a bug and passes through.
- */
-function guarded(work) {
-  try {
-    return work();
-  } catch (error) {
-    if (error instanceof RangeError && /call stack/i.test(error.message)) {
-      throw new ConversionError('INPUT_TOO_COMPLEX', 'markdown is nested too deeply to convert');
-    }
-    throw error;
-  }
-}
-
 /** The formats convert() can write: `[{ id: 'gfm', label: 'GitHub Flavored Markdown' }, ...]`. */
 export const formats = () => Object.entries(OUTPUTS).map(([id, { label }]) => ({ id, label }));
 
 /** The themes for the `document` format: `[{ id: 'github', name: 'GitHub', dark: false }, ...]`. */
 export const themes = () => THEMES.map(({ id, name, dark }) => ({ id, name, dark }));
-
-/** Check the input text and return it ready to parse (no byte-order mark). */
-function readInput(markdown, options) {
-  if (typeof markdown !== 'string') {
-    throw new ConversionError('INVALID_INPUT', 'markdown must be a string');
-  }
-  const maxLength = options.maxLength ?? DEFAULT_MAX_LENGTH;
-  if (!(maxLength > 0)) throw new ConversionError('INVALID_INPUT', 'maxLength must be positive');
-  if (markdown.length > maxLength) {
-    throw new ConversionError(
-      'INPUT_TOO_LARGE',
-      `markdown is ${markdown.length} characters; the limit is ${maxLength}`
-    );
-  }
-  return stripByteOrderMark(markdown);
-}
 
 /** Reject an unknown option value early, with the list of valid ones in the message. */
 function checkOptions(options) {

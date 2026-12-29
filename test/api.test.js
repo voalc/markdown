@@ -11,6 +11,10 @@ import {
   ConversionError,
   DEFAULT_MAX_LENGTH,
 } from '../api/index.js';
+import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { buildApi } from '../scripts/build-api.mjs';
 
 const SOURCE = '# Hi\n\n**bold** >!secret!< and ^(sup)\n\n| a | b |\n|---|---|\n| 1 | 2 |\n';
@@ -180,16 +184,29 @@ test('converting does not change what the call was given, and calls do not affec
   assert.equal(convert(SOURCE, 'reddit', options), first);
 });
 
-test('the bundled single file works on its own, with no DOM and no other files', async () => {
-  const code = await buildApi();
-  assert.ok(!/from ['"][^'"]+['"]/.test(code.replace(/\/\*[\s\S]*?\*\//g, '')), 'no imports left');
-  assert.match(code, /^\/\*! @voalc\/markdown-studio v/);
-  const bundled = await import(
-    'data:text/javascript;base64,' + Buffer.from(code).toString('base64')
-  );
-  assert.equal(typeof globalThis.document, 'undefined', 'this test runs without a DOM');
-  for (const { id } of formats())
-    assert.equal(bundled.convert(SOURCE, id), convert(SOURCE, id), id);
-  assert.deepEqual(bundled.analyze(SOURCE), analyze(SOURCE));
-  assert.equal(failure(() => bundled.convert('x', 'pdf')).code, 'UNKNOWN_FORMAT');
+test('the built package works on its own, and the small entries match convert()', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'markdown-studio-dist-'));
+  try {
+    for (const [name, code] of await buildApi()) {
+      // Only its own chunks may be imported.
+      for (const [, from] of code.matchAll(/from\s*"([^"]+)"/g)) assert.match(from, /^\.\//);
+      await writeFile(path.join(dir, name), code);
+    }
+    const load = (name) => import(pathToFileURL(path.join(dir, name)).href);
+    const full = await load('markdown-studio.mjs');
+    for (const { id } of formats()) assert.equal(full.convert(SOURCE, id), convert(SOURCE, id), id);
+    assert.deepEqual(full.analyze(SOURCE), analyze(SOURCE));
+    assert.equal((await load('html.mjs')).toHtml(SOURCE), convert(SOURCE, 'html'));
+    assert.equal(
+      (await load('markdown.mjs')).toMarkdown(SOURCE, 'reddit'),
+      convert(SOURCE, 'reddit')
+    );
+    const { toChat } = await load('chat.mjs');
+    for (const app of ['discord', 'slack', 'whatsapp', 'telegram', 'jira'])
+      assert.equal(toChat(SOURCE, app), convert(SOURCE, app), app);
+    assert.deepEqual((await load('parse.mjs')).parse(SOURCE), parse(SOURCE));
+    assert.throws(() => toChat('x', 'pdf'), { code: 'UNKNOWN_FORMAT' });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

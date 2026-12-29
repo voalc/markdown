@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The library is minified and split: `/parse`, `/html`, `/markdown` and `/chat` entry points load only what they use. The main import is unchanged.
 - While a **Read …** extension is on, pasting keeps the plain text and the **Paste rich text** button is hidden.
 
 ### Added

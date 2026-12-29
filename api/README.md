@@ -7,6 +7,17 @@ using the same parser and compilers as the [Markdown Studio editor](https://mark
 One file, no dependencies, no DOM, no network: it runs in Node 20+, a worker, a build script or a
 test.
 
+## Import only what you need
+
+```js
+import { toHtml } from '@voalc/markdown-studio/html';
+import { toMarkdown } from '@voalc/markdown-studio/markdown'; // gfm, reddit, discord, cm
+import { toChat } from '@voalc/markdown-studio/chat'; // discord, slack, whatsapp, telegram, jira
+import { parse } from '@voalc/markdown-studio/parse';
+```
+
+These take no extensions and report no warnings; use the main import for those. Unsafe HTML is still filtered.
+
 ## Upgrading from 2.x
 
 ```js
