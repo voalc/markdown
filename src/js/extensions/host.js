@@ -4,6 +4,7 @@
  * except `name`:
  *
  *   preParse(text, ctx) -> text          change the source before it is parsed
+ *   reads: true                          preParse reads the text as another syntax; one at a time
  *   block: [{ match, interrupts? }]      match(lines, i, helpers) -> { node, next } | null
  *   inline: [{ match }]                  match(text, i, helpers) -> { node, next } | null
  *   postParse(ast, ctx) -> ast|undefined change the finished tree
@@ -104,11 +105,17 @@ export function compileExtensions(extensions = []) {
     allowUnsafe: false,
   };
   const names = new Set();
+  let reader; // the extension that reads the text as another syntax
   for (const extension of extensions) {
     const name = extension?.name;
     if (typeof name !== 'string' || !name) throw invalid('every extension needs a name');
     if (names.has(name)) continue; // the same extension given twice counts once
     names.add(name);
+    if (extension.reads) {
+      // Their rules contradict each other: *text* is bold in Slack and italic in Discord.
+      if (reader) throw invalid(`"${reader}" and "${name}" both read the text; use only one`);
+      reader = name;
+    }
     for (const [key, list] of [
       ['preParse', host.pre],
       ['postParse', host.post],

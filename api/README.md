@@ -172,6 +172,9 @@ function toDiscord(text) {
 
 ## Read Slack mrkdwn
 
+Use only one of `slackInput()`, `discordInput()` and `jiraInput()` at a time, because their rules
+contradict each other. Two together throw `INVALID_EXTENSION`.
+
 ```js
 import { convert, slackInput } from '@voalc/markdown-studio';
 

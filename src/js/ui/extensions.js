@@ -27,21 +27,18 @@ const BUILT_IN = [
     title: 'Read Slack mrkdwn',
     about: 'Treats your text as Slack: *bold*, <url|link>',
     make: slackInput,
-    reads: true,
   },
   {
     id: 'discordInput',
     title: 'Read Discord messages',
     about: 'Underline, -# small text and mentions',
     make: discordInput,
-    reads: true,
   },
   {
     id: 'jiraInput',
     title: 'Read Jira markup',
     about: 'h1. headings, *bold*, [label|url], {code}',
     make: jiraInput,
-    reads: true,
   },
   { id: 'highlight', title: 'Highlighted text', about: '==text== is highlighted', make: highlight },
   {
@@ -70,7 +67,7 @@ function save() {
 }
 
 function apply() {
-  state.raw = BUILT_IN.some((item) => item.reads && active.has(item.id));
+  state.raw = [...active.values()].some((extension) => extension.reads);
   // Rich-text conversion would escape the signs the extension reads, so only plain paste is left.
   document.querySelector('[data-f="paste"]').hidden = state.raw;
   setExtensions([...active.values()]);
@@ -85,7 +82,22 @@ function turnOff(id) {
   apply();
 }
 
+const titleOf = (id) => BUILT_IN.find((item) => item.id === id)?.title ?? id;
+
+/** Two Read extensions would read the same signs differently, so switching one on ends the other. */
+function turnOffOtherReaders(id) {
+  for (const [other, extension] of active) {
+    if (other === id || !extension.reads) continue;
+    active.delete(other);
+    delete saved[other];
+    const box = document.querySelector(`[data-ext="${other}"]`);
+    if (box) box.checked = false;
+    toast(`${titleOf(other)} turned off. Only one Read extension works at a time.`);
+  }
+}
+
 function turnOn(id, extension, value) {
+  if (extension.reads) turnOffOtherReaders(id);
   active.set(id, extension);
   saved[id] = value;
   save();
@@ -172,7 +184,13 @@ export async function initExtensions() {
   } catch {
     saved = {};
   }
-  for (const item of BUILT_IN) if (saved[item.id] === true) active.set(item.id, item.make());
+  for (const item of BUILT_IN) {
+    if (saved[item.id] !== true) continue;
+    const extension = item.make();
+    // An earlier version allowed several Read extensions at once: keep the first.
+    if (extension.reads && [...active.values()].some((other) => other.reads)) delete saved[item.id];
+    else active.set(item.id, extension);
+  }
   for (const entry of APPROVED) {
     if (typeof saved[entry.id] !== 'string') continue;
     try {

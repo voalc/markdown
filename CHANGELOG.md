@@ -11,6 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Only one **Read …** extension works at a time. In the app, turning one on turns the other off; the library and the command line report an error for two.
 - The library is minified and split: `/parse`, `/html`, `/markdown` and `/chat` entry points load only what they use. The main import is unchanged.
 - While a **Read …** extension is on, pasting keeps the plain text and the **Paste rich text** button is hidden.
 

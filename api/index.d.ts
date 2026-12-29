@@ -97,6 +97,8 @@ export type Renderer = (
 ) => string;
 
 export interface Extension {
+  /** Reads the text as another syntax. Only one such extension can be used at a time. */
+  reads?: boolean;
   name: string;
   version?: string;
   preParse?(text: string, ctx: Record<string, unknown>): string | undefined;

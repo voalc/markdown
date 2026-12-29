@@ -56,3 +56,26 @@ test('A "Read ..." extension leaves only plain paste', async () => {
   assert.equal(button.hidden, false);
   assert.equal(pasteIsHandled(), true);
 });
+
+test('Turning on a "Read ..." extension turns the other one off', async () => {
+  const { window } = new JSDOM(await buildHtml(), {
+    url: 'https://example.test/',
+    runScripts: 'dangerously',
+    pretendToBeVisual: true,
+    beforeParse(w) {
+      w.matchMedia = () => ({ matches: false });
+      w.localStorage.setItem('ms-extensions', '{"slackInput":true,"jiraInput":true}');
+    },
+  });
+  const { document } = window;
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  document.querySelector('[data-act="extensions"]').click();
+  const box = (id) => document.querySelector(`[data-ext="${id}"]`);
+  const on = () => ['slackInput', 'discordInput', 'jiraInput'].filter((id) => box(id).checked);
+  assert.deepEqual(on(), ['slackInput'], 'two saved by an earlier version: one is kept');
+  box('discordInput').click();
+  assert.deepEqual(on(), ['discordInput']);
+  assert.deepEqual(JSON.parse(window.localStorage.getItem('ms-extensions')), {
+    discordInput: true,
+  });
+});

@@ -33,7 +33,9 @@ Turn on **Read Discord messages** and paste into the **Markdown** editor. Some t
 - Custom emoji become `:name:`, and timestamps become a date in UTC.
 - Small text is written as `<sub>`, and underline as `<u>`. Formats without them keep only the words.
 
-Turn it off for ordinary Markdown, where `__text__` means bold, and do not use it together with **Read Slack mrkdwn** or **Read Jira markup**.
+Turn it off for ordinary Markdown, where `__text__` means bold.
+
+Only one **Read …** extension can be on at a time, because their rules contradict each other: turning one on turns the other off.
 
 While a **Read …** extension is on, rich-text paste is switched off: the **Paste rich text** button is hidden and pasting keeps the plain text, so the signs the extension reads are not escaped.
 

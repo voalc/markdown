@@ -97,6 +97,7 @@ function join(list) {
 /** @returns {object} the extension that reads Discord messages */
 export const discordInput = () => ({
   name: 'discordInput',
+  reads: true,
   preParse: (text) =>
     join(pieces(text.replace(/\r\n?/g, '\n').replaceAll('\u0000', '').split('\n'))),
 });

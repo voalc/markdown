@@ -167,4 +167,4 @@ function toMarkdown(text) {
 }
 
 /** @returns {object} the extension that reads Jira wiki markup */
-export const jiraInput = () => ({ name: 'jiraInput', preParse: toMarkdown });
+export const jiraInput = () => ({ name: 'jiraInput', reads: true, preParse: toMarkdown });

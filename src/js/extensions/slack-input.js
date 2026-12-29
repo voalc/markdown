@@ -135,6 +135,7 @@ function join(list) {
 /** @returns {object} the extension that reads Slack mrkdwn */
 export const slackInput = () => ({
   name: 'slackInput',
+  reads: true,
   preParse: (text) =>
     join(
       pieces(
